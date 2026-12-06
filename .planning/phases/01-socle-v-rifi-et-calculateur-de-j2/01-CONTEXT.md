@@ -62,6 +62,10 @@ Hors phase : l'animation de l'élimination de variables et de l'arbre de cliques
 - **D-18 :** **README mis à jour.** Il explique pourquoi l'intervalle à 95 % de φ_R exclut 1 : un intervalle Bêta n'inclut jamais 0 ni 1, c'est un effet de bord et non un bug. Il documente aussi les nouvelles fonctions (gains, espérance, meilleure réponse, log-vraisemblance) et les fixtures.
 - **D-19 :** **Packaging minimal** : un `pyproject.toml` sans dépendance avec `requires-python >= 3.11`, et un `.python-version` à 3.11. La CI installe Python 3.11. La référence reste stdlib uniquement.
 
+### Décisions prises après la recherche de phase
+- **D-20 :** Dans la main jouable des règles, **l'apprenant joue J2** : il choisit les actions de J2, J1 joue selon le profil choisi, la carte de J1 est révélée à l'abattage et le gain net est affiché. La stratégie de Nash de J2 (D-10) ne sert qu'à construire le réseau et, plus tard, aux comparaisons. Elle n'est pas jouée à la place de l'apprenant.
+- **D-21 :** Publication sur GitHub Pages. Le dépôt `github.com/etirouthier/kuhn-poker-bayes` est privé et Pages n'y est pas activé. **Étienne rendra le dépôt public et activera Pages (Source = GitHub Actions) au moment du déploiement.** Le plan prévoit cette étape comme une action humaine (`checkpoint:human-action`) avant le premier déploiement. La CI construit et teste le site quoi qu'il arrive. — **Reversibility:** one-way — rendre le dépôt public expose tout son historique.
+
 ### Claude's Discretion
 - Les valeurs exactes des quatre profils caricaturaux, chacun exploitable de façon lisible, avec une justification dans le code et la page.
 - Le pas des curseurs : environ 1/12, avec une granularité compatible avec 1/6 et 1/2 ; un pas plus fin est possible pour α, par exemple 1/36.
