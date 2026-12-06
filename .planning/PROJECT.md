@@ -82,7 +82,7 @@ animation fausse ou approximative sans le dire serait pire que pas d'animation.
 - **Exactitude** : chaque nombre affiché doit être juste et concorder avec la référence Python — le premier critère de décision du workspace est l'exactitude
 - **Langue** : interface bilingue FR/EN ; le code et les noms du domaine Python existants restent en français (V, D, R ; mise, check, suit, couche)
 - **Modèle** : J1 stationnaire dans les trois modules
-- **Technologie web** : à choisir après la recherche (réécriture JS/TS testée contre Python, ou Python dans le navigateur via Pyodide)
+- **Technologie web** : moteur TypeScript strict (Svelte + Vite), validé contre des fixtures exportées par la référence Python
 
 ## Key Decisions
 
@@ -98,7 +98,11 @@ animation fausse ou approximative sans le dire serait pire que pas d'animation.
 | Module 3 : l'apprenant joue et des agents jouent | Comparer l'intuition humaine aux stratégies formelles | — Pending |
 | Quatre agents : glouton, ε-glouton, Thompson, valeur de l'info | Couvrir le spectre exploration/exploitation | — Pending |
 | Interface bilingue FR/EN | Toucher aussi un public international | — Pending |
-| Moteur web : réécriture ou Pyodide | À trancher après la recherche technique | — Pending |
+| Moteur web réécrit en TypeScript, Python comme oracle par fixtures (pas de Pyodide en v1) | Pyodide ~7 MB et démarrage lent ; VE, arbre de cliques et agents sont du code neuf de toute façon (recherche) | — Pending |
+| Module 2 : J1 exploitable par défaut, Nash comme cas étiqueté | À Nash, la meilleure réponse ne gagne rien de plus que Nash | — Pending |
+| Module 3 : l'apprenant choisit son prior (bien ou mal spécifié) | Montrer l'effet d'un prior mal spécifié | — Pending |
+| Égalités d'espérance : « indifférent » et tirage au hasard | Rendre l'indifférence visible sans biais de règle | — Pending |
+| Module 3 commence sans exploration (stratégie fixe) | Séparer apprentissage passif et choix exploration/exploitation | — Pending |
 | v1 = les trois modules jouables de bout en bout | La progression complète compte plus que la finition | — Pending |
 
 ## Evolution
@@ -119,4 +123,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-12-06 after initialization*
+*Last updated: 2026-12-06 after requirements definition*
