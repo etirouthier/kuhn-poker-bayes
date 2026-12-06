@@ -1,0 +1,1 @@
+{"content":"Pyodide first load about 6.4 MB with 4-5 s init for a bare runtime; real deployments report ~10 s; packages add more; no GitHub Pages specific measurement found.","source":"web","provider":"websearch","confidence":"LOW","fetched_at":"2026-12-06T12:18:48.867Z","ttl":86400000,"kind":"web"}

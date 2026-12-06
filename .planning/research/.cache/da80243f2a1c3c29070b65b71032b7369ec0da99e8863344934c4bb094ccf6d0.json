@@ -1,0 +1,1 @@
+{"content":"Vite on GitHub Pages project site needs base '/<REPO>/'; import.meta.env.BASE_URL gives runtime base; plain Vite has no built-in i18n (runtime library or locale-path builds).","source":"web","provider":"websearch","confidence":"MEDIUM","fetched_at":"2026-12-06T12:18:49.082Z","ttl":86400000,"kind":"web"}

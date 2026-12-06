@@ -1,0 +1,1 @@
+{"content":"Vite bundles module workers via new Worker(new URL('./x.worker.ts', import.meta.url), {type:'module'}) or ?worker suffix; workers have no DOM access; keep sampling logic DOM-free.","source":"web","provider":"websearch","confidence":"LOW","fetched_at":"2026-12-06T12:18:49.345Z","ttl":86400000,"kind":"web"}

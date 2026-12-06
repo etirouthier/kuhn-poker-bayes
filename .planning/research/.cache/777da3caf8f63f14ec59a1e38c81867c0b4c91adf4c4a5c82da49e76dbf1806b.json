@@ -1,0 +1,1 @@
+{"content":"Pyodide 314.0.8 (Python 3.14.2, emscripten 5.0.3): pyodide.asm.wasm 9.6MB (3.4MB brotli via jsdelivr), python_stdlib.zip 2.5MB, pyodide.asm.mjs 1.25MB; CDN jsdelivr or self-host on static host with CORS+wasm MIME (GitHub Pages ok).","source":"web","provider":"webfetch","confidence":"HIGH","fetched_at":"2026-12-06T12:16:56.550Z","ttl":86400000,"kind":"docs"}
