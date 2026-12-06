@@ -105,12 +105,55 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
+| REF-01 | Phase 1 | Pending |
+| REF-02 | Phase 1 | Pending |
+| REF-03 | Phase 1 | Pending |
+| REF-04 | Phase 4 | Pending |
+| REF-05 | Phase 1 | Pending |
+| WEB-01 | Phase 1 | Pending |
+| WEB-02 | Phase 1 | Pending |
+| WEB-03 | Phase 1 | Pending |
+| WEB-04 | Phase 1 | Pending |
+| WEB-05 | Phase 3 | Pending |
+| WEB-06 | Phase 2 | Pending |
+| WEB-07 | Phase 1 | Pending |
+| WEB-08 | Phase 2 | Pending |
+| WEB-09 | Phase 5 | Pending |
+| INF-01 | Phase 1 | Pending |
+| INF-02 | Phase 1 | Pending |
+| INF-03 | Phase 2 | Pending |
+| INF-04 | Phase 2 | Pending |
+| INF-05 | Phase 2 | Pending |
+| INF-06 | Phase 2 | Pending |
+| INF-07 | Phase 2 | Pending |
+| INF-08 | Phase 2 | Pending |
+| INF-09 | Phase 2 | Pending |
+| EST-01 | Phase 3 | Pending |
+| EST-02 | Phase 3 | Pending |
+| EST-03 | Phase 3 | Pending |
+| EST-04 | Phase 3 | Pending |
+| EST-05 | Phase 3 | Pending |
+| EST-06 | Phase 3 | Pending |
+| EST-07 | Phase 3 | Pending |
+| EST-08 | Phase 3 | Pending |
+| LIVE-01 | Phase 4 | Pending |
+| LIVE-02 | Phase 4 | Pending |
+| LIVE-03 | Phase 4 | Pending |
+| LIVE-04 | Phase 4 | Pending |
+| LIVE-05 | Phase 4 | Pending |
+| LIVE-06 | Phase 4 | Pending |
+| LIVE-07 | Phase 5 | Pending |
+| LIVE-08 | Phase 5 | Pending |
+| LIVE-09 | Phase 5 | Pending |
+| LIVE-10 | Phase 4 | Pending |
 
 **Coverage:**
 - v1 requirements: 41 total
-- Mapped to phases: 0
-- Unmapped: 41 ⚠️
+- Mapped to phases: 41
+- Unmapped: 0 ✓
+
+Les exigences transversales (WEB-02, WEB-03, WEB-05 à WEB-08) sont rattachées à la phase qui les livre en premier ; les phases suivantes les respectent sur chaque nouvel écran. REF-05 met en place l'export et le contrôle en CI dès la phase 1 ; la fixture du posterior exact s'y ajoute en phase 4, avec REF-04.
 
 ---
 *Requirements defined: 2026-12-06*
-*Last updated: 2026-12-06 after initial definition*
+*Last updated: 2026-12-06 after roadmap creation*

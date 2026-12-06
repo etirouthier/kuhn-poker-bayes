@@ -1,0 +1,116 @@
+# Roadmap: Kuhn poker bayésien, simulateur interactif
+
+## Overview
+
+Le parcours part d'une référence Python corrigée et d'un premier calculateur exact en ligne, puis ajoute un module par phase. Chaque phase livre moteur et interface ensemble, et le résultat est utilisable dès la fin de la phase. La phase 1 met en ligne, sur GitHub Pages et en deux langues, le point de vue de J2 : posterior sur la carte de J1 et espérance de gain de chaque coup. Ces nombres viennent d'un moteur TypeScript validé contre les fixtures de la référence Python. La phase 2 montre comment ce calcul se fait (élimination de variables, arbre de cliques). La phase 3 relie l'estimation hors ligne à la décision et au gain. Les phases 4 et 5 couvrent l'apprentissage bayésien en ligne : d'abord le posterior et la partie humaine, puis les agents, le regret et les visites guidées. À la fin de la phase 5, les trois modules sont jouables de bout en bout.
+
+**Ordre.** La référence est corrigée avant de figer les fixtures, sinon on fige ses bugs. Le moteur d'espérance de gain (phase 1) précède les modules 2 et 3, qui le réutilisent (meilleure réponse, regret, agents). Le posterior (phase 4) précède les agents (phase 5). Aucune animation ne précède une trace testée.
+
+**Contraintes transversales.** Une exigence transversale est rattachée à la phase qui la livre en premier ; les phases suivantes la respectent sur chaque nouvel écran. Dès la phase 1 : bilinguisme sans perte d'état (WEB-02), concordance avec les fixtures Python en CI (WEB-03), fractions exactes et observations impossibles signalées (WEB-07). Dès la phase 2 : contrôles de lecture des calculs animés (WEB-06) ; clavier, mouvement réduit et couleur jamais seule (WEB-08). Dès la phase 3 : graine visible et rejouable (WEB-05).
+
+## Phases
+
+**Phase Numbering:**
+- Integer phases (1, 2, 3): Planned milestone work
+- Decimal phases (2.1, 2.2): Urgent insertions (marked with INSERTED)
+
+Decimal phases appear between their surrounding integers in numeric order.
+
+- [ ] **Phase 1: Socle vérifié et calculateur de J2** - Référence Python corrigée, moteur TS validé par fixtures, première page bilingue en ligne : posterior et espérances de gain de J2
+- [ ] **Phase 2: Module 1, inférence visualisée** - Élimination de variables et arbre de cliques animés, concordance des méthodes, point de vue extérieur
+- [ ] **Phase 3: Module 2, estimation et match** - Naïf contre EM sur un historique à cartes cachées, meilleure réponse, match contre Nash et l'oracle
+- [ ] **Phase 4: Module 3, posterior en ligne et partie humaine** - J1 caché, prior au choix, posterior à 6 paramètres en direct, l'apprenant joue J2
+- [ ] **Phase 5: Agents, comparaison et visites guidées** - Cinq agents, explication de leurs choix, gain et regret comparés, visite guidée de chaque module
+
+## Phase Details
+
+### Phase 1: Socle vérifié et calculateur de J2
+**Goal**: As a learner, I want to get J2's exact posterior and expected gains in my browser, so that I can trust every number I see.
+**Mode:** mvp
+**Objectif**: L'apprenant ouvre un lien GitHub Pages, en français ou en anglais, et obtient du point de vue de J2 le posterior exact sur la carte de J1 et l'espérance de gain de chaque coup, calculés par un moteur web validé contre la référence Python corrigée.
+**Depends on**: Nothing (first phase)
+**Requirements**: REF-01, REF-02, REF-03, REF-05, WEB-01, WEB-02, WEB-03, WEB-04, WEB-07, INF-01, INF-02
+**Success Criteria** (what must be TRUE):
+  1. L'apprenant ouvre le simulateur par un lien GitHub Pages, sur ordinateur ou téléphone et sans installation, et passe du français à l'anglais à tout moment sans perdre sa carte, la CPD de J1 ni l'action observée.
+  2. Avec la carte de J2, une CPD de J1 (Nash, profils, curseurs) et l'action observée de J1, l'apprenant lit le posterior exact sur la carte de J1 et l'espérance de gain de chaque action de J2, en fractions avec bascule décimale ; une égalité s'affiche « indifférent », et une observation impossible (ex. une mise alors qu'aucune carte possible de J1 ne mise) est signalée explicitement, jamais par un NaN.
+  3. Les nombres de la page dérivent d'une seule définition du jeu (réseau construit à partir des CPD) et concordent en CI avec les fixtures Python : 11/27 pour la probabilité que la carte de J1 reste cachée à l'équilibre (α = 1/6), valeur −1/18 pour J1 à l'équilibre quel que soit α, somme nulle sur chaque feuille.
+  4. La référence Python refuse α hors de [0, 1/3], un burn-in ≥ itérations et un prior non positif, répond « pas de donnée » au lieu de NaN, et son EM trace la log-vraisemblance observée à chaque itération et s'arrête selon une tolérance.
+  5. Le script d'export écrit les fixtures JSON versionnées (probabilités exactes, étape E, naïf, EM, EV, meilleure réponse) ; une fixture périmée fait échouer la CI, et le déploiement sur Pages n'a lieu qu'après des tests verts. Le posterior exact rejoindra ce script en phase 4.
+**Plans**: TBD
+**UI hint**: yes
+**Research flag**: Patrons standards, pas de recherche. À l'installation : vérifier la `base` de Vite sous le sous-chemin Pages (smoke test sur le build), `.nojekyll`, routage par hash, versions épinglées (TypeScript ~6.0). Trancher le chemin des fixtures (`web/tests/fixtures/` ou `web/test/fixtures/`). Confirmer par la référence corrigée la valeur attendue au Nash pour le Module 2.
+
+### Phase 2: Module 1, inférence visualisée
+**Goal**: As a learner, I want to watch variable elimination and clique-tree message passing reach the same result, so that I see how exact inference works.
+**Mode:** mvp
+**Objectif**: L'apprenant voit comment le posterior et les espérances de la phase 1 se calculent : élimination de variables animée comme un flux de probabilités, messages sur l'arbre de cliques, preuve que les méthodes concordent ; il dispose aussi du point de vue extérieur.
+**Depends on**: Phase 1
+**Requirements**: INF-03, INF-04, INF-05, INF-06, INF-07, INF-08, INF-09, WEB-06, WEB-08
+**Success Criteria** (what must be TRUE):
+  1. L'apprenant regarde l'élimination de variables s'animer comme un flux de probabilités sur le graphe et la pilote (lecture/pause, pas suivant et précédent, vitesse, remise à zéro) ; il ouvre chaque facteur au clic, et voit la taille des facteurs intermédiaires changer quand il choisit un autre ordre d'élimination.
+  2. L'apprenant suit le passage de messages sur l'arbre de cliques ({C1, C2, A1, A2} et {C1, A1, A2, A3}, séparateur {C1, A1, A2}), avec des messages étiquetés « non normalisés », et la page montre que l'élimination, l'arbre de cliques et l'énumération donnent exactement la même fraction.
+  3. Point de vue extérieur : à partir des coups observés de J1 et J2, l'apprenant lit la probabilité que J2 gagne, calculée avec la CPD de J2.
+  4. Le tableau de la loi jointe C1 × C2 et la vue « sur 1 000 donnes » se mettent à jour avec l'évidence et montrent les mêmes probabilités que le posterior.
+  5. Tout le module se parcourt au clavier, les animations respectent la préférence « mouvement réduit », et aucune information ne passe par la couleur seule.
+**Plans**: TBD
+**UI hint**: yes
+**Research flag**: Conception UI, pas d'algorithme. Animer un flux de probabilités sur deux cliques ; rendre des messages non normalisés sans les faire passer pour des probabilités ; animation fonction pure de la trace, sans nombre littéral dans la couche d'animation. `/gsd-ui-phase` recommandé.
+
+### Phase 3: Module 2, estimation et match
+**Goal**: As a learner, I want to estimate J1's strategy from a hand history and play a match with the prepared response, so that I see what good estimation earns.
+**Mode:** mvp
+**Objectif**: L'apprenant estime la CPD d'un J1 exploitable à partir d'un historique simulé (naïf contre EM, cartes cachées comprises), calcule la meilleure réponse de J2 et la joue en match, comparée à Nash et à l'oracle.
+**Depends on**: Phase 2
+**Requirements**: EST-01, EST-02, EST-03, EST-04, EST-05, EST-06, EST-07, EST-08, WEB-05
+**Success Criteria** (what must be TRUE):
+  1. L'apprenant choisit un profil de J1 (exploitable par défaut, Nash étiqueté « rien à exploiter »), le nombre de donnes, la stratégie de J2 qui a produit l'historique et la graine ; il parcourt l'historique, cartes cachées comprises, et la même graine rejoue le même historique.
+  2. L'apprenant compare naïf, EM et vraie CPD avec le nombre de mains informatives par paramètre ; il voit une main cachée se découper en complétions pondérées à l'étape E, et suit la courbe de log-vraisemblance de l'EM, croissante jusqu'au critère d'arrêt.
+  3. En répétant l'expérience 100 à 500 fois, l'apprenant voit le biais du naïf persister alors que la variance baisse.
+  4. L'apprenant voit la meilleure réponse de J2 à la CPD estimée (« indifférent » et tirage au hasard entre actions égales), joue le match sur les mêmes donnes, et compare le gain de la stratégie préparée à Nash et à l'oracle, avec lignes d'espérance exactes et intervalle de confiance.
+**Plans**: TBD
+**UI hint**: yes
+**Research flag**: Pas de recherche d'algorithme. Choix pédagogiques à trancher en discussion : profil de J1 par défaut (non Nash, ex. θ_D nettement positif), politique de J2 qui produit l'historique (identifiabilité de φ_R). Mesurer le coût des 100 à 500 répliques avant de recourir à un Web Worker.
+
+### Phase 4: Module 3, posterior en ligne et partie humaine
+**Goal**: As a learner, I want to play J2 against a hidden J1 while my posterior updates after every hand, so that I see Bayesian learning at work.
+**Mode:** mvp
+**Objectif**: Face à un J1 tiré au hasard et caché, l'apprenant choisit son prior, regarde d'abord le posterior évoluer sous une stratégie fixe, puis joue J2 main par main en voyant son posterior et ses espérances de gain avec intervalles de crédibilité.
+**Depends on**: Phase 3
+**Requirements**: REF-04, LIVE-01, LIVE-02, LIVE-03, LIVE-04, LIVE-05, LIVE-06, LIVE-10
+**Success Criteria** (what must be TRUE):
+  1. Une partie tire J1 depuis la loi de génération et le cache ; l'apprenant choisit son prior (la loi de génération ou un prior mal spécifié) et découvre la vraie CPD en fin de partie.
+  2. En première étape, sans exploration, J2 suit une stratégie fixe et l'apprenant regarde le posterior des 6 paramètres se mettre à jour à chaque main, cartes cachées comprises, avec intervalle de crédibilité et un badge « exact » ou « approché (Gibbs) ».
+  3. Sur de petits jeux de données, le posterior affiché concorde avec le posterior exact de la référence Python (mélange de produits de Bêta), exporté en fixture et vérifié en CI ; une approximation n'est jamais présentée comme exacte.
+  4. L'apprenant joue J2 main par main et voit, pour chaque action, l'espérance de gain avec un intervalle de crédibilité tiré du posterior.
+  5. Un indicateur signale un paramètre qui ne peut pas être appris avec la stratégie courante (ex. φ quand J2 ne mise jamais après un check).
+**Plans**: TBD
+**UI hint**: yes
+**Research flag**: Spike obligatoire (posterior) avant l'interface : taille du mélange (produit des n_t + 1 selon les mains cachées), agrégation par paires (u, v), budget de composantes (seuil ~1e5 à mesurer), comportement de Gibbs près des bords (φ_R = 1, θ_D = 0), plusieurs chaînes et R-hat, choix énumération ou Gibbs. Calibrer les intervalles par simulation (vérité tirée du prior) : un intervalle qui exclut 0 ou 1 n'est pas un bogue. Interface et moteur ne lisent jamais la carte cachée (MAR, test métamorphique).
+
+### Phase 5: Agents, comparaison et visites guidées
+**Goal**: As a learner, I want to compare my play with five learning agents after a guided tour of each module, so that I understand the exploration-exploitation trade-off.
+**Mode:** mvp
+**Objectif**: L'apprenant confronte son jeu à cinq agents, comprend leurs choix, compare gain et regret sur sa partie et en moyenne, et chaque module s'ouvre sur une visite guidée ; la v1 est alors complète.
+**Depends on**: Phase 4
+**Requirements**: LIVE-07, LIVE-08, LIVE-09, WEB-09
+**Success Criteria** (what must be TRUE):
+  1. Des agents jouent avec cinq stratégies (glouton plug-in, glouton bayésien prédictif, ε-glouton, Thompson avec tirage joint par main, valeur de l'information avec horizon affiché) sur les mêmes donnes et le même J1 que l'apprenant.
+  2. Un panneau explique pourquoi chaque agent a choisi son action à la main courante.
+  3. L'apprenant compare son gain cumulé et son regret pseudo-espéré à ceux des agents sur sa partie, puis en moyenne sur de nombreux J1 tirés, avec bandes.
+  4. Chacun des trois modules s'ouvre sur une courte visite guidée avec une question « devinez avant de voir », puis laisse place au bac à sable.
+**Plans**: TBD
+**UI hint**: yes
+**Research flag**: Spike de définition obligatoire (VOI) : knowledge gradient myope ou horizon fini, définition de V* et de l'horizon affiché, coût des mises à jour hypothétiques ; pas d'agent VOI sans horizon explicite. Valider la définition du regret avant l'interface : regret pseudo-espéré à nombres aléatoires communs, base de comparaison (oracle, Nash ou meilleure stratégie fixe) choisie et étiquetée. Garder distincts glouton plug-in et glouton bayésien (« équivalence de certitude »).
+
+## Progress
+
+**Execution Order:**
+Phases execute in numeric order: 1 → 2 → 3 → 4 → 5
+
+| Phase | Plans Complete | Status | Completed |
+|-------|----------------|--------|-----------|
+| 1. Socle vérifié et calculateur de J2 | 0/TBD | Not started | - |
+| 2. Module 1, inférence visualisée | 0/TBD | Not started | - |
+| 3. Module 2, estimation et match | 0/TBD | Not started | - |
+| 4. Module 3, posterior en ligne et partie humaine | 0/TBD | Not started | - |
+| 5. Agents, comparaison et visites guidées | 0/TBD | Not started | - |
