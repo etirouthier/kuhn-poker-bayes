@@ -36,7 +36,21 @@ Decimal phases appear between their surrounding integers in numeric order.
   3. Les nombres de la page dérivent d'une seule définition du jeu (réseau construit à partir des CPD) et concordent en CI avec les fixtures Python : 11/27 pour la probabilité que la carte de J1 reste cachée à l'équilibre (α = 1/6), valeur −1/18 pour J1 à l'équilibre quel que soit α, somme nulle sur chaque feuille.
   4. La référence Python refuse α hors de [0, 1/3], un burn-in ≥ itérations et un prior non positif, répond « pas de donnée » au lieu de NaN, et son EM trace la log-vraisemblance observée à chaque itération et s'arrête selon une tolérance.
   5. Le script d'export écrit les fixtures JSON versionnées (probabilités exactes, étape E, naïf, EM, EV, meilleure réponse) ; une fixture périmée fait échouer la CI, et le déploiement sur Pages n'a lieu qu'après des tests verts. Le posterior exact rejoindra ce script en phase 4.
-**Plans**: TBD
+**Plans**: 12 plans
+
+Plans:
+- [ ] 01-01-PLAN.md — Configuration web écrite à la main et lockfile résolu sans installation, puis porte humaine de légitimité des paquets (vague 1)
+- [ ] 01-02-PLAN.md — Traceur : référence Python → fixture → moteur TS exact → page sous /kuhn-poker-bayes/, puis CI reference ∥ web → deploy (vague 2)
+- [ ] 01-03-PLAN.md — Estimation Python corrigée (None, ValueError, EM avec log-vraisemblance et tolérance), packaging, conventions D-15 (vague 1)
+- [ ] 01-04-PLAN.md — Arbre de jeu unique, gains nets, décision de J2, profils, fixtures payoffs et calculator (vague 3)
+- [ ] 01-05-PLAN.md — Bilinguisme FR/EN sans perte d'état, fractions et décimales marquées ≈ (vague 3)
+- [ ] 01-06-PLAN.md — Calculateur I : table de poker et table de Bayes, observation impossible (vague 4)
+- [ ] 01-07-PLAN.md — Calculateur II : gains, espérance par carte, meilleure action ou « indifférent » (vague 5)
+- [ ] 01-08-PLAN.md — Profils de J1 et curseurs exacts au pas de 1/12 (vague 6)
+- [ ] 01-09-PLAN.md — Fixtures d'estimation, E-step TS flottant, contrat commun des fixtures, README (vague 4)
+- [ ] 01-10-PLAN.md — Règles, arbre de jeu avec gains, réseau bayésien, ordre de lecture (vague 7)
+- [ ] 01-11-PLAN.md — Main jouable en J2, tirage ancestral validé à 4σ, usage à 390 px (vague 8)
+- [ ] 01-12-PLAN.md — Publication sur GitHub Pages après l'action humaine D-21 (vague 9)
 **UI hint**: yes
 **Research flag**: Patrons standards, pas de recherche. À l'installation : vérifier la `base` de Vite sous le sous-chemin Pages (smoke test sur le build), `.nojekyll`, routage par hash, versions épinglées (TypeScript ~6.0). Trancher le chemin des fixtures (`web/tests/fixtures/` ou `web/test/fixtures/`). Confirmer par la référence corrigée la valeur attendue au Nash pour le Module 2.
 
@@ -109,7 +123,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Socle vérifié et calculateur de J2 | 0/TBD | Not started | - |
+| 1. Socle vérifié et calculateur de J2 | 0/12 | Not started | - |
 | 2. Module 1, inférence visualisée | 0/TBD | Not started | - |
 | 3. Module 2, estimation et match | 0/TBD | Not started | - |
 | 4. Module 3, posterior en ligne et partie humaine | 0/TBD | Not started | - |
