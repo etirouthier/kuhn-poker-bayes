@@ -36,7 +36,7 @@ Decimal phases appear between their surrounding integers in numeric order.
   3. Les nombres de la page dérivent d'une seule définition du jeu (réseau construit à partir des CPD) et concordent en CI avec les fixtures Python : 11/27 pour la probabilité que la carte de J1 reste cachée à l'équilibre (α = 1/6), valeur −1/18 pour J1 à l'équilibre quel que soit α, somme nulle sur chaque feuille.
   4. La référence Python refuse α hors de [0, 1/3], un burn-in ≥ itérations et un prior non positif, répond « pas de donnée » au lieu de NaN, et son EM trace la log-vraisemblance observée à chaque itération et s'arrête selon une tolérance.
   5. Le script d'export écrit les fixtures JSON versionnées (probabilités exactes, étape E, naïf, EM, EV, meilleure réponse) ; une fixture périmée fait échouer la CI, et le déploiement sur Pages n'a lieu qu'après des tests verts. Le posterior exact rejoindra ce script en phase 4.
-**Plans**: 8/18 plans executed
+**Plans**: 10/18 plans executed
 
 Plans:
 **Wave 1**
@@ -54,8 +54,8 @@ Plans:
 - [x] 01-17-PLAN.md — Décimales exactes : `toDecimal`, formatage localisé et drapeau ≈ (vague 3)
 
 **Wave 4** *(blocked on Wave 3 completion)*
-- [ ] 01-05-PLAN.md — Bilinguisme FR/EN sans perte d'état, composant Frac, bandeau et structure du contrat UI (vague 4)
-- [ ] 01-16-PLAN.md — Fixtures payoffs, outcomes et calculator, puis `bayesTable` TS égale aux 66 situations Python (vague 4)
+- [x] 01-05-PLAN.md — Bilinguisme FR/EN sans perte d'état, composant Frac, bandeau et structure du contrat UI (vague 4)
+- [x] 01-16-PLAN.md — Fixtures payoffs, outcomes et calculator, puis `bayesTable` TS égale aux 66 situations Python (vague 4)
 
 **Wave 5** *(blocked on Wave 4 completion)*
 - [ ] 01-06-PLAN.md — Calculateur I : table de poker et table de Bayes, observation impossible (vague 5)
@@ -149,7 +149,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Socle vérifié et calculateur de J2 | 8/18 | In Progress | - |
+| 1. Socle vérifié et calculateur de J2 | 10/18 | In Progress | - |
 | 2. Module 1, inférence visualisée | 0/TBD | Not started | - |
 | 3. Module 2, estimation et match | 0/TBD | Not started | - |
 | 4. Module 3, posterior en ligne et partie humaine | 0/TBD | Not started | - |
