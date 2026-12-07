@@ -14,7 +14,10 @@ def main() -> None:
     parser.add_argument("--alpha", type=Fraction, default=Fraction(1, 6), help="J1 bluff parameter in [0, 1/3]")
     args = parser.parse_args()
 
-    p1 = nash_p1(args.alpha)
+    try:
+        p1 = nash_p1(args.alpha)
+    except ValueError as e:
+        parser.error(str(e))
     by_situation: dict[str, Fraction] = defaultdict(Fraction)
     for _, _, a1, a2, a3, p in outcomes(p1, NASH_P2):
         by_situation[" -> ".join(x for x in (a1, a2, a3) if x)] += p
