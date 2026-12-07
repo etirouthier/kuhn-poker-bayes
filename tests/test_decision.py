@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import inspect
 import random
 import subprocess
 import sys
@@ -9,9 +10,18 @@ import unittest
 from fractions import Fraction
 from typing import Iterator, Optional
 
+from kuhn_bayes.decision import (
+    action_values,
+    bayes_table,
+    best_response,
+    best_response_value,
+    exploitation,
+    game_value,
+)
 from kuhn_bayes.model import (
     CARDS,
     NASH_P2,
+    PROFILES,
     Hand,
     P1Strategy,
     P2Strategy,
@@ -131,6 +141,130 @@ class NashValidation(unittest.TestCase):
         self.assertEqual(proc.returncode, 2)
         self.assertIn("alpha", proc.stderr)
         self.assertNotIn("Traceback", proc.stderr)
+
+
+SIX_SITUATIONS = [
+    # (a1, c2, posterior, ev first action, ev second action, tie, best actions, margin)
+    ("mise", "V", {"D": F(0), "R": F(1)}, F(-2), F(-1), False, ["couche"], F(1)),
+    ("mise", "D", {"V": F(1, 4), "R": F(3, 4)}, F(-1), F(-1), True, ["suit", "couche"], F(0)),
+    ("mise", "R", {"V": F(1), "D": F(0)}, F(2), F(-1), False, ["suit"], F(3)),
+    ("check", "V", {"D": F(2, 3), "R": F(1, 3)}, F(-1), F(-1), True, ["check", "mise"], F(0)),
+    ("check", "D", {"V": F(5, 8), "R": F(3, 8)}, F(1, 4), F(-1, 8), False, ["check"], F(3, 8)),
+    ("check", "R", {"V": F(5, 11), "D": F(6, 11)}, F(1), F(14, 11), False, ["mise"], F(3, 11)),
+]
+
+
+class BayesTables(unittest.TestCase):
+    def test_table_mise_dame(self) -> None:
+        table = bayes_table(nash_p1(F(1, 6)), "D", "mise")
+        assert table is not None
+        self.assertEqual([r.card for r in table.rows], ["V", "R"])
+        self.assertEqual([r.prior for r in table.rows], [F(1, 2), F(1, 2)])
+        self.assertEqual([r.likelihood for r in table.rows], [F(1, 6), F(1, 2)])
+        self.assertEqual([r.product for r in table.rows], [F(1, 12), F(1, 4)])
+        self.assertEqual(table.total, F(1, 3))
+        self.assertEqual([r.posterior for r in table.rows], [F(1, 4), F(3, 4)])
+
+    def test_posteriors_of_six_situations(self) -> None:
+        for a1, c2, posterior, *_ in SIX_SITUATIONS:
+            table = bayes_table(nash_p1(F(1, 6)), c2, a1)
+            assert table is not None
+            self.assertEqual({r.card: r.posterior for r in table.rows}, posterior, (a1, c2))
+
+    def test_impossible_observation_is_none(self) -> None:
+        p1 = nash_p1(F(0))
+        for c2 in CARDS:
+            self.assertIsNone(bayes_table(p1, c2, "mise"), c2)
+        # theta = (0, 0, 1/4) with C2 = R: both candidates (V, D) never bet
+        self.assertIsNone(bayes_table(P1Strategy({"V": F(0), "D": F(0), "R": F(1, 4)}, nash_p1().call), "R", "mise"))
+        # theta = (1/6, 1, 1) with C2 = V: both candidates (D, R) always bet, "check" impossible
+        self.assertIsNone(bayes_table(P1Strategy({"V": F(1, 6), "D": F(1), "R": F(1)}, nash_p1().call), "V", "check"))
+
+
+class ActionValues(unittest.TestCase):
+    def test_six_situations(self) -> None:
+        p1 = nash_p1(F(1, 6))
+        for a1, c2, _, ev1, ev2, tie, best, margin in SIX_SITUATIONS:
+            values = action_values(p1, c2, a1)
+            assert values is not None
+            self.assertEqual([v.ev for v in values], [ev1, ev2], (a1, c2))
+            br = best_response(values)
+            self.assertEqual(list(br.actions), best, (a1, c2))
+            self.assertEqual(br.tie, tie, (a1, c2))
+            self.assertEqual(br.margin, margin, (a1, c2))
+
+    def test_action_order(self) -> None:
+        p1 = nash_p1(F(1, 6))
+        self.assertEqual([v.action for v in action_values(p1, "R", "mise") or []], ["suit", "couche"])
+        self.assertEqual([v.action for v in action_values(p1, "R", "check") or []], ["check", "mise"])
+
+    def test_branches_of_check_roi_mise(self) -> None:
+        values = action_values(nash_p1(F(1, 6)), "R", "check")
+        assert values is not None
+        mise = values[1]
+        terms = {t.card: t for t in mise.terms}
+        d = terms["D"]
+        self.assertEqual(
+            [(b.path, b.prob, b.gain) for b in d.branches],
+            [(("check", "mise", "suit"), F(1, 2), 2), (("check", "mise", "couche"), F(1, 2), 1)],
+        )
+        self.assertEqual(d.value, F(3, 2))
+        v = terms["V"]
+        self.assertEqual([(b.path, b.prob, b.gain) for b in v.branches], [(("check", "mise", "couche"), F(1), 1)])
+
+    def test_impossible_is_none(self) -> None:
+        p1 = nash_p1(F(0))
+        for c2 in CARDS:
+            self.assertIsNone(action_values(p1, c2, "mise"))
+        self.assertIsNone(action_values(P1Strategy({"V": F(0), "D": F(0), "R": F(1, 4)}, nash_p1().call), "R", "mise"))
+        self.assertIsNone(action_values(P1Strategy({"V": F(1, 6), "D": F(1), "R": F(1)}, nash_p1().call), "V", "check"))
+
+    def test_ev_ignores_j2(self) -> None:
+        for fn in (bayes_table, action_values):
+            names = list(inspect.signature(fn).parameters)
+            self.assertEqual(names, ["p1", "c2", "a1"])
+            for name in names:
+                self.assertNotIn("p2", name)
+
+
+class BestResponses(unittest.TestCase):
+    def test_ties_on_alpha_grid(self) -> None:
+        for alpha in (F(1, 12), F(1, 6), F(1, 4)):
+            p1 = nash_p1(alpha)
+            self.assertTrue(best_response(action_values(p1, "D", "mise")).tie, alpha)  # type: ignore[arg-type]
+            self.assertTrue(best_response(action_values(p1, "V", "check")).tie, alpha)  # type: ignore[arg-type]
+        self.assertTrue(best_response(action_values(nash_p1(F(1, 3)), "D", "check")).tie)  # type: ignore[arg-type]
+
+    def test_nash_is_not_exploitable_on_alpha_grid(self) -> None:
+        for alpha in (F(0), F(1, 12), F(1, 6), F(1, 4), F(1, 3)):
+            p1 = nash_p1(alpha)
+            self.assertEqual(game_value(p1, NASH_P2), F(1, 18), alpha)
+            self.assertEqual(exploitation(p1), 0, alpha)
+
+
+class Profiles(unittest.TestCase):
+    def test_profile_values(self) -> None:
+        h = F
+        expected = {
+            "bluffeur": ((h(1, 2), h(0), h(1, 2)), (h(0), h(1, 2), h(1))),
+            "passif": ((h(1, 12), h(0), h(1, 6)), (h(0), h(1, 2), h(1))),
+            "trop_prudent": ((h(1, 6), h(0), h(1, 2)), (h(0), h(1, 6), h(1))),
+            "collant": ((h(1, 6), h(0), h(1, 2)), (h(1, 3), h(1), h(1))),
+        }
+        self.assertEqual(set(PROFILES), set(expected))
+        for name, (theta, phi) in expected.items():
+            self.assertEqual(tuple(PROFILES[name].bet[c] for c in CARDS), theta, name)
+            self.assertEqual(tuple(PROFILES[name].call[c] for c in CARDS), phi, name)
+
+    def test_exploitation_gains(self) -> None:
+        self.assertEqual(exploitation(PROFILES["bluffeur"]), F(1, 9))
+        self.assertEqual(exploitation(PROFILES["passif"]), F(1, 36))
+        self.assertEqual(exploitation(PROFILES["trop_prudent"]), F(1, 9))
+        self.assertEqual(exploitation(PROFILES["collant"]), F(1, 12))
+
+    def test_collant_values(self) -> None:
+        self.assertEqual(game_value(PROFILES["collant"], NASH_P2), F(11, 108))
+        self.assertEqual(best_response_value(PROFILES["collant"]), F(5, 27))
 
 
 if __name__ == "__main__":
