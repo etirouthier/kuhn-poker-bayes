@@ -1,0 +1,300 @@
+{
+ "cases": [
+  {
+   "hands": [
+    {
+     "a1": "mise",
+     "a2": "couche",
+     "a3": null,
+     "c2": "V",
+     "posterior": {
+      "D": 0.0,
+      "R": 1.0
+     }
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "couche",
+     "c2": "V",
+     "posterior": {
+      "D": 1.0,
+      "R": 0.0
+     }
+    },
+    {
+     "a1": "mise",
+     "a2": "couche",
+     "a3": null,
+     "c2": "D",
+     "posterior": {
+      "R": 0.75,
+      "V": 0.25
+     }
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "couche",
+     "c2": "D",
+     "posterior": {
+      "R": 0.0,
+      "V": 1.0
+     }
+    },
+    {
+     "a1": "mise",
+     "a2": "couche",
+     "a3": null,
+     "c2": "R",
+     "posterior": {
+      "D": 0.0,
+      "V": 1.0
+     }
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "couche",
+     "c2": "R",
+     "posterior": {
+      "D": 0.37499999999999994,
+      "V": 0.625
+     }
+    }
+   ],
+   "name": "nash_1_6",
+   "phi": {
+    "D": 0.5,
+    "R": 1.0,
+    "V": 0.0
+   },
+   "theta": {
+    "D": 0.0,
+    "R": 0.5,
+    "V": 0.16666666666666666
+   }
+  },
+  {
+   "hands": [
+    {
+     "a1": "mise",
+     "a2": "couche",
+     "a3": null,
+     "c2": "V",
+     "posterior": {
+      "D": 0.0,
+      "R": 1.0
+     }
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "couche",
+     "c2": "V",
+     "posterior": null
+    },
+    {
+     "a1": "mise",
+     "a2": "couche",
+     "a3": null,
+     "c2": "D",
+     "posterior": {
+      "R": 0.75,
+      "V": 0.25
+     }
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "couche",
+     "c2": "D",
+     "posterior": {
+      "R": 0.0,
+      "V": 1.0
+     }
+    },
+    {
+     "a1": "mise",
+     "a2": "couche",
+     "a3": null,
+     "c2": "R",
+     "posterior": {
+      "D": 0.0,
+      "V": 1.0
+     }
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "couche",
+     "c2": "R",
+     "posterior": {
+      "D": 0.0,
+      "V": 1.0
+     }
+    }
+   ],
+   "name": "collant",
+   "phi": {
+    "D": 1.0,
+    "R": 1.0,
+    "V": 0.3333333333333333
+   },
+   "theta": {
+    "D": 0.0,
+    "R": 0.5,
+    "V": 0.16666666666666666
+   }
+  },
+  {
+   "hands": [
+    {
+     "a1": "mise",
+     "a2": "couche",
+     "a3": null,
+     "c2": "V",
+     "posterior": {
+      "D": 0.12500000000000003,
+      "R": 0.875
+     }
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "couche",
+     "c2": "V",
+     "posterior": {
+      "D": 0.9230769230769231,
+      "R": 0.07692307692307691
+     }
+    },
+    {
+     "a1": "mise",
+     "a2": "couche",
+     "a3": null,
+     "c2": "D",
+     "posterior": {
+      "R": 0.7,
+      "V": 0.3
+     }
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "couche",
+     "c2": "D",
+     "posterior": {
+      "R": 0.05084745762711865,
+      "V": 0.9491525423728813
+     }
+    },
+    {
+     "a1": "mise",
+     "a2": "couche",
+     "a3": null,
+     "c2": "R",
+     "posterior": {
+      "D": 0.25,
+      "V": 0.7499999999999999
+     }
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "couche",
+     "c2": "R",
+     "posterior": {
+      "D": 0.39130434782608703,
+      "V": 0.6086956521739131
+     }
+    }
+   ],
+   "name": "quelconque",
+   "phi": {
+    "D": 0.6,
+    "R": 0.9,
+    "V": 0.2
+   },
+   "theta": {
+    "D": 0.1,
+    "R": 0.7,
+    "V": 0.3
+   }
+  },
+  {
+   "hands": [
+    {
+     "a1": "mise",
+     "a2": "couche",
+     "a3": null,
+     "c2": "V",
+     "posterior": {
+      "D": 0.0,
+      "R": 1.0
+     }
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "couche",
+     "c2": "V",
+     "posterior": {
+      "D": 0.6666666666666666,
+      "R": 0.3333333333333333
+     }
+    },
+    {
+     "a1": "mise",
+     "a2": "couche",
+     "a3": null,
+     "c2": "D",
+     "posterior": {
+      "R": 1.0,
+      "V": 0.0
+     }
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "couche",
+     "c2": "D",
+     "posterior": {
+      "R": 0.3333333333333333,
+      "V": 0.6666666666666666
+     }
+    },
+    {
+     "a1": "mise",
+     "a2": "couche",
+     "a3": null,
+     "c2": "R",
+     "posterior": null
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "couche",
+     "c2": "R",
+     "posterior": {
+      "D": 0.5,
+      "V": 0.5
+     }
+    }
+   ],
+   "name": "bord",
+   "phi": {
+    "D": 0.5,
+    "R": 0.5,
+    "V": 0.5
+   },
+   "theta": {
+    "D": 0.0,
+    "R": 0.5,
+    "V": 0.0
+   }
+  }
+ ],
+ "generator": "scripts/export_fixtures.py",
+ "schema": 1
+}

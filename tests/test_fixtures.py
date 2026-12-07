@@ -32,6 +32,11 @@ class FixtureTests(unittest.TestCase):
         self.assertEqual(set(render_all()), set(BUILDERS))
         self.assertTrue({"payoffs.json", "outcomes.json", "calculator.json"} <= set(BUILDERS))
 
+    def test_estimation_fixtures_are_rendered(self):
+        rendered = render_all()
+        for name in ("estep.json", "datasets.json", "estimators.json"):
+            self.assertIn(name, rendered)
+
     def test_write_then_check_is_clean(self):
         with tempfile.TemporaryDirectory() as tmp:
             write_all(Path(tmp))
@@ -108,6 +113,77 @@ class FixtureTests(unittest.TestCase):
         for leaf in payoffs["leaves"]:
             self.assertEqual(leaf["j1"] + leaf["j2"], 0)
         self.assertEqual({v["j2"] for v in payoffs["values"]}, {"1/18"})
+
+    def test_estep_has_four_cases_and_an_impossible_hand(self):
+        cases = json.loads(render_all()["estep.json"])["cases"]
+        self.assertEqual([c["name"] for c in cases], ["nash_1_6", "collant", "quelconque", "bord"])
+        for case in cases:
+            self.assertEqual(len(case["hands"]), 6)
+            for hand in case["hands"]:
+                if hand["posterior"] is not None:
+                    self.assertAlmostEqual(sum(hand["posterior"].values()), 1, delta=1e-12)
+        bord = {(h["c2"], h["a1"]): h["posterior"] for h in cases[3]["hands"]}
+        self.assertIsNone(bord[("R", "mise")])  # theta_V = theta_D = 0: a bet from V or D is impossible
+
+    def test_datasets_are_seeded_histories(self):
+        datasets = json.loads(render_all()["datasets.json"])["datasets"]
+        self.assertEqual(
+            [(d["name"], d["seed"], d["n"]) for d in datasets],
+            [("nash_1_6_s0_n200", 0, 200), ("bluffeur_s1_n200", 1, 200), ("collant_s7_n50", 7, 50)],
+        )
+        for d in datasets:
+            self.assertEqual(len(d["hands"]), d["n"])
+            self.assertTrue(any(h["c1"] is None for h in d["hands"]))
+
+    def test_naive_null_means_no_revealed_observation(self):
+        results = {r["dataset"]: r for r in json.loads(render_all()["estimators.json"])["results"]}
+        nash = results["nash_1_6_s0_n200"]
+        self.assertIsNone(nash["naive"]["phi"]["V"])  # Nash J1 never calls with V: no revealed phi_V
+        datasets = {d["name"]: d for d in json.loads(render_all()["datasets.json"])["datasets"]}
+        revealed_v_calls = [
+            h for h in datasets["nash_1_6_s0_n200"]["hands"]
+            if h["c1"] == "V" and h["a1"] == "check" and h["a2"] == "mise"
+        ]
+        self.assertEqual(revealed_v_calls, [])
+        for other in ("bluffeur_s1_n200", "collant_s7_n50"):
+            self.assertTrue(all(v is None or 0 <= v <= 1 for p in ("theta", "phi") for v in results[other]["naive"][p].values()))
+
+    def test_em_traces_are_fixed_length_and_log_posterior_is_monotone(self):
+        results = json.loads(render_all()["estimators.json"])["results"]
+        self.assertEqual(len(results), 3)
+        for r in results:
+            for key in ("em_ml", "em_map"):
+                trace = r[key]["trace"]
+                self.assertEqual(len(trace), 51, f"{r['dataset']} / {key}")
+                self.assertEqual([s["k"] for s in trace], list(range(51)))
+                for prev, step in zip(trace, trace[1:]):
+                    self.assertGreaterEqual(step["log_posterior"], prev["log_posterior"] - 1e-9)
+                self.assertEqual(trace[-1]["theta"], r[key]["theta"])
+                self.assertEqual(trace[-1]["phi"], r[key]["phi"])
+
+    def test_fixtures_carry_schema_and_generator_and_reduced_fractions(self):
+        from fractions import Fraction
+        import re
+
+        def strings(node):
+            if isinstance(node, str):
+                yield node
+            elif isinstance(node, dict):
+                for v in node.values():
+                    yield from strings(v)
+            elif isinstance(node, list):
+                for v in node:
+                    yield from strings(v)
+
+        for name, data in render_all().items():
+            fixture = json.loads(data)
+            self.assertEqual(fixture["schema"], 1, name)
+            self.assertEqual(fixture["generator"], "scripts/export_fixtures.py", name)
+            for s in strings(fixture):
+                if re.fullmatch(r"-?\d+(/\d+)?", s):
+                    f = Fraction(s)
+                    expected = str(f.numerator) if f.denominator == 1 else f"{f.numerator}/{f.denominator}"
+                    self.assertEqual(s, expected, f"{name}: fraction non reduite {s}")
 
 
 if __name__ == "__main__":
