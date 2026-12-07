@@ -87,6 +87,47 @@ export const fr = {
   'cursor.group': 'Les six paramètres de J1',
   'cursor.bet': 'θ_{short} : mise avec la carte {name}',
   'cursor.call': 'φ_{short} : suit avec la carte {name}',
+
+  'nav.aria': 'Sections de la page',
+  'nav.rules': 'Règles',
+  'nav.network': 'Réseau',
+  'nav.calculator': 'Calculateur',
+
+  'rules.title': 'Les règles du Kuhn poker',
+  'rules.cards': 'Trois cartes, de la plus faible à la plus forte : Valet (V) < Dame (D) < Roi (R).',
+  'rules.ante': 'Chaque joueur reçoit une carte différente et pose 1 jeton (l’ante).',
+  'rules.j1': 'J1 parle en premier : il checke ou il mise 1 jeton.',
+  'rules.after.bet': 'Si J1 mise, J2 suit (il ajoute 1 jeton) ou se couche.',
+  'rules.after.check':
+    'Si J1 checke, J2 checke aussi (abattage) ou mise 1 jeton ; J1 doit alors suivre ou se coucher.',
+  'rules.showdown':
+    'À l’abattage, la carte la plus forte gagne le pot. Celui qui se couche perd ce qu’il a déjà mis.',
+  'rules.hidden': 'La carte de J1 n’est vue qu’à l’abattage : si quelqu’un se couche, elle reste cachée.',
+  'tree.title': 'Arbre de jeu',
+  'tree.j1': 'J1',
+  'tree.j2': 'J2',
+  'tree.legend': 'Gain net de J2 sur la main, ante comprise, en jetons.',
+  'tree.pm': '± : le signe dépend de qui a la carte la plus forte.',
+  'tree.showdown': 'abattage',
+  'tree.fold.j1': 'J1 se couche',
+  'tree.fold.j2': 'J2 se couche',
+  'tree.alt':
+    'Arbre de jeu : J1 mise ou checke, J2 répond, avec le gain net de J2 à chacune des cinq feuilles.',
+
+  'net.title': 'Le réseau bayésien',
+  'net.lead': 'Chaque variable est une étape de la partie. Une flèche A → B signifie que B dépend de A.',
+  'net.C1.step': 'Carte de J1',
+  'net.C2.step': 'Carte de J2',
+  'net.A1.step': 'Action de J1',
+  'net.A2.step': 'Action de J2',
+  'net.A3.step': 'Réponse de J1',
+  'net.theta': 'θ_c = P(mise | C1 = c) : probabilité que J1 mise avec la carte c.',
+  'net.phi':
+    'φ_c = P(suit | C1 = c, J1 a checké puis J2 a misé) : probabilité que J1 suive avec la carte c.',
+  'net.legend.hidden': 'Pointillés : la carte de J1, que J2 ne voit pas.',
+  'net.table.caption': 'θ et φ du profil {profile}',
+  'net.soon': 'L’animation du calcul sur ce réseau viendra dans un prochain module.',
+  'net.alt': 'Réseau bayésien à cinq variables, C1, C2, A1, A2, A3, et sept arcs.',
 }
 
 export type MessageKey = keyof typeof fr

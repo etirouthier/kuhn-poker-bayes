@@ -2,6 +2,8 @@
   import { locale, setLocale, t } from './state/locale.svelte'
   import { scenario } from './state/scenario.svelte'
   import Calculator from './ui/Calculator.svelte'
+  import NetworkFigure from './ui/NetworkFigure.svelte'
+  import Rules from './ui/Rules.svelte'
 
   // La bascule de langue montre le nom de l'autre langue et ne touche jamais au scenario.
   const otherLang = $derived(locale.lang === 'fr' ? 'en' : 'fr')
@@ -38,6 +40,13 @@
 
 <main>
   <h1>{t('app.title')}</h1>
+  <nav aria-label={t('nav.aria')}>
+    <a href="#regles">{t('nav.rules')}</a>
+    <a href="#reseau">{t('nav.network')}</a>
+    <a href="#calculateur">{t('nav.calculator')}</a>
+  </nav>
+  <Rules />
+  <NetworkFigure />
   <Calculator />
 </main>
 
@@ -134,6 +143,18 @@
     font-size: var(--size-display);
     font-weight: var(--weight-semibold);
     line-height: var(--lh-heading);
+  }
+  nav {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: var(--space-lg);
+  }
+  nav a {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--touch-min);
+    color: var(--accent);
+    text-decoration: underline;
   }
   @media (min-width: 640px) {
     .banner {
