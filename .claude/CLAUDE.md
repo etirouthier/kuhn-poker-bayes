@@ -102,7 +102,7 @@ animation fausse ou approximative sans le dire serait pire que pas d'animation.
 - No formatter configured (no `pyproject.toml`, `setup.cfg`, `.editorconfig`, or `.pre-commit-config.yaml` in the repo).
 - Observed style: 4-space indentation, double quotes for strings, line length up to ~110 characters (longest lines in `kuhn_bayes/model.py` and `kuhn_bayes/estimate.py`). Follow the surrounding code; do not reformat unrelated lines.
 - Trailing commas on multi-line call and literal arguments are common.
-- No linter configured (no ruff, flake8, pylint, or mypy config). Keep code compatible with stdlib-only tooling.
+- Python reference: no linter configured (no ruff, flake8, pylint, or mypy config); keep the Python code compatible with stdlib-only tooling. Web code is type-checked by `svelte-check` and `tsc` through `npm --prefix web run check`.
 - Identifiers, code comments, and most docstrings are in English (`kuhn_bayes/model.py`, `kuhn_bayes/estimate.py`).
 - Domain vocabulary and CLI output are in French: action literals (`"mise"`, `"couche"`), the README (`README.md`), and argparse help strings in the scripts (e.g. `"donnes"`, `"cachee"`, `"moyenne"`, `"vrai"`). Script module docstrings are in English and feed argparse `description=__doc__`.
 - When adding user-facing CLI text, match the French of the neighbouring output lines.
@@ -183,7 +183,7 @@ animation fausse ou approximative sans le dire serait pire que pas d'animation.
 - Do not use the global `random` module; always build `random.Random(seed)`.
 - Do not hard-code card lists or action strings in new code; reuse `CARDS` and the existing literals.
 - Do not accumulate counts across Gibbs sweeps (see `gibbs`).
-- Do not add third-party dependencies; the project is stdlib-only.
+- Do not add third-party dependencies to the Python reference (`kuhn_bayes/`, `scripts/`, `tests/`): it stays stdlib-only (D-19). The web simulator (`web/`) uses only the npm devDependencies pinned in `web/package.json` and approved in phase 1; a new package needs `web/scripts/audit-lockfile.mjs` and a human approval checkpoint.
 
 <!-- GSD:conventions-end -->
 

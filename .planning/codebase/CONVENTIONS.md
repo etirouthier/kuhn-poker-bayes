@@ -38,7 +38,7 @@ last_mapped_at: 2026-12-06
 - Trailing commas on multi-line call and literal arguments are common.
 
 **Linting:**
-- No linter configured (no ruff, flake8, pylint, or mypy config). Keep code compatible with stdlib-only tooling.
+- Python reference: no linter configured (no ruff, flake8, pylint, or mypy config); keep the Python code compatible with stdlib-only tooling. Web code is type-checked by `svelte-check` and `tsc` through `npm --prefix web run check`.
 
 **Language:**
 - Identifiers, code comments, and most docstrings are in English (`kuhn_bayes/model.py`, `kuhn_bayes/estimate.py`).
@@ -143,7 +143,7 @@ last_mapped_at: 2026-12-06
 - Do not use the global `random` module; always build `random.Random(seed)`.
 - Do not hard-code card lists or action strings in new code; reuse `CARDS` and the existing literals.
 - Do not accumulate counts across Gibbs sweeps (see `gibbs`).
-- Do not add third-party dependencies; the project is stdlib-only.
+- Do not add third-party dependencies to the Python reference (`kuhn_bayes/`, `scripts/`, `tests/`): it stays stdlib-only (D-19). The web simulator (`web/`) uses only the npm devDependencies pinned in `web/package.json` and approved in phase 1; a new package needs `web/scripts/audit-lockfile.mjs` and a human approval checkpoint.
 
 ---
 
