@@ -17,6 +17,8 @@ def main() -> None:
     parser.add_argument("--hands", type=int, default=10_000)
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--iterations", type=int, default=200)
+    parser.add_argument("--tol", type=float, default=1e-9,
+                        help="stop when the log-posterior gain falls below this (0 = run all iterations)")
     parser.add_argument("--prior", type=float, nargs=2, default=(0.0, 0.0), metavar=("A", "B"),
                         help="Beta(a, b) pseudo-counts for MAP-EM (0 0 = maximum likelihood)")
     args = parser.parse_args()
@@ -36,7 +38,14 @@ def main() -> None:
         if k in shown:
             print(f"EM {k:3d} theta: {fmt(theta)}   phi: {fmt(phi)}")
 
-    em(hands, iterations=args.iterations, a=args.prior[0], b=args.prior[1], on_iteration=trace)
+    try:
+        result = em(hands, iterations=args.iterations, a=args.prior[0], b=args.prior[1], tol=args.tol,
+                    on_iteration=trace)
+    except ValueError as e:  # the library rejects the combination of values, argparse cannot
+        parser.error(str(e))
+    last = result.trace[-1]
+    print(f"EM : {len(result.trace) - 1} iterations, converge : {'oui' if result.converged else 'non'}, "
+          f"log-vraisemblance finale : {last.loglik:.3f}")
 
 
 if __name__ == "__main__":
