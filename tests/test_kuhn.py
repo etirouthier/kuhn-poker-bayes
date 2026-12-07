@@ -1,3 +1,5 @@
+import subprocess
+import sys
 import unittest
 from fractions import Fraction
 
@@ -30,6 +32,117 @@ class EStep(unittest.TestCase):
         self.assertEqual(q, {"V": 1.0})
 
 
+class Validation(unittest.TestCase):
+    """D-15: no silent fallback. Impossible or invalid input raises or returns None, never NaN."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.hands = simulate(2000, nash_p1(), seed=0)
+
+    def test_impossible_observation_has_no_posterior(self):
+        # J2 holds R, so J1 is V or D; both never bet (theta = 0): the observed bet is impossible.
+        theta = {"V": 0.0, "D": 0.0, "R": 0.5}
+        phi = {c: 0.5 for c in CARDS}
+        self.assertIsNone(posterior_c1(Hand("R", "mise", "couche", None, None), theta, phi))
+
+    def test_possible_observation_posterior_sums_to_one(self):
+        q = posterior_c1(Hand("V", "mise", "couche", None, None), {c: 0.3 for c in CARDS}, {c: 0.5 for c in CARDS})
+        self.assertAlmostEqual(sum(q.values()), 1.0)
+
+    def test_naive_returns_none_for_parameter_without_data(self):
+        theta, phi = naive(self.hands)
+        self.assertIsNone(phi["V"])  # a V that folds to a bet is always hidden
+        for c in CARDS:
+            self.assertIsInstance(theta[c], float)
+
+    def test_gibbs_rejects_burn_in_not_below_iterations(self):
+        with self.assertRaisesRegex(ValueError, "burn_in"):
+            gibbs(self.hands, iterations=100, burn_in=100)
+
+    def test_gibbs_rejects_negative_burn_in(self):
+        with self.assertRaises(ValueError):
+            gibbs(self.hands, iterations=100, burn_in=-1)
+
+    def test_gibbs_rejects_zero_iterations(self):
+        with self.assertRaises(ValueError):
+            gibbs(self.hands, iterations=0)
+
+    def test_gibbs_rejects_non_positive_prior(self):
+        with self.assertRaises(ValueError):
+            gibbs(self.hands, iterations=100, burn_in=10, a=0.0)
+        with self.assertRaises(ValueError):
+            gibbs(self.hands, iterations=100, burn_in=10, b=-1.0)
+
+    def test_em_rejects_zero_iterations(self):
+        with self.assertRaises(ValueError):
+            em(self.hands, iterations=0)
+
+    def test_em_rejects_negative_prior(self):
+        with self.assertRaises(ValueError):
+            em(self.hands, a=-1.0)
+        with self.assertRaises(ValueError):
+            em(self.hands, b=-1.0)
+
+    def test_em_rejects_impossible_hand(self):
+        with self.assertRaisesRegex(ValueError, "impossible"):
+            em([Hand("V", "mise", "couche", None, None)], init=0.0)
+
+    def test_gibbs_script_reports_error_cleanly(self):
+        r = subprocess.run(
+            [sys.executable, "-m", "scripts.gibbs_posterior", "--iterations", "100", "--burn-in", "100"],
+            capture_output=True, text=True,
+        )
+        self.assertEqual(r.returncode, 2)
+        self.assertIn("burn_in", r.stderr)
+        self.assertNotIn("Traceback", r.stderr)
+
+
+class EMTrace(unittest.TestCase):
+    """D-17: the EM trace carries the observed log-likelihood and the log-posterior."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.hands = simulate(2000, nash_p1(), seed=0)
+
+    def test_maximum_likelihood_log_posterior_is_monotone(self):
+        trace = em(self.hands, iterations=100, tol=0).trace
+        for prev, cur in zip(trace, trace[1:]):
+            self.assertGreaterEqual(cur.log_posterior - prev.log_posterior, -1e-9)
+        for step in trace:
+            self.assertAlmostEqual(step.loglik, step.log_posterior, delta=1e-9)  # a = b = 0
+
+    def test_map_log_posterior_is_monotone(self):
+        # With a prior, the log-likelihood alone may drop (Pitfall 1): only the log-posterior is monotone.
+        trace = em(simulate(50, nash_p1(), seed=0), iterations=50, a=20, b=2, tol=0).trace
+        for prev, cur in zip(trace, trace[1:]):
+            self.assertGreaterEqual(cur.log_posterior - prev.log_posterior, -1e-9)
+
+    def test_zero_tolerance_runs_all_iterations(self):
+        result = em(self.hands, iterations=50, tol=0)
+        self.assertEqual(len(result.trace), 51)  # step 0 included
+        self.assertEqual([s.k for s in result.trace], list(range(51)))
+        self.assertFalse(result.converged)
+
+    def test_positive_tolerance_converges_early(self):
+        result = em(self.hands, iterations=500, tol=1e-6)
+        self.assertTrue(result.converged)
+        self.assertLess(len(result.trace), 501)
+
+    def test_negative_tolerance_is_rejected(self):
+        with self.assertRaises(ValueError):
+            em(self.hands, tol=-1e-3)
+
+    def test_on_iteration_called_once_per_iteration(self):
+        calls = []
+        em(self.hands, iterations=7, tol=0, on_iteration=lambda k, theta, phi: calls.append(k))
+        self.assertEqual(calls, list(range(1, 8)))
+
+    def test_result_params_are_the_last_trace_step(self):
+        result = em(self.hands, iterations=20, tol=0)
+        self.assertEqual(result.theta, result.trace[-1].theta)
+        self.assertEqual(result.phi, result.trace[-1].phi)
+
+
 class Estimators(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -41,10 +154,10 @@ class Estimators(unittest.TestCase):
         self.assertAlmostEqual(theta["R"], 1 / 7, delta=0.02)  # true value is 0.5
 
     def test_em_recovers_true_parameters(self):
-        theta, phi = em(self.hands, iterations=200)
+        result = em(self.hands, iterations=200)
         for c in CARDS:
-            self.assertAlmostEqual(theta[c], float(self.p1.bet[c]), delta=0.03)
-            self.assertAlmostEqual(phi[c], float(self.p1.call[c]), delta=0.03)
+            self.assertAlmostEqual(result.theta[c], float(self.p1.bet[c]), delta=0.03)
+            self.assertAlmostEqual(result.phi[c], float(self.p1.call[c]), delta=0.03)
 
     def test_gibbs_intervals_cover_truth(self):
         samples = gibbs(self.hands[:2000], iterations=600, burn_in=100, seed=1)

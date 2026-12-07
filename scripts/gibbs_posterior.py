@@ -20,7 +20,10 @@ def main() -> None:
 
     p1 = nash_p1()
     hands = simulate(args.hands, p1, seed=args.seed)
-    samples = gibbs(hands, args.iterations, args.burn_in, *args.prior, seed=args.gibbs_seed)
+    try:
+        samples = gibbs(hands, args.iterations, args.burn_in, *args.prior, seed=args.gibbs_seed)
+    except ValueError as e:  # the library rejects the combination of values, argparse cannot
+        parser.error(str(e))
     print(f"{len(hands)} donnes, prior Beta{tuple(args.prior)}, "
           f"{args.iterations} iterations, burn-in {args.burn_in}")
     print(f"{'param':8s} {'vrai':>6s} {'moyenne':>8s}   IC 95%")

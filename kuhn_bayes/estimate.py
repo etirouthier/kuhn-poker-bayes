@@ -1,7 +1,8 @@
 """Learning J1's CPDs (theta, phi) from hands where folded cards stay hidden.
 
 - naive: count only hands where J1's card was revealed (biased).
-- em:    maximum likelihood (or MAP with a Beta(a, b) prior) by Expectation-Maximisation.
+- em:    maximum likelihood (or MAP, a and b being pseudo-counts, i.e. a Beta(a+1, b+1) prior)
+         by Expectation-Maximisation, with a trace of the observed log-likelihood and log-posterior.
 - gibbs: samples from the Bayesian posterior P(theta, phi | data).
 
 Data are missing at random (MAR): whether J1's card is hidden depends only on observed
@@ -11,6 +12,7 @@ mechanism.
 
 from __future__ import annotations
 
+import math
 import random
 from dataclasses import dataclass, field
 from typing import Callable, Optional
@@ -18,6 +20,7 @@ from typing import Callable, Optional
 from .model import CARDS, Hand
 
 Params = dict[str, float]
+MaybeParams = dict[str, Optional[float]]  # None: no data to estimate this parameter
 
 
 def p1_likelihood(hand: Hand, c: str, theta: Params, phi: Params) -> float:
@@ -35,14 +38,64 @@ def candidates(hand: Hand) -> list[str]:
     return [hand.c1] if hand.c1 else [c for c in CARDS if c != hand.c2]
 
 
-def posterior_c1(hand: Hand, theta: Params, phi: Params) -> dict[str, float]:
-    """E-step for one hand: q_m(c) = P(C1 = c | observations ; theta, phi)."""
+def posterior_c1(hand: Hand, theta: Params, phi: Params) -> Optional[dict[str, float]]:
+    """E-step for one hand: q_m(c) = P(C1 = c | observations ; theta, phi).
+
+    Returns None when the observation is impossible under (theta, phi): every candidate card has
+    likelihood zero, so there is no posterior. No fallback distribution is invented.
+    """
     cands = candidates(hand)
     w = {c: p1_likelihood(hand, c, theta, phi) for c in cands}
     z = sum(w.values())
-    if z == 0:  # observation impossible under current params: fall back to uniform
-        return {c: 1 / len(cands) for c in cands}
+    if z == 0:
+        return None
     return {c: v / z for c, v in w.items()}
+
+
+def _impossible(index: int, hand: Hand, theta: Params, phi: Params) -> ValueError:
+    return ValueError(
+        f"hand {index} ({hand}) is impossible under theta={theta}, phi={phi}: "
+        "every candidate card has zero likelihood"
+    )
+
+
+def _posterior_or_raise(index: int, hand: Hand, theta: Params, phi: Params) -> dict[str, float]:
+    """posterior_c1, but an impossible hand is an error naming the hand and the parameters."""
+    q = posterior_c1(hand, theta, phi)
+    if q is None:
+        raise _impossible(index, hand, theta, phi)
+    return q
+
+
+def observed_loglik(hands: list[Hand], theta: Params, phi: Params) -> float:
+    """Sum_m log Z_m, Z_m = sum over candidate cards c of P(J1's actions in hand m | C1 = c).
+
+    This is the part of log P(data) that depends on (theta, phi): P(C2), J2's CPD and the 1/2
+    deal factors are constant. Raises ValueError if a hand is impossible (Z_m = 0).
+    """
+    total = 0.0
+    for m, h in enumerate(hands):
+        z = sum(p1_likelihood(h, c, theta, phi) for c in candidates(h))
+        if z == 0:
+            raise _impossible(m, h, theta, phi)
+        total += math.log(z)
+    return total
+
+
+def _xlogy(x: float, y: float) -> float:
+    """x * log(y) with the conventions 0 * log(.) = 0 and x * log(0) = -inf for x > 0."""
+    if x == 0:
+        return 0.0
+    return x * math.log(y) if y > 0 else float("-inf")
+
+
+def log_prior(theta: Params, phi: Params, a: float, b: float) -> float:
+    """Sum over the six parameters of a*log(p) + b*log(1 - p), up to a constant.
+
+    a and b are pseudo-counts, consistent with the M-step (N_yes + a) / (N + a + b): this is the
+    log of a Beta(a+1, b+1) prior, whose mode is the MAP estimate.
+    """
+    return sum(_xlogy(a, p) + _xlogy(b, 1 - p) for params in (theta, phi) for p in params.values())
 
 
 @dataclass
@@ -58,22 +111,43 @@ class Counts:
             self.call[c][0 if hand.a3 == "suit" else 1] += weight
 
 
-def _ratio(yes_no: list[float], a: float, b: float, default: float) -> float:
+def _ratio(yes_no: list[float], a: float, b: float, default: Optional[float]) -> Optional[float]:
     total = sum(yes_no) + a + b
     return (yes_no[0] + a) / total if total > 0 else default
 
 
-def naive(hands: list[Hand]) -> tuple[Params, Params]:
-    """Counts on revealed hands only. Biased: folds hide cards selectively."""
+def naive(hands: list[Hand]) -> tuple[MaybeParams, MaybeParams]:
+    """Counts on revealed hands only. Biased: folds hide cards selectively.
+
+    A parameter with no revealed observation is None (no data), never NaN or zero.
+    """
     counts = Counts()
     for h in hands:
         if h.c1:
             counts.add(h, h.c1)
-    nan = float("nan")
     return (
-        {c: _ratio(counts.bet[c], 0, 0, nan) for c in CARDS},
-        {c: _ratio(counts.call[c], 0, 0, nan) for c in CARDS},
+        {c: _ratio(counts.bet[c], 0, 0, None) for c in CARDS},
+        {c: _ratio(counts.call[c], 0, 0, None) for c in CARDS},
     )
+
+
+@dataclass(frozen=True)
+class EMStep:
+    """State of the EM after iteration k (k = 0: initial parameters)."""
+
+    k: int
+    theta: Params
+    phi: Params
+    loglik: float  # observed-data log-likelihood, sum_m log Z_m
+    log_posterior: float  # loglik + log_prior: the objective EM increases monotonically
+
+
+@dataclass(frozen=True)
+class EMResult:
+    theta: Params
+    phi: Params
+    trace: list[EMStep]  # step 0 (initial parameters) then one step per iteration
+    converged: bool  # True if stopped because the log-posterior gain fell below tol
 
 
 def em(
@@ -82,25 +156,48 @@ def em(
     a: float = 0.0,
     b: float = 0.0,
     init: float = 0.5,
+    tol: float = 1e-9,
     on_iteration: Optional[Callable[[int, Params, Params], None]] = None,
-) -> tuple[Params, Params]:
-    """EM. With a = b = 0: maximum likelihood; with a Beta(a, b) prior: MAP.
+) -> EMResult:
+    """EM. With a = b = 0: maximum likelihood; with pseudo-counts a, b: MAP (Beta(a+1, b+1) prior).
 
     E-step: fractional counts sum_m q_m(c) * 1[action].  M-step: (N_yes + a) / (N + a + b).
     A parameter with no data at all keeps its previous value.
+    The trace records, at every step, the observed log-likelihood and the log-posterior. EM
+    increases the log-posterior monotonically; with a prior the log-likelihood alone may drop.
+    Stops when the log-posterior gain is below tol (converged=True) or after `iterations`
+    iterations; tol = 0 never stops early, so exactly `iterations` iterations run.
+    Raises ValueError if iterations < 1, a < 0, b < 0 or tol < 0, or if a hand is impossible
+    under the current parameters (no posterior, see posterior_c1).
     """
+    if iterations < 1:
+        raise ValueError(f"iterations must be >= 1, got {iterations}")
+    if a < 0:
+        raise ValueError(f"a must be >= 0, got {a}")
+    if b < 0:
+        raise ValueError(f"b must be >= 0, got {b}")
+    if tol < 0:
+        raise ValueError(f"tol must be >= 0, got {tol}")
     theta = {c: init for c in CARDS}
     phi = {c: init for c in CARDS}
+    loglik = observed_loglik(hands, theta, phi)
+    trace = [EMStep(0, theta, phi, loglik, loglik + log_prior(theta, phi, a, b))]
+    converged = False
     for k in range(1, iterations + 1):
         counts = Counts()
-        for h in hands:
-            for c, q in posterior_c1(h, theta, phi).items():
+        for m, h in enumerate(hands):
+            for c, q in _posterior_or_raise(m, h, theta, phi).items():
                 counts.add(h, c, q)
         theta = {c: _ratio(counts.bet[c], a, b, theta[c]) for c in CARDS}
         phi = {c: _ratio(counts.call[c], a, b, phi[c]) for c in CARDS}
+        loglik = observed_loglik(hands, theta, phi)
+        trace.append(EMStep(k, theta, phi, loglik, loglik + log_prior(theta, phi, a, b)))
         if on_iteration:
             on_iteration(k, theta, phi)
-    return theta, phi
+        if tol > 0 and trace[-1].log_posterior - trace[-2].log_posterior < tol:
+            converged = True
+            break
+    return EMResult(theta, phi, trace, converged)
 
 
 def gibbs(
@@ -117,18 +214,30 @@ def gibbs(
     (3) draw each parameter from Beta(a + N_yes, b + N_no).
     Counts are recomputed from scratch each sweep, never accumulated across sweeps:
     accumulating would count every real hand many times and fake certainty.
+    Raises ValueError before any draw if iterations < 1, burn_in < 0, burn_in >= iterations,
+    a <= 0 or b <= 0, and during sampling if a hand is impossible under the current parameters.
     """
+    if iterations < 1:
+        raise ValueError(f"iterations must be >= 1, got {iterations}")
+    if burn_in < 0:
+        raise ValueError(f"burn_in must be >= 0, got {burn_in}")
+    if burn_in >= iterations:
+        raise ValueError(f"burn_in must be < iterations, got burn_in={burn_in}, iterations={iterations}")
+    if a <= 0:
+        raise ValueError(f"a must be > 0, got {a}")
+    if b <= 0:
+        raise ValueError(f"b must be > 0, got {b}")
     rng = random.Random(seed)
     theta = {c: rng.betavariate(a, b) for c in CARDS}
     phi = {c: rng.betavariate(a, b) for c in CARDS}
     samples: list[tuple[Params, Params]] = []
     for k in range(iterations):
         counts = Counts()
-        for h in hands:
+        for m, h in enumerate(hands):
             if h.c1:
                 c = h.c1
             else:
-                q = posterior_c1(h, theta, phi)
+                q = _posterior_or_raise(m, h, theta, phi)
                 c = rng.choices(list(q), weights=list(q.values()))[0]
             counts.add(h, c)
         theta = {c: rng.betavariate(a + counts.bet[c][0], b + counts.bet[c][1]) for c in CARDS}
