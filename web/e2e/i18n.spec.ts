@@ -51,6 +51,60 @@ test('basculer la langue ne perd aucun etat (alpha, affichage, valeur exacte)', 
   await expect(hidden).toHaveText('0,5')
 })
 
+test('basculer la langue conserve l etat complet : profil, curseurs, cartes, action, affichage (WEB-02, D-06)', async ({ page }) => {
+  // Releve tout l'etat visible : les valeurs exactes sont lues dans data-value, jamais dans le texte.
+  const attrs = (sel: string, name: string) =>
+    page.locator(sel).evaluateAll((els, n) => els.map((e) => e.getAttribute(n)), name)
+  const snapshot = async () => {
+    const values = async (sel: string, read: 'value' | 'checked') => {
+      const out: (string | boolean)[] = []
+      for (const input of await page.locator(sel).all()) {
+        out.push(read === 'value' ? await input.inputValue() : await input.isChecked())
+      }
+      return out
+    }
+    return {
+      c2: await attrs('[data-testid^="c2-"]', 'aria-pressed'),
+      a1: await attrs('[data-testid^="a1-"]', 'aria-pressed'),
+      profile: await values('[data-testid^="profile-"]', 'checked'),
+      display: await values('[data-testid^="display-"]', 'checked'),
+      alpha: await values('[data-testid="alpha"]', 'value'),
+      cursors: await values('[data-testid^="cursor-"]', 'value'),
+      bayes: await attrs('[data-testid^="bayes-row-"] [data-value]', 'data-value'),
+      ev: await attrs('[data-testid^="ev-value-"] [data-value]', 'data-value'),
+      hidden: await attrs('[data-testid="hidden-probability"]', 'data-value'),
+    }
+  }
+  const label = (id: string) => page.locator('label', { has: page.getByTestId(id) })
+
+  await page.goto('./')
+  await page.getByTestId('c2-D').click()
+  await page.getByTestId('a1-mise').click()
+  await page.getByTestId('profile-bluffeur').check()
+  await page.getByTestId('display-decimal').check({ force: true })
+  await expect(page.getByTestId('profile-bluffeur')).toBeChecked()
+  const before = await snapshot()
+  expect(before.cursors).toHaveLength(6)
+
+  await page.getByTestId('lang-toggle').click()
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en')
+  await expect(label('profile-bluffeur')).toHaveText(en['profile.bluffeur.name'])
+  await expect(label('cursor-bet-V')).toContainText('θ_J')
+  expect(await snapshot()).toEqual(before)
+
+  // Reglage libre : toucher un curseur bascule en « Libre », et la bascule de langue le conserve.
+  await page.getByTestId('cursor-call-D').fill('3')
+  await expect(page.getByTestId('profile-libre')).toBeChecked()
+  const free = await snapshot()
+  expect(free.cursors[3]).toBe('3')
+
+  await page.getByTestId('lang-toggle').click()
+  await expect(page.locator('html')).toHaveAttribute('lang', 'fr')
+  await expect(label('profile-libre')).toHaveText(fr['profile.libre.name'])
+  await expect(label('cursor-bet-V')).toContainText('θ_V')
+  expect(await snapshot()).toEqual(free)
+})
+
 test('une decimale non exacte porte le marqueur ≈, la fraction reste dans data-value', async ({ page }) => {
   await page.goto('./')
   const hidden = page.getByTestId('hidden-probability')
