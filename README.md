@@ -1,5 +1,7 @@
 # kuhn-poker-bayes
 
+Simulateur interactif : https://etirouthier.github.io/kuhn-poker-bayes/ (français et anglais)
+
 Apprendre la stratégie d'un adversaire au **Kuhn poker** avec les réseaux bayésiens,
 en suivant Koller & Friedman, *Probabilistic Graphical Models* (2009) :
 ch. 17 (estimation des paramètres) et ch. 19 (données partiellement observées).
