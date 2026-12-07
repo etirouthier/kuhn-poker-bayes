@@ -20,7 +20,7 @@ Requirements for initial release. Each maps to roadmap phases.
 - [ ] **WEB-01**: L'apprenant ouvre le simulateur par un lien GitHub Pages, sans installation, sur ordinateur ou téléphone
 - [x] **WEB-02**: L'apprenant bascule entre français et anglais à tout moment sans perdre son état ; chaque texte existe dans les deux langues
 - [x] **WEB-03**: Les nombres du moteur web concordent avec les fixtures Python en CI (égalité exacte pour les rationnels, 1e-12 pour les flottants déterministes, test statistique pour les sorties aléatoires)
-- [ ] **WEB-04**: Le jeu est défini une seule fois (réseau bayésien construit à partir des CPD) ; énumération, simulation et inférence en dérivent
+- [x] **WEB-04**: Le jeu est défini une seule fois (réseau bayésien construit à partir des CPD) ; énumération, simulation et inférence en dérivent
 - [ ] **WEB-05**: L'apprenant voit et peut fixer la graine ; la même graine rejoue la même session
 - [ ] **WEB-06**: Chaque calcul animé se contrôle : lecture/pause, pas suivant et précédent, vitesse, remise à zéro
 - [x] **WEB-07**: Les valeurs exactes s'affichent en fractions avec bascule décimale ; une observation impossible est signalée explicitement
@@ -113,7 +113,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | WEB-01 | Phase 1 | Pending |
 | WEB-02 | Phase 1 | Complete |
 | WEB-03 | Phase 1 | Complete |
-| WEB-04 | Phase 1 | Pending |
+| WEB-04 | Phase 1 | Complete |
 | WEB-05 | Phase 3 | Pending |
 | WEB-06 | Phase 2 | Pending |
 | WEB-07 | Phase 1 | Complete |
