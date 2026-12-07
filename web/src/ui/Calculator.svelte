@@ -1,21 +1,24 @@
 <script lang="ts">
   /**
-   * Section #calculateur : saisies (table de poker) et resultats (table de Bayes).
-   * Le plan 01-07 ajoute EvTable dans .calc-results, le plan 01-08 le choix du profil dans
-   * .calc-inputs, apres PokerTable, et remplace nashP1(...) par le profil du scenario.
+   * Section #calculateur : saisies (table de poker) et resultats (table de Bayes, puis verdict et
+   * esperances de J2 dans EvTable). Le plan 01-08 ajoute le choix du profil dans .calc-inputs, apres
+   * PokerTable, et remplace nashP1(...) par le profil du scenario. Aucune valeur de toute la partie (D-14).
    * scenario.alphaK est lu ici, jamais ecrit.
    */
-  import { bayesTable } from '../core/kuhn/calculator'
+  import { actionValues, bayesTable, bestResponse } from '../core/kuhn/calculator'
   import { kuhnNetwork, NASH_P2, nashP1 } from '../core/kuhn/network'
   import { RationalField } from '../core/num/field'
   import { Rational } from '../core/num/rational'
   import { t } from '../state/locale.svelte'
   import { scenario } from '../state/scenario.svelte'
   import BayesTable from './BayesTable.svelte'
+  import EvTable from './EvTable.svelte'
   import PokerTable from './PokerTable.svelte'
 
   const net = $derived(kuhnNetwork(RationalField, nashP1(Rational.of(scenario.alphaK, 12)), NASH_P2))
   const table = $derived(bayesTable(net, scenario.c2, scenario.a1))
+  const decision = $derived(actionValues(RationalField, net, scenario.c2, scenario.a1))
+  const best = $derived(decision.ok ? bestResponse(decision.values) : null)
 </script>
 
 <section id="calculateur" aria-labelledby="calculateur-title">
@@ -27,6 +30,9 @@
     </div>
     <div class="calc-results">
       <BayesTable {table} action={scenario.a1} />
+      {#if decision.ok && best !== null}
+        <EvTable values={decision.values} {best} />
+      {/if}
     </div>
   </div>
 </section>

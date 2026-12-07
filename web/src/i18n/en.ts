@@ -55,4 +55,18 @@ export const en = {
   'bayes.impossible.title': 'Impossible observation',
   'bayes.impossible':
     'With this profile, P1 never plays “{action}” with any card they could hold: the total likelihood is 0, so there is no posterior to compute. Choose another observed action or another profile.',
+
+  'ev.title': 'P2’s expected gain, action by action',
+  'ev.if': 'If P2 chooses “{action}”',
+  'ev.posterior': 'Posterior',
+  'ev.gain': 'P2’s net gain',
+  'ev.value': 'Value for this card',
+  'ev.product': 'Posterior × value',
+  'ev.total': 'Expected gain of the action',
+  'ev.branch.suit': 'P1 calls',
+  'ev.branch.couche': 'P1 folds',
+  'ev.branch.prob': 'probability',
+  'ev.best': 'Best action: “{action}”',
+  'ev.margin': 'Lead over “{other}”:',
+  'ev.tie': 'P2 is indifferent: “{a}” and “{b}” have the same expected gain:',
 } satisfies Record<MessageKey, string>
