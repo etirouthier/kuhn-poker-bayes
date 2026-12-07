@@ -29,6 +29,7 @@ The project is small: about 430 lines of Python across `kuhn_bayes/` (model and 
 - Files: `kuhn_bayes/estimate.py` lines 43-44, 61-63, 99-100, 74-75
 - Impact: With `a = b = 0`, an EM run can drive some `theta[c]` to exactly 0 or 1. A later hand that is impossible under those values then gets a uniform posterior instead of an error, and the fit can look converged while it is not. `nan` values flow into the output tables (`phi_V = nan` for `naive`, as shown in the README) and into any downstream averaging.
 - Fix approach: Count and report zero-likelihood hands (warn or raise), and make the no-data behaviour explicit in the return value, for example by returning `None` instead of carrying forward an old value.
+- Status: resolved in phase 1 (D-15) — None for no data / impossible observation, ValueError in em and gibbs.
 
 **No convergence criterion for EM:**
 - Issue: `em` runs a fixed `iterations=200` loop (`kuhn_bayes/estimate.py` lines 79-103). The observed-data log-likelihood is never computed, so convergence cannot be checked. `scripts/compare_estimators.py` prints a hard-coded set of iterations (`shown = {1, 2, 3, 6, 21, ...}`) as a proxy.
@@ -140,7 +141,7 @@ Not applicable. The project uses only the standard library.
 - Priority: High.
 
 **EM MAP prior and `summarize`:**
-- What's not tested: `em` with a non-zero prior (MAP), `summarize` on small or empty inputs, `naive` with no revealed cards, and the `nan` output.
+- What's not tested: `summarize` on small or empty inputs.
 - Files: `kuhn_bayes/estimate.py` lines 79-147
 - Risk: Regressions in the prior and edge-case paths.
 - Priority: Medium.

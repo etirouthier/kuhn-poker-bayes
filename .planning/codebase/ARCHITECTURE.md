@@ -176,17 +176,17 @@ Tests (`tests/test_kuhn.py`) exercise both layers directly.
 
 ### Estimator-specific fallbacks
 
-**What happens:** `naive()` returns `nan` for parameters with no revealed data, while `em()` keeps the previous value (`theta[c]`) and `posterior_c1()` falls back to uniform when the observation has zero likelihood.
-**Why it's wrong:** Three different missing-data conventions make results from different estimators hard to compare.
-**Do this instead:** Document the convention at the call site when adding an estimator, and keep `nan` for "no data" as in `naive()`, which the comparison script prints as `nan`.
+**What happens:** The estimators handle missing data differently, but each convention is explicit (D-15). `naive()` returns `None` for a parameter with no revealed data. `posterior_c1()` returns `None` when the observation has zero likelihood, and `em()` and `gibbs()` turn that `None` into a `ValueError` naming the impossible hand. `em()` keeps the previous value (`theta[c]`) for a parameter with no data; this carry-over is documented in its docstring.
+**Why it matters:** A silent fallback (NaN, uniform posterior) would let a fit look converged while the model cannot explain the data, and would freeze wrong numbers into fixtures.
+**Do this instead:** Document the convention at the call site when adding an estimator; use `None` for "no data" or "impossible observation" and `ValueError` for invalid input. `em()` also returns an `EMResult` with a per-iteration trace (observed log-likelihood and log-posterior, `tol`, `converged`) so convergence is checked, not assumed (D-17).
 
 ## Error Handling
 
-**Strategy:** Defensive numerics, no exceptions. Division by zero is avoided explicitly: `_ratio()` returns `default` when the total is zero, and `posterior_c1()` returns a uniform posterior when the total likelihood is zero. Invalid CLI arguments are handled by `argparse`.
+**Strategy:** Explicit failure over silent fallback (D-15). Division by zero is avoided explicitly: `_ratio()` returns `default` when the total is zero, and `posterior_c1()` returns `None` when the total likelihood is zero. Invalid CLI arguments are handled by `argparse`; a `ValueError` raised by the library is converted by the scripts into `parser.error(str(e))`.
 
 **Patterns:**
-- Return a sentinel (`nan`) or the previous value instead of raising when data are insufficient.
-- `summarize()` indexes into sorted samples without guarding an empty list; callers must ensure `samples` is non-empty (`gibbs()` returns an empty list if `iterations <= burn_in`).
+- Invalid inputs raise `ValueError` (`iterations < 1`, `burn_in < 0`, non-positive Beta prior, an impossible hand in `em` and `gibbs`); "no data" and "impossible observation" return `None`. `em` keeps the previous value for a parameter with no data.
+- `gibbs()` refuses `burn_in >= iterations` with `ValueError` instead of returning an empty list, so `summarize()` always receives a non-empty `samples`.
 
 ## Cross-Cutting Concerns
 
