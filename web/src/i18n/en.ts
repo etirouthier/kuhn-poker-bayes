@@ -30,4 +30,29 @@ export const en = {
   'frac.minus': 'minus {x}',
   'frac.plus': 'plus {x}',
   'frac.approx': 'about {x}',
+
+  'table.j1': 'P1',
+  'table.j2': 'P2',
+  'table.j1card.aria': 'P1’s card, face down',
+
+  'calc.title': 'P2 calculator',
+  'calc.lead':
+    'Choose P2’s card, P1’s observed action and P1’s profile. The calculator gives the probability of each P1 card, then the expected gain of each P2 action.',
+  'calc.pick.card': 'P2’s card',
+  'calc.pick.action': 'P1’s observed action',
+  'calc.situation': 'Situation: P2 holds the {card}, P1 played “{action}”.',
+  'calc.decision.mise': 'P1 bet: P2 must call or fold.',
+  'calc.decision.check': 'P1 checked: P2 must check or bet.',
+
+  'bayes.caption': 'Probability of each P1 card, given P2’s card and the observed action',
+  'bayes.card': 'P1’s card',
+  'bayes.prior': 'Prior',
+  'bayes.likelihood': 'Likelihood',
+  'bayes.product': 'Product',
+  'bayes.posterior': 'Posterior',
+  'bayes.total': 'Total Z (normalization)',
+  'bayes.note': 'Posterior = product ÷ Z.',
+  'bayes.impossible.title': 'Impossible observation',
+  'bayes.impossible':
+    'With this profile, P1 never plays “{action}” with any card they could hold: the total likelihood is 0, so there is no posterior to compute. Choose another observed action or another profile.',
 } satisfies Record<MessageKey, string>

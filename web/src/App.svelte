@@ -4,6 +4,7 @@
   import { NASH_P2, hiddenProbability, kuhnNetwork, nashP1 } from './core/kuhn/network'
   import { locale, setLocale, t } from './state/locale.svelte'
   import { scenario } from './state/scenario.svelte'
+  import Calculator from './ui/Calculator.svelte'
   import Frac from './ui/Frac.svelte'
 
   // alpha = k / 12 sur la grille de Nash ; defaut k = 2, soit alpha = 1/6.
@@ -54,6 +55,7 @@
     <strong data-testid="alpha-label"><Frac value={alpha} /></strong>
     <input type="range" min="0" max="4" step="1" bind:value={scenario.alphaK} data-testid="alpha" />
   </label>
+  <Calculator />
 </main>
 
 <style>
