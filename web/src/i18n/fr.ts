@@ -5,10 +5,6 @@
  */
 export const fr = {
   'app.title': 'Kuhn poker bayésien',
-  // Tracer jusqu'au plan 01-08 (qui le remplace par profile.hidden). {alpha} : nom du parametre, jamais un nombre.
-  'app.hidden.sentence':
-    'Quand J1 joue Nash avec le paramètre de bluff {alpha} réglé ci-dessus et que J2 joue Nash, la carte de J1 reste cachée (personne ne va à l’abattage) dans cette part des mains :',
-  'alpha.label': 'Paramètre de bluff {alpha} de J1 :',
 
   'lang.toggle': 'English',
   'lang.toggle.aria': 'Passer l’interface en anglais',
@@ -72,6 +68,25 @@ export const fr = {
   'ev.best': 'Meilleure action : « {action} »',
   'ev.margin': 'Avance sur « {other} » :',
   'ev.tie': 'J2 est indifférent : « {a} » et « {b} » ont la même espérance de gain :',
+  'profile.title': 'Profil de J1',
+  'profile.nash.name': 'Nash',
+  'profile.bluffeur.name': 'Bluffeur',
+  'profile.passif.name': 'Passif',
+  'profile.trop_prudent.name': 'Trop prudent',
+  'profile.collant.name': 'Collant',
+  'profile.libre.name': 'Libre',
+  'profile.nash.why': 'Équilibre de Nash : J1 bluffe juste assez pour ne pas être exploitable.',
+  'profile.bluffeur.why': 'Bluffe souvent avec le Valet.',
+  'profile.passif.why': 'Mise rarement, même avec le Roi.',
+  'profile.trop_prudent.why': 'Se couche trop souvent avec la Dame.',
+  'profile.collant.why': 'Suit trop souvent, même avec le Valet.',
+  'profile.libre.why': 'Réglez vous-même les six paramètres.',
+  'profile.alpha': 'α : paramètre de bluff de l’équilibre de Nash',
+  'profile.hidden':
+    'Avec le profil {profile}, la carte de J1 reste cachée dans cette part des mains (J2 joue Nash) :',
+  'cursor.group': 'Les six paramètres de J1',
+  'cursor.bet': 'θ_{short} : mise avec la carte {name}',
+  'cursor.call': 'φ_{short} : suit avec la carte {name}',
 }
 
 export type MessageKey = keyof typeof fr

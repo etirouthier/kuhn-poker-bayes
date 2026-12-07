@@ -3,9 +3,6 @@ import type { MessageKey } from './fr'
 /** English dictionary. A missing or extra key is a compile error (`satisfies`). */
 export const en = {
   'app.title': 'Bayesian Kuhn poker',
-  'app.hidden.sentence':
-    'When P1 plays Nash with the bluffing parameter {alpha} set above and P2 plays Nash, P1’s card stays hidden (nobody reaches the showdown) in this share of hands:',
-  'alpha.label': 'P1’s bluffing parameter {alpha}:',
 
   'lang.toggle': 'Français',
   'lang.toggle.aria': 'Switch the interface to French',
@@ -69,4 +66,23 @@ export const en = {
   'ev.best': 'Best action: “{action}”',
   'ev.margin': 'Lead over “{other}”:',
   'ev.tie': 'P2 is indifferent: “{a}” and “{b}” have the same expected gain:',
+  'profile.title': 'P1’s profile',
+  'profile.nash.name': 'Nash',
+  'profile.bluffeur.name': 'Bluffer',
+  'profile.passif.name': 'Passive',
+  'profile.trop_prudent.name': 'Over-cautious',
+  'profile.collant.name': 'Sticky',
+  'profile.libre.name': 'Free',
+  'profile.nash.why': 'Nash equilibrium: P1 bluffs just enough to be unexploitable.',
+  'profile.bluffeur.why': 'Often bluffs with the Jack.',
+  'profile.passif.why': 'Rarely bets, even with the King.',
+  'profile.trop_prudent.why': 'Folds the Queen too often.',
+  'profile.collant.why': 'Calls too often, even with the Jack.',
+  'profile.libre.why': 'Set the six parameters yourself.',
+  'profile.alpha': 'α: Nash equilibrium bluffing parameter',
+  'profile.hidden':
+    'With the {profile} profile, P1’s card stays hidden in this share of hands (P2 plays Nash):',
+  'cursor.group': 'P1’s six parameters',
+  'cursor.bet': 'θ_{short}: bets with the {name}',
+  'cursor.call': 'φ_{short}: calls with the {name}',
 } satisfies Record<MessageKey, string>
