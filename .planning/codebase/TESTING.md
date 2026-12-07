@@ -116,10 +116,6 @@ python3 -m coverage run -m unittest && python3 -m coverage report -m   # require
 ```
 
 **Current gaps (not covered by any test):**
-- `em` with a non-zero Beta prior (`a`, `b` arguments, MAP path).
-- `em` `on_iteration` callback and the "no data keeps previous value" branch.
-- `naive` NaN path when no card was revealed for a parameter.
-- `posterior_c1` zero-likelihood fallback (`z == 0` uniform branch).
 - `gibbs` with hidden-card sampling for `Hand` where `c1` is None beyond the one-hand E-step test.
 - `summarize` with level other than 0.95 and with very small sample sizes (index clamping `min(n - 1, ...)`).
 - `outcomes` with non-Nash `P1Strategy` / `P2Strategy` (other than `nash_p1(alpha)` default).
@@ -169,7 +165,8 @@ self.assertEqual(sum(p for *_, p in outcomes(nash_p1(), NASH_P2)), 1)
 Probabilities over all outcomes must sum to exactly 1 (exact arithmetic).
 
 **Error Testing:**
-- No error-path tests exist. The library does not raise; when adding a degenerate-input behaviour (NaN, uniform fallback, kept value), add a test asserting the documented fallback value.
+- Error paths are tested in the `Validation` and `EMTrace` classes of `tests/test_kuhn.py`: `assertRaises(ValueError)` for invalid input and impossible hands, `assertIsNone` for "no data" (`naive`) and "impossible observation" (`posterior_c1`). When adding a degenerate-input behaviour, add a test asserting the documented `ValueError` or `None`.
+- EM monotonicity is tested on the log-posterior (the quantity EM actually maximizes, also for the MAP prior), not on the raw likelihood (D-17); `EMTrace` also covers `tol`, `converged` and the `on_iteration` callback.
 
 **Async Testing:**
 - Not applicable.
