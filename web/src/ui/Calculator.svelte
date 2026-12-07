@@ -1,21 +1,21 @@
 <script lang="ts">
   /**
    * Section #calculateur : saisies (table de poker) et resultats (table de Bayes, puis verdict et
-   * esperances de J2 dans EvTable). Le plan 01-08 ajoute le choix du profil dans .calc-inputs, apres
-   * PokerTable, et remplace nashP1(...) par le profil du scenario. Aucune valeur de toute la partie (D-14).
-   * scenario.alphaK est lu ici, jamais ecrit.
+   * esperances de J2 dans EvTable). Le choix du profil de J1 (ProfilePicker) vient dans .calc-inputs, apres
+   * PokerTable ; la CPD de J1 est celle des curseurs du scenario (currentP1), en rationnels (INF-01).
+   * Aucune valeur de toute la partie (D-14). Le scenario est lu ici, jamais ecrit.
    */
   import { actionValues, bayesTable, bestResponse } from '../core/kuhn/calculator'
-  import { kuhnNetwork, NASH_P2, nashP1 } from '../core/kuhn/network'
+  import { kuhnNetwork, NASH_P2 } from '../core/kuhn/network'
   import { RationalField } from '../core/num/field'
-  import { Rational } from '../core/num/rational'
-  import { t } from '../state/locale.svelte'
-  import { scenario } from '../state/scenario.svelte'
+    import { t } from '../state/locale.svelte'
+  import { currentP1, scenario } from '../state/scenario.svelte'
   import BayesTable from './BayesTable.svelte'
   import EvTable from './EvTable.svelte'
   import PokerTable from './PokerTable.svelte'
+  import ProfilePicker from './ProfilePicker.svelte'
 
-  const net = $derived(kuhnNetwork(RationalField, nashP1(Rational.of(scenario.alphaK, 12)), NASH_P2))
+  const net = $derived(kuhnNetwork(RationalField, currentP1(), NASH_P2))
   const table = $derived(bayesTable(net, scenario.c2, scenario.a1))
   const decision = $derived(actionValues(RationalField, net, scenario.c2, scenario.a1))
   const best = $derived(decision.ok ? bestResponse(decision.values) : null)
@@ -27,6 +27,7 @@
   <div class="layout">
     <div class="calc-inputs">
       <PokerTable />
+      <ProfilePicker />
     </div>
     <div class="calc-results">
       <BayesTable {table} action={scenario.a1} />

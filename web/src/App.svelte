@@ -1,15 +1,7 @@
 <script lang="ts">
-  import { RationalField } from './core/num/field'
-  import { Rational } from './core/num/rational'
-  import { NASH_P2, hiddenProbability, kuhnNetwork, nashP1 } from './core/kuhn/network'
   import { locale, setLocale, t } from './state/locale.svelte'
   import { scenario } from './state/scenario.svelte'
   import Calculator from './ui/Calculator.svelte'
-  import Frac from './ui/Frac.svelte'
-
-  // alpha = k / 12 sur la grille de Nash ; defaut k = 2, soit alpha = 1/6.
-  const alpha = $derived(Rational.of(scenario.alphaK, 12))
-  const hidden = $derived(hiddenProbability(kuhnNetwork(RationalField, nashP1(alpha), NASH_P2)))
 
   // La bascule de langue montre le nom de l'autre langue et ne touche jamais au scenario.
   const otherLang = $derived(locale.lang === 'fr' ? 'en' : 'fr')
@@ -46,15 +38,6 @@
 
 <main>
   <h1>{t('app.title')}</h1>
-  <p>
-    {t('app.hidden.sentence', { alpha: 'α' })}
-    <strong data-testid="hidden-probability" data-value={hidden.toString()}><Frac value={hidden} /></strong>
-  </p>
-  <label class="alpha">
-    {t('alpha.label', { alpha: 'α' })}
-    <strong data-testid="alpha-label"><Frac value={alpha} /></strong>
-    <input type="range" min="0" max="4" step="1" bind:value={scenario.alphaK} data-testid="alpha" />
-  </label>
   <Calculator />
 </main>
 
@@ -151,18 +134,6 @@
     font-size: var(--size-display);
     font-weight: var(--weight-semibold);
     line-height: var(--lh-heading);
-  }
-  .alpha {
-    display: block;
-    margin-block: var(--space-md);
-    font-size: var(--size-label);
-  }
-  input[type='range'] {
-    display: block;
-    width: 100%;
-    min-height: var(--touch-min);
-    margin-top: var(--space-sm);
-    accent-color: var(--accent);
   }
   @media (min-width: 640px) {
     .banner {
