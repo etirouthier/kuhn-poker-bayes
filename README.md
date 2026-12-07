@@ -25,17 +25,70 @@ Réseau bayésien : `C1 → C2` (tirage sans remise), `C1 → A1`, `(C2, A1) →
 
 | Méthode | Principe |
 |---|---|
-| `naive` | Comptage sur les seules donnes révélées. **Biaisé** : θ_R estimé à 1/7 au lieu de 1/2, φ toujours 1 (on ne voit la carte que quand J1 suit). |
-| `em` | Les données manquent au hasard (MAR) → maximum de vraisemblance par EM. Étape E : q_m(c) ∝ P(actions de J1 \| c). Étape M : comptages fractionnaires N̄₁/N̄. Avec un prior Beta(a, b) : MAP. |
+| `naive` | Comptage sur les seules donnes révélées. **Biaisé** : θ_R estimé à 1/7 au lieu de 1/2, φ toujours 1 (on ne voit la carte que quand J1 suit). Un paramètre sans aucune observation révélée vaut `None` (« pas de donnée »), jamais `nan` ni 0. |
+| `em` | Les données manquent au hasard (MAR) → maximum de vraisemblance par EM. Étape E : q_m(c) ∝ P(actions de J1 \| c). Étape M : comptages fractionnaires, `(N_oui + a) / (N + a + b)`. Avec `a = b = 0` : maximum de vraisemblance ; avec `a, b > 0` : MAP. |
 | `gibbs` | Loi a posteriori bayésienne : on tire les cartes cachées selon q_m, puis chaque paramètre selon Beta(a + N₁, b + N₀). Les comptages sont **recalculés** à chaque passage, jamais cumulés. |
+
+Le prior `(a, b)` de l'EM s'interprète en **pseudo-comptages** : `a` mises et `b` checks (ou suivis
+et couchers) imaginaires s'ajoutent aux comptages, ce qui revient à un prior Bêta(a + 1, b + 1) au
+sens du MAP. À chaque itération, l'EM calcule la log-vraisemblance observée et la log-posterior
+(log-vraisemblance + log du prior), s'arrête quand l'amélioration de la log-posterior passe sous
+`tol` (1e-9 par défaut) et renvoie sa trace (`EMResult`, une `EMStep` par itération, itération 0
+comprise). C'est la log-posterior qui est monotone : avec un prior, la log-vraisemblance seule
+peut baisser. `tol = 0` ne s'arrête jamais avant `iterations`, ce qui donne une trace de longueur
+fixe.
+
+## Gains, espérance et meilleure réponse (`kuhn_bayes/decision.py`)
+
+Le gain net de J2 compte l'ante : −1 pour se coucher après une mise, +1 pour gagner après
+check-check, +2 pour gagner après mise et suivi (et les opposés pour une défaite). La valeur du
+jeu vaut **1/18 pour J2 (−1/18 pour J1) quel que soit α** dans la famille de Nash.
+
+- `bayes_table(p1, c2, a1)` : table de Bayes sur la carte de J1 (a priori, vraisemblance, produit,
+  a posteriori), `None` si l'observation est impossible.
+- `action_values(p1, c2, a1)` : espérance de gain de chaque action de J2, décomposée par carte
+  candidate de J1 et par branche. Elle ne dépend que des CPD de J1 : J2 choisit son action, sa
+  propre stratégie n'entre pas dans l'espérance.
+- `best_response(values)` : action(s) maximisante(s), comparées exactement ; « indifférent »
+  sur égalité exacte, avec l'écart avec la meilleure suivante.
+- `game_value(p1, p2)` : gain espéré de J2 par donne.
+- `best_response_value(p1)` et `exploitation(p1)` : gain de J2 en répondant au mieux à J1 dans
+  chaque situation, et surplus par rapport à Nash.
+- `PROFILES` (`kuhn_bayes/model.py`) : quatre J1 caricaturaux sur la grille des douzièmes,
+  `bluffeur`, `passif`, `trop_prudent`, `collant`. Chacun modifie un trait de Nash α = 1/6 et
+  est exploitable (`exploitation > 0`).
+
+## Erreurs et absence de données
+
+- Une entrée invalide lève `ValueError` (par exemple `iterations < 1`, un prior négatif, ou une
+  main impossible sous les paramètres courants) ; les scripts l'affichent comme une erreur propre.
+- « Pas de donnée » est `None`, jamais `nan` : `naive` renvoie `None` pour un paramètre sans
+  observation révélée, `posterior_c1` renvoie `None` pour une observation impossible, et les
+  scripts écrivent `pas de donnee`.
+
+## Fixtures pour le simulateur web
+
+Le simulateur web vérifie son moteur TypeScript contre des fixtures JSON exportées par cette
+référence (probabilités, gains, calculateur de J2, E-step, jeux de données, naïf et EM avec trace).
+
+```bash
+python3 -m scripts.export_fixtures          # écrit web/tests/fixtures/*.json
+python3 -m scripts.export_fixtures --check  # échoue si une fixture est périmée, absente ou en trop
+```
+
+L'export vérifie ses invariants avant d'écrire quoi que ce soit (sommes à 1, gains à somme nulle,
+log-posterior monotone). Les fixtures flottantes dépendent de la version de Python : elles se
+génèrent et se contrôlent sous Python 3.11 (`.python-version`), et la CI lance `--check` sous
+Python 3.11.
 
 ## Lancer
 
 ```bash
-python3 -m unittest -v                 # tests
+python3 -m unittest -v                 # tests (modèle, estimateurs, décision, fixtures)
 python3 -m scripts.exact_probabilities # probabilités exactes de chaque situation (fractions)
 python3 -m scripts.compare_estimators  # naïf vs EM, trace de convergence
 python3 -m scripts.gibbs_posterior     # moyennes et intervalles de crédibilité à 95 %
+python3 -m scripts.export_fixtures     # fixtures du simulateur web (voir plus bas)
 ```
 
 Chaque script accepte `--help` (nombre de donnes, graine, prior…).
@@ -53,9 +106,15 @@ P(carte J1 cachée)         = 11/27 ≈ 0,407
 Naïf vs EM, 10 000 donnes :
 
 ```
+10000 donnes, carte J1 cachee : 4098
 vrai   theta: V=0.167  D=0.000  R=0.500   phi: V=0.000  D=0.500  R=1.000
-naif   theta: V=0.215  D=0.000  R=0.142   phi: V=nan    D=1.000  R=1.000
-EM 200 theta: V=0.166  D=0.000  R=0.501   phi: V=0.000  D=0.486  R=1.000
+naif   theta: V=0.215  D=0.000  R=0.142   phi: V=pas de donnee  D=1.000  R=1.000
+EM   1 theta: V=0.225  D=0.108  R=0.370   phi: V=0.000  D=0.459  R=0.681
+EM   2 theta: V=0.188  D=0.055  R=0.442   phi: V=0.000  D=0.503  R=0.784
+EM   3 theta: V=0.173  D=0.028  R=0.472   phi: V=0.000  D=0.506  R=0.839
+EM   6 theta: V=0.166  D=0.004  R=0.495   phi: V=0.000  D=0.495  R=0.922
+EM  21 theta: V=0.166  D=0.000  R=0.500   phi: V=0.000  D=0.487  R=0.991
+EM : 198 iterations, converge : oui, log-vraisemblance finale : -3426.285
 ```
 
 Gibbs, 2 000 donnes, prior Beta(1, 1) :
@@ -66,3 +125,9 @@ theta_V   0.167    0.187   [0.154 ; 0.221]
 theta_R   0.500    0.469   [0.429 ; 0.510]
 phi_R     1.000    0.887   [0.718 ; 0.994]   ← situation rare : forte incertitude
 ```
+
+L'intervalle à 95 % de φ_R exclut 1 alors que la vraie valeur vaut 1. Ce n'est pas un bug mais
+un effet de bord : les tirages d'une loi Bêta sont dans l'intervalle ouvert ]0, 1[, donc un
+intervalle de quantiles de ces tirages ne contient jamais 0 ni 1, même quand la vraie valeur
+est à la frontière. (Pour la même raison, θ_D et φ_V, vrais à 0, s'affichent avec une moyenne
+légèrement positive.)

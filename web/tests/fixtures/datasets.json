@@ -1,0 +1,3213 @@
+{
+ "datasets": [
+  {
+   "hands": [
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "suit",
+     "c1": "D",
+     "c2": "R"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "suit",
+     "c1": "D",
+     "c2": "R"
+    },
+    {
+     "a1": "mise",
+     "a2": "suit",
+     "a3": null,
+     "c1": "V",
+     "c2": "D"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "D",
+     "c2": "V"
+    },
+    {
+     "a1": "mise",
+     "a2": "suit",
+     "a3": null,
+     "c1": "R",
+     "c2": "D"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "couche",
+     "c1": null,
+     "c2": "R"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "couche",
+     "c1": null,
+     "c2": "R"
+    },
+    {
+     "a1": "mise",
+     "a2": "couche",
+     "a3": null,
+     "c1": null,
+     "c2": "V"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "R",
+     "c2": "V"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "D",
+     "c2": "V"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "couche",
+     "c1": null,
+     "c2": "R"
+    },
+    {
+     "a1": "mise",
+     "a2": "couche",
+     "a3": null,
+     "c1": null,
+     "c2": "D"
+    },
+    {
+     "a1": "mise",
+     "a2": "couche",
+     "a3": null,
+     "c1": null,
+     "c2": "D"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "R",
+     "c2": "V"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "R",
+     "c2": "V"
+    },
+    {
+     "a1": "mise",
+     "a2": "couche",
+     "a3": null,
+     "c1": null,
+     "c2": "D"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "suit",
+     "c1": "D",
+     "c2": "R"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "couche",
+     "c1": null,
+     "c2": "R"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "couche",
+     "c1": null,
+     "c2": "R"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "R",
+     "c2": "D"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "R",
+     "c2": "V"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "R",
+     "c2": "D"
+    },
+    {
+     "a1": "mise",
+     "a2": "couche",
+     "a3": null,
+     "c1": null,
+     "c2": "D"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "couche",
+     "c1": null,
+     "c2": "R"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "couche",
+     "c1": null,
+     "c2": "R"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "couche",
+     "c1": null,
+     "c2": "R"
+    },
+    {
+     "a1": "mise",
+     "a2": "couche",
+     "a3": null,
+     "c1": null,
+     "c2": "V"
+    },
+    {
+     "a1": "mise",
+     "a2": "couche",
+     "a3": null,
+     "c1": null,
+     "c2": "V"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "couche",
+     "c1": null,
+     "c2": "R"
+    },
+    {
+     "a1": "mise",
+     "a2": "couche",
+     "a3": null,
+     "c1": null,
+     "c2": "V"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "couche",
+     "c1": null,
+     "c2": "R"
+    },
+    {
+     "a1": "mise",
+     "a2": "suit",
+     "a3": null,
+     "c1": "V",
+     "c2": "R"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "D",
+     "c2": "V"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "R",
+     "c2": "V"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "couche",
+     "c1": null,
+     "c2": "R"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "suit",
+     "c1": "R",
+     "c2": "V"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "R",
+     "c2": "V"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "D",
+     "c2": "V"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "couche",
+     "c1": null,
+     "c2": "R"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "R",
+     "c2": "D"
+    },
+    {
+     "a1": "mise",
+     "a2": "couche",
+     "a3": null,
+     "c1": null,
+     "c2": "D"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "suit",
+     "c1": "D",
+     "c2": "V"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "V",
+     "c2": "D"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "D",
+     "c2": "V"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "suit",
+     "c1": "D",
+     "c2": "V"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "couche",
+     "c1": null,
+     "c2": "R"
+    },
+    {
+     "a1": "mise",
+     "a2": "couche",
+     "a3": null,
+     "c1": null,
+     "c2": "D"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "R",
+     "c2": "D"
+    },
+    {
+     "a1": "mise",
+     "a2": "couche",
+     "a3": null,
+     "c1": null,
+     "c2": "D"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "suit",
+     "c1": "D",
+     "c2": "R"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "V",
+     "c2": "D"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "V",
+     "c2": "D"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "suit",
+     "c1": "R",
+     "c2": "V"
+    },
+    {
+     "a1": "mise",
+     "a2": "suit",
+     "a3": null,
+     "c1": "R",
+     "c2": "D"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "R",
+     "c2": "V"
+    },
+    {
+     "a1": "mise",
+     "a2": "couche",
+     "a3": null,
+     "c1": null,
+     "c2": "V"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "V",
+     "c2": "D"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "V",
+     "c2": "D"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "couche",
+     "c1": null,
+     "c2": "R"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "D",
+     "c2": "V"
+    },
+    {
+     "a1": "mise",
+     "a2": "suit",
+     "a3": null,
+     "c1": "R",
+     "c2": "D"
+    },
+    {
+     "a1": "mise",
+     "a2": "suit",
+     "a3": null,
+     "c1": "V",
+     "c2": "R"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "R",
+     "c2": "D"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "V",
+     "c2": "D"
+    },
+    {
+     "a1": "mise",
+     "a2": "couche",
+     "a3": null,
+     "c1": null,
+     "c2": "D"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "V",
+     "c2": "D"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "V",
+     "c2": "D"
+    },
+    {
+     "a1": "mise",
+     "a2": "couche",
+     "a3": null,
+     "c1": null,
+     "c2": "V"
+    },
+    {
+     "a1": "mise",
+     "a2": "couche",
+     "a3": null,
+     "c1": null,
+     "c2": "D"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "suit",
+     "c1": "D",
+     "c2": "R"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "couche",
+     "c1": null,
+     "c2": "V"
+    },
+    {
+     "a1": "mise",
+     "a2": "couche",
+     "a3": null,
+     "c1": null,
+     "c2": "V"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "suit",
+     "c1": "D",
+     "c2": "R"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "suit",
+     "c1": "D",
+     "c2": "R"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "V",
+     "c2": "D"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "couche",
+     "c1": null,
+     "c2": "R"
+    },
+    {
+     "a1": "mise",
+     "a2": "couche",
+     "a3": null,
+     "c1": null,
+     "c2": "V"
+    },
+    {
+     "a1": "mise",
+     "a2": "couche",
+     "a3": null,
+     "c1": null,
+     "c2": "V"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "couche",
+     "c1": null,
+     "c2": "R"
+    },
+    {
+     "a1": "mise",
+     "a2": "couche",
+     "a3": null,
+     "c1": null,
+     "c2": "V"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "D",
+     "c2": "V"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "couche",
+     "c1": null,
+     "c2": "R"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "V",
+     "c2": "D"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "couche",
+     "c1": null,
+     "c2": "R"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "D",
+     "c2": "V"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "D",
+     "c2": "V"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "couche",
+     "c1": null,
+     "c2": "R"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "D",
+     "c2": "V"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "V",
+     "c2": "D"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "suit",
+     "c1": "D",
+     "c2": "R"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "V",
+     "c2": "D"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "D",
+     "c2": "V"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "couche",
+     "c1": null,
+     "c2": "R"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "couche",
+     "c1": null,
+     "c2": "R"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "couche",
+     "c1": null,
+     "c2": "R"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "R",
+     "c2": "V"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "R",
+     "c2": "V"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "V",
+     "c2": "D"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "couche",
+     "c1": null,
+     "c2": "R"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "couche",
+     "c1": null,
+     "c2": "R"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "couche",
+     "c1": null,
+     "c2": "V"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "couche",
+     "c1": null,
+     "c2": "R"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "couche",
+     "c1": null,
+     "c2": "R"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "V",
+     "c2": "D"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "suit",
+     "c1": "R",
+     "c2": "V"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "D",
+     "c2": "V"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "couche",
+     "c1": null,
+     "c2": "R"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "suit",
+     "c1": "R",
+     "c2": "V"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "D",
+     "c2": "V"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "D",
+     "c2": "V"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "couche",
+     "c1": null,
+     "c2": "R"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "D",
+     "c2": "V"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "D",
+     "c2": "V"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "couche",
+     "c1": null,
+     "c2": "R"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "suit",
+     "c1": "D",
+     "c2": "R"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "V",
+     "c2": "D"
+    },
+    {
+     "a1": "mise",
+     "a2": "couche",
+     "a3": null,
+     "c1": null,
+     "c2": "V"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "R",
+     "c2": "D"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "V",
+     "c2": "D"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "couche",
+     "c1": null,
+     "c2": "R"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "R",
+     "c2": "V"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "D",
+     "c2": "V"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "suit",
+     "c1": "D",
+     "c2": "R"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "V",
+     "c2": "D"
+    },
+    {
+     "a1": "mise",
+     "a2": "couche",
+     "a3": null,
+     "c1": null,
+     "c2": "D"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "couche",
+     "c1": null,
+     "c2": "R"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "couche",
+     "c1": null,
+     "c2": "R"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "couche",
+     "c1": null,
+     "c2": "R"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "suit",
+     "c1": "D",
+     "c2": "V"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "couche",
+     "c1": null,
+     "c2": "R"
+    },
+    {
+     "a1": "mise",
+     "a2": "suit",
+     "a3": null,
+     "c1": "V",
+     "c2": "R"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "V",
+     "c2": "D"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "V",
+     "c2": "D"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "V",
+     "c2": "D"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "couche",
+     "c1": null,
+     "c2": "R"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "suit",
+     "c1": "D",
+     "c2": "R"
+    },
+    {
+     "a1": "mise",
+     "a2": "couche",
+     "a3": null,
+     "c1": null,
+     "c2": "D"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "couche",
+     "c1": null,
+     "c2": "V"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "suit",
+     "c1": "D",
+     "c2": "R"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "couche",
+     "c1": null,
+     "c2": "R"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "R",
+     "c2": "D"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "suit",
+     "c1": "D",
+     "c2": "R"
+    },
+    {
+     "a1": "mise",
+     "a2": "couche",
+     "a3": null,
+     "c1": null,
+     "c2": "V"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "V",
+     "c2": "D"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "R",
+     "c2": "D"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "D",
+     "c2": "V"
+    },
+    {
+     "a1": "mise",
+     "a2": "couche",
+     "a3": null,
+     "c1": null,
+     "c2": "V"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "V",
+     "c2": "D"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "suit",
+     "c1": "D",
+     "c2": "R"
+    },
+    {
+     "a1": "mise",
+     "a2": "couche",
+     "a3": null,
+     "c1": null,
+     "c2": "V"
+    },
+    {
+     "a1": "mise",
+     "a2": "couche",
+     "a3": null,
+     "c1": null,
+     "c2": "D"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "suit",
+     "c1": "D",
+     "c2": "R"
+    },
+    {
+     "a1": "mise",
+     "a2": "suit",
+     "a3": null,
+     "c1": "V",
+     "c2": "R"
+    },
+    {
+     "a1": "mise",
+     "a2": "couche",
+     "a3": null,
+     "c1": null,
+     "c2": "D"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "couche",
+     "c1": null,
+     "c2": "R"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "R",
+     "c2": "V"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "R",
+     "c2": "D"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "suit",
+     "c1": "D",
+     "c2": "R"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "couche",
+     "c1": null,
+     "c2": "R"
+    },
+    {
+     "a1": "mise",
+     "a2": "couche",
+     "a3": null,
+     "c1": null,
+     "c2": "D"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "D",
+     "c2": "V"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "suit",
+     "c1": "D",
+     "c2": "R"
+    },
+    {
+     "a1": "mise",
+     "a2": "couche",
+     "a3": null,
+     "c1": null,
+     "c2": "D"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "V",
+     "c2": "D"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "couche",
+     "c1": null,
+     "c2": "R"
+    },
+    {
+     "a1": "mise",
+     "a2": "suit",
+     "a3": null,
+     "c1": "R",
+     "c2": "D"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "R",
+     "c2": "V"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "R",
+     "c2": "D"
+    },
+    {
+     "a1": "mise",
+     "a2": "couche",
+     "a3": null,
+     "c1": null,
+     "c2": "D"
+    },
+    {
+     "a1": "mise",
+     "a2": "suit",
+     "a3": null,
+     "c1": "R",
+     "c2": "D"
+    },
+    {
+     "a1": "mise",
+     "a2": "couche",
+     "a3": null,
+     "c1": null,
+     "c2": "D"
+    },
+    {
+     "a1": "mise",
+     "a2": "couche",
+     "a3": null,
+     "c1": null,
+     "c2": "D"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "couche",
+     "c1": null,
+     "c2": "R"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "D",
+     "c2": "V"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "couche",
+     "c1": null,
+     "c2": "R"
+    },
+    {
+     "a1": "mise",
+     "a2": "couche",
+     "a3": null,
+     "c1": null,
+     "c2": "D"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "couche",
+     "c1": null,
+     "c2": "R"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "R",
+     "c2": "D"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "couche",
+     "c1": null,
+     "c2": "R"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "R",
+     "c2": "D"
+    },
+    {
+     "a1": "mise",
+     "a2": "suit",
+     "a3": null,
+     "c1": "R",
+     "c2": "D"
+    },
+    {
+     "a1": "mise",
+     "a2": "suit",
+     "a3": null,
+     "c1": "V",
+     "c2": "R"
+    },
+    {
+     "a1": "mise",
+     "a2": "couche",
+     "a3": null,
+     "c1": null,
+     "c2": "V"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "R",
+     "c2": "V"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "V",
+     "c2": "D"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "suit",
+     "c1": "R",
+     "c2": "V"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "suit",
+     "c1": "D",
+     "c2": "R"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "V",
+     "c2": "D"
+    },
+    {
+     "a1": "mise",
+     "a2": "couche",
+     "a3": null,
+     "c1": null,
+     "c2": "D"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "suit",
+     "c1": "D",
+     "c2": "R"
+    },
+    {
+     "a1": "mise",
+     "a2": "couche",
+     "a3": null,
+     "c1": null,
+     "c2": "V"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "D",
+     "c2": "V"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "suit",
+     "c1": "D",
+     "c2": "R"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "V",
+     "c2": "D"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "R",
+     "c2": "V"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "suit",
+     "c1": "D",
+     "c2": "V"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "couche",
+     "c1": null,
+     "c2": "R"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "D",
+     "c2": "V"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "R",
+     "c2": "D"
+    },
+    {
+     "a1": "mise",
+     "a2": "suit",
+     "a3": null,
+     "c1": "V",
+     "c2": "R"
+    }
+   ],
+   "n": 200,
+   "name": "nash_1_6_s0_n200",
+   "p1": {
+    "bet": {
+     "D": "0",
+     "R": "1/2",
+     "V": "1/6"
+    },
+    "call": {
+     "D": "1/2",
+     "R": "1",
+     "V": "0"
+    }
+   },
+   "seed": 0
+  },
+  {
+   "hands": [
+    {
+     "a1": "mise",
+     "a2": "suit",
+     "a3": null,
+     "c1": "V",
+     "c2": "R"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "suit",
+     "c1": "D",
+     "c2": "R"
+    },
+    {
+     "a1": "mise",
+     "a2": "couche",
+     "a3": null,
+     "c1": null,
+     "c2": "D"
+    },
+    {
+     "a1": "mise",
+     "a2": "couche",
+     "a3": null,
+     "c1": null,
+     "c2": "D"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "suit",
+     "c1": "R",
+     "c2": "V"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "R",
+     "c2": "V"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "V",
+     "c2": "D"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "couche",
+     "c1": null,
+     "c2": "R"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "couche",
+     "c1": null,
+     "c2": "R"
+    },
+    {
+     "a1": "mise",
+     "a2": "couche",
+     "a3": null,
+     "c1": null,
+     "c2": "V"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "D",
+     "c2": "V"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "R",
+     "c2": "D"
+    },
+    {
+     "a1": "mise",
+     "a2": "couche",
+     "a3": null,
+     "c1": null,
+     "c2": "D"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "suit",
+     "c1": "D",
+     "c2": "R"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "couche",
+     "c1": null,
+     "c2": "R"
+    },
+    {
+     "a1": "mise",
+     "a2": "couche",
+     "a3": null,
+     "c1": null,
+     "c2": "D"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "couche",
+     "c1": null,
+     "c2": "R"
+    },
+    {
+     "a1": "mise",
+     "a2": "couche",
+     "a3": null,
+     "c1": null,
+     "c2": "D"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "R",
+     "c2": "D"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "couche",
+     "c1": null,
+     "c2": "R"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "V",
+     "c2": "D"
+    },
+    {
+     "a1": "mise",
+     "a2": "suit",
+     "a3": null,
+     "c1": "R",
+     "c2": "D"
+    },
+    {
+     "a1": "mise",
+     "a2": "couche",
+     "a3": null,
+     "c1": null,
+     "c2": "V"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "R",
+     "c2": "V"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "D",
+     "c2": "V"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "R",
+     "c2": "V"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "couche",
+     "c1": null,
+     "c2": "R"
+    },
+    {
+     "a1": "mise",
+     "a2": "suit",
+     "a3": null,
+     "c1": "R",
+     "c2": "D"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "couche",
+     "c1": null,
+     "c2": "R"
+    },
+    {
+     "a1": "mise",
+     "a2": "couche",
+     "a3": null,
+     "c1": null,
+     "c2": "D"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "couche",
+     "c1": null,
+     "c2": "R"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "D",
+     "c2": "V"
+    },
+    {
+     "a1": "mise",
+     "a2": "suit",
+     "a3": null,
+     "c1": "V",
+     "c2": "D"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "D",
+     "c2": "V"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "suit",
+     "c1": "D",
+     "c2": "R"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "suit",
+     "c1": "D",
+     "c2": "R"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "D",
+     "c2": "V"
+    },
+    {
+     "a1": "mise",
+     "a2": "suit",
+     "a3": null,
+     "c1": "V",
+     "c2": "R"
+    },
+    {
+     "a1": "mise",
+     "a2": "couche",
+     "a3": null,
+     "c1": null,
+     "c2": "V"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "D",
+     "c2": "V"
+    },
+    {
+     "a1": "mise",
+     "a2": "couche",
+     "a3": null,
+     "c1": null,
+     "c2": "D"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "couche",
+     "c1": null,
+     "c2": "R"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "couche",
+     "c1": null,
+     "c2": "R"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "suit",
+     "c1": "D",
+     "c2": "R"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "couche",
+     "c1": null,
+     "c2": "R"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "D",
+     "c2": "V"
+    },
+    {
+     "a1": "mise",
+     "a2": "couche",
+     "a3": null,
+     "c1": null,
+     "c2": "V"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "V",
+     "c2": "D"
+    },
+    {
+     "a1": "mise",
+     "a2": "couche",
+     "a3": null,
+     "c1": null,
+     "c2": "D"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "suit",
+     "c1": "D",
+     "c2": "R"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "couche",
+     "c1": null,
+     "c2": "V"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "couche",
+     "c1": null,
+     "c2": "R"
+    },
+    {
+     "a1": "mise",
+     "a2": "couche",
+     "a3": null,
+     "c1": null,
+     "c2": "V"
+    },
+    {
+     "a1": "mise",
+     "a2": "suit",
+     "a3": null,
+     "c1": "V",
+     "c2": "R"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "suit",
+     "c1": "D",
+     "c2": "R"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "D",
+     "c2": "V"
+    },
+    {
+     "a1": "mise",
+     "a2": "couche",
+     "a3": null,
+     "c1": null,
+     "c2": "D"
+    },
+    {
+     "a1": "mise",
+     "a2": "suit",
+     "a3": null,
+     "c1": "V",
+     "c2": "D"
+    },
+    {
+     "a1": "mise",
+     "a2": "suit",
+     "a3": null,
+     "c1": "V",
+     "c2": "R"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "suit",
+     "c1": "D",
+     "c2": "V"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "couche",
+     "c1": null,
+     "c2": "R"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "suit",
+     "c1": "D",
+     "c2": "R"
+    },
+    {
+     "a1": "mise",
+     "a2": "couche",
+     "a3": null,
+     "c1": null,
+     "c2": "V"
+    },
+    {
+     "a1": "mise",
+     "a2": "suit",
+     "a3": null,
+     "c1": "V",
+     "c2": "R"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "suit",
+     "c1": "D",
+     "c2": "V"
+    },
+    {
+     "a1": "mise",
+     "a2": "couche",
+     "a3": null,
+     "c1": null,
+     "c2": "V"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "R",
+     "c2": "D"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "suit",
+     "c1": "D",
+     "c2": "V"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "suit",
+     "c1": "D",
+     "c2": "R"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "couche",
+     "c1": null,
+     "c2": "R"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "R",
+     "c2": "D"
+    },
+    {
+     "a1": "mise",
+     "a2": "couche",
+     "a3": null,
+     "c1": null,
+     "c2": "V"
+    },
+    {
+     "a1": "mise",
+     "a2": "couche",
+     "a3": null,
+     "c1": null,
+     "c2": "D"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "V",
+     "c2": "D"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "couche",
+     "c1": null,
+     "c2": "V"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "D",
+     "c2": "V"
+    },
+    {
+     "a1": "mise",
+     "a2": "couche",
+     "a3": null,
+     "c1": null,
+     "c2": "V"
+    },
+    {
+     "a1": "mise",
+     "a2": "couche",
+     "a3": null,
+     "c1": null,
+     "c2": "D"
+    },
+    {
+     "a1": "mise",
+     "a2": "suit",
+     "a3": null,
+     "c1": "V",
+     "c2": "R"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "suit",
+     "c1": "D",
+     "c2": "R"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "D",
+     "c2": "V"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "couche",
+     "c1": null,
+     "c2": "R"
+    },
+    {
+     "a1": "mise",
+     "a2": "suit",
+     "a3": null,
+     "c1": "V",
+     "c2": "D"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "R",
+     "c2": "V"
+    },
+    {
+     "a1": "mise",
+     "a2": "couche",
+     "a3": null,
+     "c1": null,
+     "c2": "V"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "couche",
+     "c1": null,
+     "c2": "R"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "V",
+     "c2": "D"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "R",
+     "c2": "D"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "couche",
+     "c1": null,
+     "c2": "R"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "D",
+     "c2": "V"
+    },
+    {
+     "a1": "mise",
+     "a2": "suit",
+     "a3": null,
+     "c1": "V",
+     "c2": "R"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "suit",
+     "c1": "D",
+     "c2": "R"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "couche",
+     "c1": null,
+     "c2": "V"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "D",
+     "c2": "V"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "D",
+     "c2": "V"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "R",
+     "c2": "D"
+    },
+    {
+     "a1": "mise",
+     "a2": "couche",
+     "a3": null,
+     "c1": null,
+     "c2": "D"
+    },
+    {
+     "a1": "mise",
+     "a2": "suit",
+     "a3": null,
+     "c1": "V",
+     "c2": "D"
+    },
+    {
+     "a1": "mise",
+     "a2": "couche",
+     "a3": null,
+     "c1": null,
+     "c2": "D"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "D",
+     "c2": "V"
+    },
+    {
+     "a1": "mise",
+     "a2": "suit",
+     "a3": null,
+     "c1": "R",
+     "c2": "D"
+    },
+    {
+     "a1": "mise",
+     "a2": "suit",
+     "a3": null,
+     "c1": "V",
+     "c2": "R"
+    },
+    {
+     "a1": "mise",
+     "a2": "couche",
+     "a3": null,
+     "c1": null,
+     "c2": "D"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "suit",
+     "c1": "R",
+     "c2": "V"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "V",
+     "c2": "D"
+    },
+    {
+     "a1": "mise",
+     "a2": "suit",
+     "a3": null,
+     "c1": "V",
+     "c2": "R"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "suit",
+     "c1": "D",
+     "c2": "R"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "R",
+     "c2": "D"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "R",
+     "c2": "D"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "D",
+     "c2": "V"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "V",
+     "c2": "D"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "suit",
+     "c1": "R",
+     "c2": "V"
+    },
+    {
+     "a1": "mise",
+     "a2": "couche",
+     "a3": null,
+     "c1": null,
+     "c2": "V"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "couche",
+     "c1": null,
+     "c2": "R"
+    },
+    {
+     "a1": "mise",
+     "a2": "couche",
+     "a3": null,
+     "c1": null,
+     "c2": "D"
+    },
+    {
+     "a1": "mise",
+     "a2": "couche",
+     "a3": null,
+     "c1": null,
+     "c2": "D"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "couche",
+     "c1": null,
+     "c2": "R"
+    },
+    {
+     "a1": "mise",
+     "a2": "couche",
+     "a3": null,
+     "c1": null,
+     "c2": "V"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "couche",
+     "c1": null,
+     "c2": "R"
+    },
+    {
+     "a1": "mise",
+     "a2": "suit",
+     "a3": null,
+     "c1": "V",
+     "c2": "R"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "couche",
+     "c1": null,
+     "c2": "R"
+    },
+    {
+     "a1": "mise",
+     "a2": "couche",
+     "a3": null,
+     "c1": null,
+     "c2": "D"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "D",
+     "c2": "V"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "R",
+     "c2": "D"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "D",
+     "c2": "V"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "V",
+     "c2": "D"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "R",
+     "c2": "D"
+    },
+    {
+     "a1": "mise",
+     "a2": "couche",
+     "a3": null,
+     "c1": null,
+     "c2": "V"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "R",
+     "c2": "D"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "R",
+     "c2": "V"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "D",
+     "c2": "V"
+    },
+    {
+     "a1": "mise",
+     "a2": "couche",
+     "a3": null,
+     "c1": null,
+     "c2": "V"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "R",
+     "c2": "D"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "V",
+     "c2": "D"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "couche",
+     "c1": null,
+     "c2": "V"
+    },
+    {
+     "a1": "mise",
+     "a2": "couche",
+     "a3": null,
+     "c1": null,
+     "c2": "D"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "couche",
+     "c1": null,
+     "c2": "R"
+    },
+    {
+     "a1": "mise",
+     "a2": "suit",
+     "a3": null,
+     "c1": "R",
+     "c2": "D"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "couche",
+     "c1": null,
+     "c2": "R"
+    },
+    {
+     "a1": "mise",
+     "a2": "couche",
+     "a3": null,
+     "c1": null,
+     "c2": "D"
+    },
+    {
+     "a1": "mise",
+     "a2": "suit",
+     "a3": null,
+     "c1": "V",
+     "c2": "R"
+    },
+    {
+     "a1": "mise",
+     "a2": "couche",
+     "a3": null,
+     "c1": null,
+     "c2": "D"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "couche",
+     "c1": null,
+     "c2": "R"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "D",
+     "c2": "V"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "couche",
+     "c1": null,
+     "c2": "R"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "couche",
+     "c1": null,
+     "c2": "V"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "V",
+     "c2": "D"
+    },
+    {
+     "a1": "mise",
+     "a2": "suit",
+     "a3": null,
+     "c1": "V",
+     "c2": "D"
+    },
+    {
+     "a1": "mise",
+     "a2": "couche",
+     "a3": null,
+     "c1": null,
+     "c2": "D"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "couche",
+     "c1": null,
+     "c2": "R"
+    },
+    {
+     "a1": "mise",
+     "a2": "suit",
+     "a3": null,
+     "c1": "V",
+     "c2": "R"
+    },
+    {
+     "a1": "mise",
+     "a2": "suit",
+     "a3": null,
+     "c1": "V",
+     "c2": "R"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "couche",
+     "c1": null,
+     "c2": "R"
+    },
+    {
+     "a1": "mise",
+     "a2": "couche",
+     "a3": null,
+     "c1": null,
+     "c2": "D"
+    },
+    {
+     "a1": "mise",
+     "a2": "suit",
+     "a3": null,
+     "c1": "V",
+     "c2": "R"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "suit",
+     "c1": "D",
+     "c2": "R"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "suit",
+     "c1": "D",
+     "c2": "R"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "suit",
+     "c1": "D",
+     "c2": "R"
+    },
+    {
+     "a1": "mise",
+     "a2": "suit",
+     "a3": null,
+     "c1": "V",
+     "c2": "R"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "suit",
+     "c1": "D",
+     "c2": "R"
+    },
+    {
+     "a1": "mise",
+     "a2": "couche",
+     "a3": null,
+     "c1": null,
+     "c2": "D"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "suit",
+     "c1": "R",
+     "c2": "V"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "suit",
+     "c1": "R",
+     "c2": "V"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "R",
+     "c2": "D"
+    },
+    {
+     "a1": "mise",
+     "a2": "suit",
+     "a3": null,
+     "c1": "V",
+     "c2": "R"
+    },
+    {
+     "a1": "mise",
+     "a2": "suit",
+     "a3": null,
+     "c1": "V",
+     "c2": "D"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "R",
+     "c2": "V"
+    },
+    {
+     "a1": "mise",
+     "a2": "couche",
+     "a3": null,
+     "c1": null,
+     "c2": "D"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "D",
+     "c2": "V"
+    },
+    {
+     "a1": "mise",
+     "a2": "couche",
+     "a3": null,
+     "c1": null,
+     "c2": "V"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "R",
+     "c2": "V"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "R",
+     "c2": "V"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "R",
+     "c2": "V"
+    },
+    {
+     "a1": "mise",
+     "a2": "couche",
+     "a3": null,
+     "c1": null,
+     "c2": "V"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "couche",
+     "c1": null,
+     "c2": "R"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "couche",
+     "c1": null,
+     "c2": "R"
+    },
+    {
+     "a1": "mise",
+     "a2": "couche",
+     "a3": null,
+     "c1": null,
+     "c2": "D"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "D",
+     "c2": "V"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "suit",
+     "c1": "D",
+     "c2": "V"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "D",
+     "c2": "V"
+    },
+    {
+     "a1": "mise",
+     "a2": "suit",
+     "a3": null,
+     "c1": "V",
+     "c2": "D"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "suit",
+     "c1": "D",
+     "c2": "V"
+    },
+    {
+     "a1": "mise",
+     "a2": "suit",
+     "a3": null,
+     "c1": "V",
+     "c2": "R"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "suit",
+     "c1": "D",
+     "c2": "R"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "R",
+     "c2": "V"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "D",
+     "c2": "V"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "suit",
+     "c1": "D",
+     "c2": "V"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "suit",
+     "c1": "D",
+     "c2": "R"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "suit",
+     "c1": "R",
+     "c2": "V"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "suit",
+     "c1": "D",
+     "c2": "R"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "couche",
+     "c1": null,
+     "c2": "R"
+    },
+    {
+     "a1": "mise",
+     "a2": "suit",
+     "a3": null,
+     "c1": "V",
+     "c2": "R"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "R",
+     "c2": "D"
+    },
+    {
+     "a1": "mise",
+     "a2": "couche",
+     "a3": null,
+     "c1": null,
+     "c2": "D"
+    },
+    {
+     "a1": "mise",
+     "a2": "couche",
+     "a3": null,
+     "c1": null,
+     "c2": "D"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "suit",
+     "c1": "D",
+     "c2": "V"
+    },
+    {
+     "a1": "mise",
+     "a2": "suit",
+     "a3": null,
+     "c1": "V",
+     "c2": "R"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "R",
+     "c2": "V"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "R",
+     "c2": "D"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "couche",
+     "c1": null,
+     "c2": "R"
+    }
+   ],
+   "n": 200,
+   "name": "bluffeur_s1_n200",
+   "p1": {
+    "bet": {
+     "D": "0",
+     "R": "1/2",
+     "V": "1/2"
+    },
+    "call": {
+     "D": "1/2",
+     "R": "1",
+     "V": "0"
+    }
+   },
+   "seed": 1
+  },
+  {
+   "hands": [
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "suit",
+     "c1": "D",
+     "c2": "V"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "V",
+     "c2": "D"
+    },
+    {
+     "a1": "mise",
+     "a2": "suit",
+     "a3": null,
+     "c1": "V",
+     "c2": "R"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "couche",
+     "c1": null,
+     "c2": "R"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "couche",
+     "c1": null,
+     "c2": "R"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "suit",
+     "c1": "V",
+     "c2": "R"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "D",
+     "c2": "V"
+    },
+    {
+     "a1": "mise",
+     "a2": "couche",
+     "a3": null,
+     "c1": null,
+     "c2": "D"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "R",
+     "c2": "V"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "R",
+     "c2": "D"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "suit",
+     "c1": "D",
+     "c2": "R"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "couche",
+     "c1": null,
+     "c2": "R"
+    },
+    {
+     "a1": "mise",
+     "a2": "couche",
+     "a3": null,
+     "c1": null,
+     "c2": "D"
+    },
+    {
+     "a1": "mise",
+     "a2": "couche",
+     "a3": null,
+     "c1": null,
+     "c2": "D"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "suit",
+     "c1": "D",
+     "c2": "R"
+    },
+    {
+     "a1": "mise",
+     "a2": "couche",
+     "a3": null,
+     "c1": null,
+     "c2": "D"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "suit",
+     "c1": "D",
+     "c2": "R"
+    },
+    {
+     "a1": "mise",
+     "a2": "couche",
+     "a3": null,
+     "c1": null,
+     "c2": "V"
+    },
+    {
+     "a1": "mise",
+     "a2": "couche",
+     "a3": null,
+     "c1": null,
+     "c2": "D"
+    },
+    {
+     "a1": "mise",
+     "a2": "couche",
+     "a3": null,
+     "c1": null,
+     "c2": "D"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "suit",
+     "c1": "V",
+     "c2": "R"
+    },
+    {
+     "a1": "mise",
+     "a2": "couche",
+     "a3": null,
+     "c1": null,
+     "c2": "V"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "D",
+     "c2": "V"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "D",
+     "c2": "V"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "suit",
+     "c1": "D",
+     "c2": "R"
+    },
+    {
+     "a1": "mise",
+     "a2": "suit",
+     "a3": null,
+     "c1": "V",
+     "c2": "R"
+    },
+    {
+     "a1": "mise",
+     "a2": "couche",
+     "a3": null,
+     "c1": null,
+     "c2": "V"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "V",
+     "c2": "D"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "R",
+     "c2": "D"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "couche",
+     "c1": null,
+     "c2": "R"
+    },
+    {
+     "a1": "mise",
+     "a2": "couche",
+     "a3": null,
+     "c1": null,
+     "c2": "D"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "suit",
+     "c1": "D",
+     "c2": "R"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "suit",
+     "c1": "V",
+     "c2": "R"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "suit",
+     "c1": "V",
+     "c2": "R"
+    },
+    {
+     "a1": "mise",
+     "a2": "suit",
+     "a3": null,
+     "c1": "V",
+     "c2": "D"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "suit",
+     "c1": "D",
+     "c2": "R"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "suit",
+     "c1": "D",
+     "c2": "R"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "suit",
+     "c1": "D",
+     "c2": "R"
+    },
+    {
+     "a1": "mise",
+     "a2": "couche",
+     "a3": null,
+     "c1": null,
+     "c2": "D"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "V",
+     "c2": "D"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "R",
+     "c2": "D"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "D",
+     "c2": "V"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "D",
+     "c2": "V"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "suit",
+     "c1": "V",
+     "c2": "R"
+    },
+    {
+     "a1": "mise",
+     "a2": "suit",
+     "a3": null,
+     "c1": "R",
+     "c2": "D"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "V",
+     "c2": "D"
+    },
+    {
+     "a1": "mise",
+     "a2": "couche",
+     "a3": null,
+     "c1": null,
+     "c2": "D"
+    },
+    {
+     "a1": "check",
+     "a2": "mise",
+     "a3": "suit",
+     "c1": "D",
+     "c2": "R"
+    },
+    {
+     "a1": "check",
+     "a2": "check",
+     "a3": null,
+     "c1": "D",
+     "c2": "V"
+    },
+    {
+     "a1": "mise",
+     "a2": "couche",
+     "a3": null,
+     "c1": null,
+     "c2": "V"
+    }
+   ],
+   "n": 50,
+   "name": "collant_s7_n50",
+   "p1": {
+    "bet": {
+     "D": "0",
+     "R": "1/2",
+     "V": "1/6"
+    },
+    "call": {
+     "D": "1",
+     "R": "1",
+     "V": "1/3"
+    }
+   },
+   "seed": 7
+  }
+ ],
+ "generator": "scripts/export_fixtures.py",
+ "schema": 1
+}

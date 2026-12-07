@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import os
 import tempfile
 from fractions import Fraction
@@ -11,16 +12,19 @@ from pathlib import Path
 from typing import Callable, Optional
 
 from kuhn_bayes.decision import action_values, bayes_table, best_response, best_response_value, exploitation, game_value
+from kuhn_bayes.estimate import em, naive, posterior_c1
 from kuhn_bayes.model import (
     CARDS,
     NASH_P2,
     PROFILES,
+    Hand,
     P1Strategy,
     P2Strategy,
     hidden_probability,
     nash_p1,
     outcomes,
     payoff,
+    simulate,
 )
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -211,9 +215,145 @@ def build_calculator() -> dict:
     return {"schema": SCHEMA, "generator": GENERATOR, "profiles": profiles, "cases": cases, "values": values}
 
 
+def _floats(params) -> dict[str, float]:
+    """Float CPD by card. json.dumps writes the shortest round-trip repr, stable under Python 3.11 (Pitfall 8)."""
+    return {c: float(params[c]) for c in CARDS}
+
+
+def _maybe_floats(params) -> dict[str, Optional[float]]:
+    """Float CPD by card; None (JSON null) means "no data" (D-18)."""
+    return {c: None if params[c] is None else float(params[c]) for c in CARDS}
+
+
+def _check_finite(where: str, *values: float) -> None:
+    """json.dumps would write NaN or Infinity, which is not JSON: refuse before writing."""
+    for v in values:
+        if not math.isfinite(v):
+            raise SystemExit(f"{where}: valeur non finie {v}")
+
+
+# Four float parameter sets for the E-step; "bord" has zeros so that one observation is impossible.
+ESTEP_PARAMS: tuple[tuple[str, dict[str, float], dict[str, float]], ...] = (
+    ("nash_1_6", _floats(nash_p1().bet), _floats(nash_p1().call)),
+    ("collant", _floats(PROFILES["collant"].bet), _floats(PROFILES["collant"].call)),
+    ("quelconque", {"V": 0.3, "D": 0.1, "R": 0.7}, {"V": 0.2, "D": 0.6, "R": 0.9}),
+    ("bord", {"V": 0.0, "D": 0.0, "R": 0.5}, {"V": 0.5, "D": 0.5, "R": 0.5}),
+)
+# Observable action sequences that hide J1's card: J2 folds after a bet, J1 folds after check then J2 bet.
+HIDDEN_SEQUENCES: tuple[tuple[str, str, Optional[str]], ...] = (("mise", "couche", None), ("check", "mise", "couche"))
+
+
+def build_estep() -> dict:
+    """E-step in floats: P(C1 | hand) for the six hidden-card hands under four parameter sets; None if impossible."""
+    cases = []
+    impossible = 0
+    for name, theta, phi in ESTEP_PARAMS:
+        hands = []
+        for c2 in CARDS:
+            for a1, a2, a3 in HIDDEN_SEQUENCES:
+                q = posterior_c1(Hand(c2, a1, a2, a3, None), theta, phi)
+                if q is not None:
+                    if abs(sum(q.values()) - 1) > 1e-12:
+                        raise SystemExit(f"{name} / {c2} {a1}: le posterior somme a {sum(q.values())}, pas 1")
+                    _check_finite(f"{name} / {c2} {a1}", *q.values())
+                else:
+                    impossible += 1
+                hands.append({"c2": c2, "a1": a1, "a2": a2, "a3": a3, "posterior": None if q is None else dict(q)})
+        cases.append({"name": name, "theta": theta, "phi": phi, "hands": hands})
+    if impossible == 0:
+        raise SystemExit("aucune main impossible : le cas 'bord' ne couvre plus le posterior null")
+    return {"schema": SCHEMA, "generator": GENERATOR, "cases": cases}
+
+
+# Simulated histories: (name, J1 profile, seed, number of hands). J2 is Nash.
+DATASETS: tuple[tuple[str, P1Strategy, int, int], ...] = (
+    ("nash_1_6_s0_n200", nash_p1(), 0, 200),
+    ("bluffeur_s1_n200", PROFILES["bluffeur"], 1, 200),
+    ("collant_s7_n50", PROFILES["collant"], 7, 50),
+)
+EM_ITERATIONS = 50
+LOGPOST_TOLERANCE = 1e-9
+
+
+def build_datasets() -> dict:
+    """Three seeded simulated histories, in simulation order; c1 is null when the card is hidden."""
+    datasets = []
+    for name, p1, seed, n in DATASETS:
+        hands = simulate(n, p1, NASH_P2, seed)
+        if len(hands) != n:
+            raise SystemExit(f"{name}: {len(hands)} mains au lieu de {n}")
+        datasets.append(
+            {
+                "name": name,
+                "seed": seed,
+                "n": n,
+                "p1": {"bet": _cpd(p1.bet), "call": _cpd(p1.call)},
+                "hands": [{"c1": h.c1, "c2": h.c2, "a1": h.a1, "a2": h.a2, "a3": h.a3} for h in hands],
+            }
+        )
+    return {"schema": SCHEMA, "generator": GENERATOR, "datasets": datasets}
+
+
+def _em_record(name: str, label: str, hands: list[Hand], a: float, b: float) -> dict:
+    """EM with a fixed number of iterations (tol = 0), its full trace, checked before being returned."""
+    where = f"{name} / {label}"
+    try:
+        result = em(hands, iterations=EM_ITERATIONS, a=a, b=b, init=0.5, tol=0)
+    except ValueError as err:
+        raise SystemExit(f"{where}: {err} (changer la graine du jeu {name})") from err
+    trace = result.trace
+    if len(trace) != EM_ITERATIONS + 1:
+        raise SystemExit(f"{where}: trace de {len(trace)} pas au lieu de {EM_ITERATIONS + 1}")
+    for step in trace:
+        _check_finite(where, step.loglik, step.log_posterior)
+    for prev, step in zip(trace, trace[1:]):
+        # D-17: EM increases the log-posterior monotonically; a drop means a bug, which a fixture must not freeze.
+        if step.log_posterior < prev.log_posterior - LOGPOST_TOLERANCE:
+            raise SystemExit(
+                f"{where}: log_posterior baisse a l'iteration {step.k} ({prev.log_posterior} -> {step.log_posterior})"
+            )
+    return {
+        "a": a,
+        "b": b,
+        "iterations": EM_ITERATIONS,
+        "theta": _floats(result.theta),
+        "phi": _floats(result.phi),
+        "trace": [
+            {
+                "k": s.k,
+                "loglik": s.loglik,
+                "log_posterior": s.log_posterior,
+                "theta": _floats(s.theta),
+                "phi": _floats(s.phi),
+            }
+            for s in trace
+        ],
+    }
+
+
+def build_estimators() -> dict:
+    """Naive (null = no data), EM by maximum likelihood and EM with a pseudo-count prior, with their traces."""
+    results = []
+    for name, p1, seed, n in DATASETS:
+        hands = simulate(n, p1, NASH_P2, seed)
+        theta, phi = naive(hands)
+        results.append(
+            {
+                "dataset": name,
+                "naive": {"theta": _maybe_floats(theta), "phi": _maybe_floats(phi)},
+                "em_ml": _em_record(name, "em_ml", hands, 0.0, 0.0),
+                "em_map": _em_record(name, "em_map", hands, 1.0, 1.0),
+            }
+        )
+    return {"schema": SCHEMA, "generator": GENERATOR, "results": results}
+
+
 # File name -> builder. Later plans register their own fixtures here.
 BUILDERS: dict[str, Callable[[], dict]] = {
     "calculator.json": build_calculator,
+    "datasets.json": build_datasets,
+    "estep.json": build_estep,
+    "estimators.json": build_estimators,
     "outcomes.json": build_outcomes,
     "payoffs.json": build_payoffs,
 }
