@@ -1,0 +1,106 @@
+/*
+ * Jetons du contrat UI (01-UI-SPEC.md), definis une seule fois et importes par main.ts.
+ * Les composants les lisent par var(...) : aucune couleur ni aucun espacement en dur.
+ * Aucune ressource externe : pile de polices systeme uniquement.
+ */
+
+:root {
+  color-scheme: light;
+
+  /* Espacements (multiples de 4) */
+  --space-xs: 4px;
+  --space-sm: 8px;
+  --space-md: 16px;
+  --space-lg: 24px;
+  --space-xl: 32px;
+  --space-2xl: 48px;
+  --space-3xl: 64px;
+
+  /* Couleurs : fonds */
+  --bg: #FAF9F6;
+  --surface: #FFFFFF;
+  --panel: #EFF2F6;
+  --felt: #DDEBE3;
+  --felt-border: #2F6B55;
+
+  /* Couleurs : accent (selection, focus, bouton primaire, curseurs, liens) */
+  --accent: #1D5FD1;
+  --accent-soft: #E4EDFB;
+
+  /* Reserve aux phases suivantes : aucune action destructive en phase 1 */
+  --destructive: #B42318;
+
+  /* Couleurs : texte et filets */
+  --text: #1B2430;
+  --text-muted: #4A5565;
+  --border: #C9D0DA;
+  --border-strong: #6F7A8C;
+
+  /* Couleurs semantiques */
+  --success: #17703F;
+  --success-soft: #E3F3EA;
+  --warning: #7A4B00;
+  --warning-soft: #FFF1D6;
+  --warning-border: #9A5B00;
+
+  /* Typographie : quatre tailles, deux graisses */
+  --font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --size-body: 16px;
+  --size-label: 14px;
+  --size-heading: 20px;
+  --size-display: 28px;
+  --weight-regular: 400;
+  --weight-semibold: 600;
+  --lh-body: 1.5;
+  --lh-label: 1.4;
+  --lh-heading: 1.2;
+
+  /* Formes et gabarits */
+  --radius-card: 8px;
+  --radius-pill: 24px;
+  --radius-felt: 64px;
+  --touch-min: 44px;
+  --banner-height: 60px;
+  --content-max: 960px;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-family);
+  font-size: var(--size-body);
+  font-weight: var(--weight-regular);
+  line-height: var(--lh-body);
+  color: var(--text);
+  background: var(--bg);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Anneau de focus clavier, jamais supprime sans equivalent */
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Bandeau collant de 60 px + 16 px : les ancres ne passent pas dessous */
+section[id] {
+  scroll-margin-top: 76px;
+}
+
+/* Seules transitions admises : fond et bordure, 120 ms ; ni animation ni defilement doux */
+button,
+a,
+input,
+label,
+select,
+textarea {
+  transition: background-color 120ms, border-color 120ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}
