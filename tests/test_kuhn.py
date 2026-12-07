@@ -97,6 +97,52 @@ class Validation(unittest.TestCase):
         self.assertNotIn("Traceback", r.stderr)
 
 
+class EMTrace(unittest.TestCase):
+    """D-17: the EM trace carries the observed log-likelihood and the log-posterior."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.hands = simulate(2000, nash_p1(), seed=0)
+
+    def test_maximum_likelihood_log_posterior_is_monotone(self):
+        trace = em(self.hands, iterations=100, tol=0).trace
+        for prev, cur in zip(trace, trace[1:]):
+            self.assertGreaterEqual(cur.log_posterior - prev.log_posterior, -1e-9)
+        for step in trace:
+            self.assertAlmostEqual(step.loglik, step.log_posterior, delta=1e-9)  # a = b = 0
+
+    def test_map_log_posterior_is_monotone(self):
+        # With a prior, the log-likelihood alone may drop (Pitfall 1): only the log-posterior is monotone.
+        trace = em(simulate(50, nash_p1(), seed=0), iterations=50, a=20, b=2, tol=0).trace
+        for prev, cur in zip(trace, trace[1:]):
+            self.assertGreaterEqual(cur.log_posterior - prev.log_posterior, -1e-9)
+
+    def test_zero_tolerance_runs_all_iterations(self):
+        result = em(self.hands, iterations=50, tol=0)
+        self.assertEqual(len(result.trace), 51)  # step 0 included
+        self.assertEqual([s.k for s in result.trace], list(range(51)))
+        self.assertFalse(result.converged)
+
+    def test_positive_tolerance_converges_early(self):
+        result = em(self.hands, iterations=500, tol=1e-6)
+        self.assertTrue(result.converged)
+        self.assertLess(len(result.trace), 501)
+
+    def test_negative_tolerance_is_rejected(self):
+        with self.assertRaises(ValueError):
+            em(self.hands, tol=-1e-3)
+
+    def test_on_iteration_called_once_per_iteration(self):
+        calls = []
+        em(self.hands, iterations=7, tol=0, on_iteration=lambda k, theta, phi: calls.append(k))
+        self.assertEqual(calls, list(range(1, 8)))
+
+    def test_result_params_are_the_last_trace_step(self):
+        result = em(self.hands, iterations=20, tol=0)
+        self.assertEqual(result.theta, result.trace[-1].theta)
+        self.assertEqual(result.phi, result.trace[-1].phi)
+
+
 class Estimators(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -108,10 +154,10 @@ class Estimators(unittest.TestCase):
         self.assertAlmostEqual(theta["R"], 1 / 7, delta=0.02)  # true value is 0.5
 
     def test_em_recovers_true_parameters(self):
-        theta, phi = em(self.hands, iterations=200)
+        result = em(self.hands, iterations=200)
         for c in CARDS:
-            self.assertAlmostEqual(theta[c], float(self.p1.bet[c]), delta=0.03)
-            self.assertAlmostEqual(phi[c], float(self.p1.call[c]), delta=0.03)
+            self.assertAlmostEqual(result.theta[c], float(self.p1.bet[c]), delta=0.03)
+            self.assertAlmostEqual(result.phi[c], float(self.p1.call[c]), delta=0.03)
 
     def test_gibbs_intervals_cover_truth(self):
         samples = gibbs(self.hands[:2000], iterations=600, burn_in=100, seed=1)
