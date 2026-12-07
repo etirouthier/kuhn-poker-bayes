@@ -182,3 +182,29 @@ def simulate_hand(p1: P1Strategy, p2: P2Strategy, rng: random.Random) -> Hand:
 def simulate(n: int, p1: P1Strategy, p2: P2Strategy = NASH_P2, seed: int = 0) -> list[Hand]:
     rng = random.Random(seed)
     return [simulate_hand(p1, p2, rng) for _ in range(n)]
+
+
+# Caricatured J1 profiles (D-08), exact fractions on the 1/12 grid. Each changes one trait of Nash alpha = 1/6.
+# theta = bet by card (V, D, R); phi = call by card after check and a J2 bet.
+PROFILES: dict[str, P1Strategy] = {
+    # bets with V one time in two, outside the Nash family where theta_V <= 1/3
+    "bluffeur": P1Strategy(
+        bet={"V": Fraction(1, 2), "D": Fraction(0), "R": Fraction(1, 2)},
+        call={"V": Fraction(0), "D": Fraction(1, 2), "R": Fraction(1)},
+    ),
+    # almost never bets, R twice as often as V
+    "passif": P1Strategy(
+        bet={"V": Fraction(1, 12), "D": Fraction(0), "R": Fraction(1, 6)},
+        call={"V": Fraction(0), "D": Fraction(1, 2), "R": Fraction(1)},
+    ),
+    # folds D 5 times out of 6: phi_D = 1/6 < 1/3, the minimum of the Nash family
+    "trop_prudent": P1Strategy(
+        bet={"V": Fraction(1, 6), "D": Fraction(0), "R": Fraction(1, 2)},
+        call={"V": Fraction(0), "D": Fraction(1, 6), "R": Fraction(1)},
+    ),
+    # calls a third of the time with V and always with D
+    "collant": P1Strategy(
+        bet={"V": Fraction(1, 6), "D": Fraction(0), "R": Fraction(1, 2)},
+        call={"V": Fraction(1, 3), "D": Fraction(1), "R": Fraction(1)},
+    ),
+}
