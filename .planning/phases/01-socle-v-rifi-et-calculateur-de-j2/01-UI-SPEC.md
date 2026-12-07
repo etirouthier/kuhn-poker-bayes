@@ -1,7 +1,8 @@
 ---
 phase: "01"
 slug: "socle-verifie-et-calculateur-de-j2"
-status: draft
+status: approved
+reviewed_at: 2026-12-07
 shadcn_initialized: false
 preset: none
 created: "2026-12-07"
@@ -298,6 +299,7 @@ Note sur `ev.tie` : le mot « indifférent » / « indifferent » est écrit **e
 Page unique, aucun routeur, ancres natives. Ordre vertical fixe : bandeau fixe → `<h1>` → navigation → `#regles` → `#main-jouable` → `#reseau` → `#calculateur`.
 
 - **Bandeau fixe** (`position: sticky; top: 0`, fond `--panel`, filet bas 1 px, hauteur 60 px) : à gauche la bascule d'affichage (`display-fraction` / `display-decimal`, deux pastilles radio en segments), à droite la bascule de langue (`lang-toggle`). **Aucun titre dans le bandeau** : à 390 px le titre, les deux segments et la langue ne tiennent pas sur une ligne (D-06 : la bascule reste visible en permanence). Le titre `app.title` est le `<h1>` (Display 28/600) sous le bandeau.
+- **Point focal par écran** : dans le calculateur, le bloc `best` (coche + texte du verdict), placé avant les tableaux d'EV, car c'est la réponse à la question posée ; dans la main jouable, le bloc `hand-result`, car il conclut la main. Tout le reste est hiérarchisé autour de ces deux blocs.
 - **Bascule de langue** : bouton unique, texte = nom de **l'autre** langue (« English » en français, « Français » en anglais), attribut `lang` du bouton réglé sur la langue cible, `aria-label` = `lang.toggle.aria`. Ne modifie jamais le scénario (carte, profil, curseurs, action, affichage). Langue d'ouverture : langue du navigateur, français sinon anglais (D-06).
 - **Bascule d'affichage** : `fieldset` + `legend` (`display.group`, masquée visuellement), deux pastilles radio, défaut « Fraction ». Le mode ne change que le rendu (`Frac`), jamais la valeur.
 - **Navigation** : `<nav aria-label>` de quatre liens ancres, sous le `<h1>`, non fixe, qui passent à la ligne si nécessaire (jamais de défilement horizontal), hauteur 44 px par lien.
@@ -316,7 +318,7 @@ Page unique, aucun routeur, ancres natives. Ordre vertical fixe : bandeau fixe �
 
 - **Tapis** : conteneur `--felt`, bordure 2 px `--felt-border`, rayon 64 px (forme de stade, à toutes les largeurs), padding 24 px, largeur 100 % (max 560 px). Trois zones empilées, centrées :
   1. **Siège de J1** : étiquette « J1 » (14/600) et dos de carte (64 × 96, 56 × 84 en dessous de 480 px) : fond `--surface`, hachures diagonales 2 px `--border-strong` tous les 8 px, glyphe « ? » (Display 28/600, `--text-muted`) sur disque blanc ; `data-testid="j1-card"`, `data-face="hidden"`, `aria-label` = `table.j1card.aria`. Ne montre jamais de figure.
-  2. **Centre** : légende `calc.pick.action` (14/600) et les deux **jetons d'action** `a1-mise`, `a1-check` : boutons pastille (min 96 × 44 px, rayon 22 px, icône de jeton de 12 px à gauche puis le libellé `action.*`), `aria-pressed`, groupe `role="group"` nommé par `calc.pick.action`.
+  2. **Centre** : légende `calc.pick.action` (14/600) et les deux **jetons d'action** `a1-mise`, `a1-check` : boutons pastille (min 96 × 44 px, rayon 24 px (plafonné en pastille pleine à 44 px de haut), icône de jeton de 12 px à gauche puis le libellé `action.*`), `aria-pressed`, groupe `role="group"` nommé par `calc.pick.action`.
   3. **Siège de J2** : étiquette « J2 » et les trois **cartes-boutons** `c2-V`, `c2-D`, `c2-R` : face `--surface`, bordure 1 px `--border-strong`, rayon 8 px, glyphe `card.X.short` (Display 28/600) centré, nom `card.X.name` (Label 14/400) dessous, `aria-label` = nom complet, `aria-pressed`, groupe nommé par `calc.pick.card`. Écart de 16 px.
 - **Sélection** (cartes et jetons) : bordure 3 px `--accent`, fond `--accent-soft`, coche SVG 16 px dans le coin haut-droit, libellé en 600. Survol : fond `--panel`. Pas d'état désactivé : toutes les cartes et actions sont toujours choisissables.
 - **Phrase de situation** (`calc.situation`) sous le tapis, 16/400 ; puis le rappel de décision (`calc.decision.mise` ou `calc.decision.check`) en 14/400 `--text-muted`.
@@ -343,10 +345,10 @@ Page unique, aucun routeur, ancres natives. Ordre vertical fixe : bandeau fixe �
 
 ### ProfilePicker (D-08, D-09) [plan 01-08]
 
-- **Profils** : `fieldset` + `legend` (`profile.title`), six pastilles radio natives (`profile-{nom}`) dans des `<label>` de 44 px de haut, rayon 22 px, grille 2 colonnes (< 640 px) ou 3 colonnes. Pastille cochée : bordure 2 px `--accent`, fond `--accent-soft`, le point natif du radio reste visible. Anneau de focus sur le `<label>` (`:has(input:focus-visible)`).
+- **Profils** : `fieldset` + `legend` (`profile.title`), six pastilles radio natives (`profile-{nom}`) dans des `<label>` de 44 px de haut, rayon 24 px (plafonné en pastille pleine à 44 px de haut), grille 2 colonnes (< 640 px) ou 3 colonnes. Pastille cochée : bordure 2 px `--accent`, fond `--accent-soft`, le point natif du radio reste visible. Anneau de focus sur le `<label>` (`:has(input:focus-visible)`).
 - **Justification** du profil actif (`profile.*.why`, 14/400, `aria-live="polite"`) sous la grille : phrase qualitative sans nombre.
 - **Curseur α** (`alpha`, 0 à 4) : visible **uniquement** quand le profil est Nash ; libellé `profile.alpha` avec la valeur en `<Frac>`.
-- **Six curseurs** (`cursor-{bet|call}-{carte}`, `<input type="range" min="0" max="12" step="1">`) : grille 2 colonnes à toutes les largeurs (colonne gauche θ, colonne droite φ, une carte par ligne dans l'ordre V, D, R ; en dessous de 480 px la grille garde 2 colonnes, chaque cellule faisant ≈ 170 px). Cellule : étiquette `cursor.bet` / `cursor.call` (14/400, peut passer à la ligne), puis l'`<input>` pleine largeur (44 px de haut, `accent-color`), puis la valeur `<Frac>` (16/400). `aria-valuetext` = texte de la fraction. Pas de graduations tracées (la valeur est lue à côté du curseur).
+- **Six curseurs** (`cursor-{bet|call}-{carte}`, `<input type="range" min="0" max="12" step="1">`) : grille 2 colonnes à toutes les largeurs (colonne gauche θ, colonne droite φ, une carte par ligne dans l'ordre V, D, R ; en dessous de 480 px la grille garde 2 colonnes, chaque cellule faisant au plus 172 px). Cellule : étiquette `cursor.bet` / `cursor.call` (14/400, peut passer à la ligne), puis l'`<input>` pleine largeur (44 px de haut, `accent-color`), puis la valeur `<Frac>` (16/400). `aria-valuetext` = texte de la fraction. Pas de graduations tracées (la valeur est lue à côté du curseur).
 - Choisir un profil positionne les curseurs ; toucher un curseur bascule en « Libre » (D-09). Passer de Nash à Libre ne déplace aucun curseur.
 - **Ligne `hidden-probability`** (`data-value`, 14/400, `profile.hidden` suivi de `<Frac>`), calculée par le moteur pour le profil actif, jamais « 41 % » en dur.
 
@@ -415,7 +417,7 @@ Applicable state considerations resolved: 10 covered, 3 backstop, 0 unresolved
 | media | GameTree, NetworkFigure (SVG) | ✅ covered | `<title>` (`tree.alt`, `net.alt`), texte des nœuds et feuilles en vrais `<text>`, `viewBox` de 360 de large (texte ≥ 14 px à 390 px) |
 | overflow | BayesTable, EvTable, tableau θ/φ à 390 px | 🧪 backstop | Conteneur `role="region" tabindex="0" overflow-x: auto` ; `scrollWidth ≤ innerWidth` de la page vérifié par `mobile.spec.ts` (plan 01-11) ; qualité visuelle par le contrôle humain des plans 01-06, 01-07 |
 | overflow | EvTable « mise » après check, profil Collant, (R, check) | 🧪 backstop | Tableau le plus large, deux sous-lignes par carte ; couvert par le cas explicite de `mobile.spec.ts` (plan 01-11) |
-| interactive-control | six curseurs et α à 390 px | 🧪 backstop | Deux colonnes de ≈ 170 px, hauteur 44 px ; ergonomie au doigt vérifiée par le contrôle humain du plan 01-08 (Chromium ne démarre pas dans ce conteneur) |
+| interactive-control | six curseurs et α à 390 px | 🧪 backstop | Deux colonnes d'au plus 172 px, hauteur 44 px ; ergonomie au doigt vérifiée par le contrôle humain du plan 01-08 (Chromium ne démarre pas dans ce conteneur) |
 
 ---
 
@@ -447,12 +449,12 @@ Les plans 01-02 à 01-12 fixent déjà les noms de composants, les `data-testid`
 
 ## Checker Sign-Off
 
-- [ ] Dimension 1 Copywriting: PASS
-- [ ] Dimension 2 Visuals: PASS
-- [ ] Dimension 3 Color: PASS
-- [ ] Dimension 4 Typography: PASS
-- [ ] Dimension 5 Spacing: PASS
-- [ ] Dimension 6 Registry Safety: PASS
-- [ ] Dimension 7 Inventory Provenance: PASS
+- [x] Dimension 1 Copywriting: PASS
+- [x] Dimension 2 Visuals: PASS
+- [x] Dimension 3 Color: PASS
+- [x] Dimension 4 Typography: PASS
+- [x] Dimension 5 Spacing: PASS
+- [x] Dimension 6 Registry Safety: PASS
+- [x] Dimension 7 Inventory Provenance: PASS
 
-**Approval:** pending
+**Approval:** approved 2026-12-07 (gsd-ui-checker : 7/7, deux FLAG corrigés : point focal déclaré, rayon 24 px et cellules de 172 px au plus)
