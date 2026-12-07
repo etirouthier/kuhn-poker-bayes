@@ -560,16 +560,16 @@ const post = prod.normalize()                                                 //
 | A6 | Les structures de GitHub Actions ci-dessus fonctionnent telles quelles (non exécutées localement) | CI | Moyen : première exécution CI = premier vrai test |
 | A7 | `Intl.NumberFormat(lang).formatToParts(1.1)` donne le séparateur décimal attendu en `fr`/`en` | Moteur TS | Faible |
 
-## Open Questions
+## Open Questions (RESOLVED)
 
-1. **Pages sur un dépôt privé**
+Les quatre questions ont été tranchées après la recherche : les trois premières par les décisions ajoutées à `01-CONTEXT.md` (« Décisions prises après la recherche de phase » et D-15), la quatrième par le contrat UI approuvé.
+
+1. **Pages sur un dépôt privé** — RESOLVED : D-21. Étienne rend le dépôt public et active Pages (Source = GitHub Actions) au moment du déploiement ; le plan 01-12 en fait une action humaine bloquante (`checkpoint:human-action`) précédée d'un crible des secrets de l'historique. La CI construit et teste le site quoi qu'il arrive.
    - What we know : `gh api repos/etirouthier/kuhn-poker-bayes` → `visibility: private`, `has_pages: false`, `/pages` → 404 ; le plan du compte n'est pas lisible (`plan: null`). Une recherche web donne des résultats contradictoires sur Pages pour dépôts privés (aucune source officielle confirmée).
-   - What's unclear : si le plan actuel autorise Pages en privé, et si l'auteur veut rendre le dépôt public.
-   - Recommendation : tâche `checkpoint:human-action` avant le premier déploiement : rendre le dépôt public (le plus simple, le site l'est de toute façon) ou confirmer le plan ; puis Settings → Pages → Source = « GitHub Actions ». Les jobs `reference` et `web` fonctionnent sans cela.
-2. **Rôle de J2 Nash dans la main jouable (A4)**
-   - Recommendation : l'apprenant décide ; offrir après la main un lien « voir ce que le calculateur dit pour cette situation » ; ne pas jouer J2 automatiquement. À confirmer avec l'auteur en `discuss-phase` si ambigu.
-3. **Gestion d'une main impossible dans EM/Gibbs** : `ValueError` proposé ; alternative : `RuntimeError`. Décision de style, sans impact sur les fixtures.
-4. **UI design** : `workflow.ui_phase` est activé dans la config ; un `/gsd-ui-phase 1` avant le plan produirait le contrat visuel (table de poker, arbre, réseau).
+   - What was unclear : si le plan actuel autorise Pages en privé, et si l'auteur veut rendre le dépôt public. La seconde option est retenue (D-21), ce qui rend la première sans objet.
+2. **Rôle de J2 Nash dans la main jouable (A4)** — RESOLVED : D-20. L'apprenant joue J2 et choisit ses actions ; J1 joue selon le profil choisi ; la stratégie de Nash de J2 (D-10) ne sert qu'à construire le réseau et aux comparaisons, jamais à jouer à la place de l'apprenant (plan 01-11). Le lien « Analyser cette situation » vers le calculateur est retenu.
+3. **Gestion d'une main impossible dans EM/Gibbs** — RESOLVED : D-15. `ValueError` avec un message clair qui nomme la main fautive (`RuntimeError` écarté) ; « pas de donnée » et « observation impossible » valent `None` (plans 01-03 et 01-15).
+4. **UI design** — RESOLVED : `01-UI-SPEC.md`, contrat visuel et d'interaction de la phase, approuvé le 2026-12-07 (gsd-ui-checker 7/7). Ses alignements avec les plans sont intégrés aux plans 01-05 à 01-13.
 
 ## Environment Availability
 
