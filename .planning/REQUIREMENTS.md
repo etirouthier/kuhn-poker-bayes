@@ -29,7 +29,7 @@ Requirements for initial release. Each maps to roadmap phases.
 
 ### Module 1 : inférence et espérance de gain (INF)
 
-- [ ] **INF-01**: Point de vue de J2 : l'apprenant choisit la carte de J2, la CPD de J1 (Nash, profils, curseurs) et l'action observée de J1, et voit le posterior sur la carte de J1
+- [x] **INF-01**: Point de vue de J2 : l'apprenant choisit la carte de J2, la CPD de J1 (Nash, profils, curseurs) et l'action observée de J1, et voit le posterior sur la carte de J1
 - [x] **INF-02**: L'apprenant voit l'espérance de gain exacte de chaque action de J2 ; une égalité est affichée « indifférent »
 - [ ] **INF-03**: Point de vue extérieur : à partir des coups observés de J1 et J2, l'apprenant voit la probabilité que J2 gagne (la CPD de J2 entre dans le calcul)
 - [ ] **INF-04**: L'élimination de variables s'affiche comme un flux de probabilités animé sur le graphe, avec chaque facteur consultable au clic
@@ -119,7 +119,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | WEB-07 | Phase 1 | Complete |
 | WEB-08 | Phase 2 | Pending |
 | WEB-09 | Phase 5 | Pending |
-| INF-01 | Phase 1 | Pending |
+| INF-01 | Phase 1 | Complete |
 | INF-02 | Phase 1 | Complete |
 | INF-03 | Phase 2 | Pending |
 | INF-04 | Phase 2 | Pending |
