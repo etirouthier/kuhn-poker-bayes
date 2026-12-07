@@ -92,4 +92,26 @@ export class Rational {
   toNumber(): number {
     return Number(this.n) / Number(this.d)
   }
+
+  /**
+   * Decimal string rounded to `digits` places, entirely in BigInt (never via Number):
+   * half away from zero, ASCII "-" and ".", trailing zeros removed, never "-0".
+   * Language-neutral on purpose: localisation belongs to the UI layer.
+   */
+  toDecimal(digits: number): string {
+    if (!Number.isInteger(digits) || digits < 0) {
+      throw new RangeError(`Rational.toDecimal: digits doit etre un entier >= 0, recu ${digits}`)
+    }
+    const negative = this.n < 0n
+    const abs = negative ? -this.n : this.n
+    const scale = 10n ** BigInt(digits)
+    const num = abs * scale
+    let q = num / this.d
+    if (2n * (num % this.d) >= this.d) q += 1n // half away from zero (on |n|)
+    const s = q.toString().padStart(digits + 1, '0')
+    const intPart = s.slice(0, s.length - digits)
+    const frac = s.slice(s.length - digits).replace(/0+$/, '')
+    const body = frac === '' ? intPart : `${intPart}.${frac}`
+    return negative && q !== 0n ? `-${body}` : body
+  }
 }
