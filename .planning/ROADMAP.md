@@ -39,24 +39,44 @@ Decimal phases appear between their surrounding integers in numeric order.
 **Plans**: 18 plans
 
 Plans:
+**Wave 1**
 - [ ] 01-01-PLAN.md — Manifeste npm épinglé et lockfile résolu sans installation, conventions « stdlib » limitées à la référence Python, porte humaine de légitimité des paquets (vague 1)
-- [ ] 01-02-PLAN.md — Traceur : référence Python → fixture → moteur TS exact → page sous /kuhn-poker-bayes/ (vague 2)
 - [ ] 01-03-PLAN.md — Estimation Python corrigée (None, ValueError, EM avec log-vraisemblance et tolérance) et packaging (vague 1)
-- [ ] 01-04-PLAN.md — Arbre de jeu unique, gains nets, décision de J2, profils de J1, validation d'α dans la référence Python (vague 3)
-- [ ] 01-05-PLAN.md — Bilinguisme FR/EN sans perte d'état, composant Frac, bandeau et structure du contrat UI (vague 4)
-- [ ] 01-06-PLAN.md — Calculateur I : table de poker et table de Bayes, observation impossible (vague 5)
-- [ ] 01-07-PLAN.md — Calculateur II : gains, espérance par carte, meilleure action ou « indifférent » (vague 6)
-- [ ] 01-08-PLAN.md — Profils de J1 et curseurs exacts au pas de 1/12 à l'écran (vague 7)
-- [ ] 01-09-PLAN.md — Fixtures d'estimation, E-step TS flottant, contrat commun des fixtures, README (vague 5)
-- [ ] 01-10-PLAN.md — Règles, arbre de jeu avec gains, réseau bayésien, navigation et ordre de lecture (vague 8)
-- [ ] 01-11-PLAN.md — Main jouable en J2, tirage ancestral validé à 4σ, usage à 390 px (vague 9)
-- [ ] 01-12-PLAN.md — Page hôte finie (favicon, noscript bilingue) et publication sur GitHub Pages après l'action humaine D-21 (vague 10)
 - [ ] 01-13-PLAN.md — Configuration Vite/TS/Svelte écrite à la main, page hôte et jetons du contrat UI (vague 1)
-- [ ] 01-14-PLAN.md — Test de pureté du cœur, smoke e2e sous le sous-chemin, CI reference ∥ web → deploy (vague 3)
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- [ ] 01-02-PLAN.md — Traceur : référence Python → fixture → moteur TS exact → page sous /kuhn-poker-bayes/ (vague 2)
 - [ ] 01-15-PLAN.md — Documentation des conventions au niveau de D-15 et D-17 (vague 2)
-- [ ] 01-16-PLAN.md — Fixtures payoffs, outcomes et calculator, puis `bayesTable` TS égale aux 66 situations Python (vague 4)
+
+**Wave 3** *(blocked on Wave 2 completion)*
+- [ ] 01-04-PLAN.md — Arbre de jeu unique, gains nets, décision de J2, profils de J1, validation d'α dans la référence Python (vague 3)
+- [ ] 01-14-PLAN.md — Test de pureté du cœur, smoke e2e sous le sous-chemin, CI reference ∥ web → deploy (vague 3)
 - [ ] 01-17-PLAN.md — Décimales exactes : `toDecimal`, formatage localisé et drapeau ≈ (vague 3)
+
+**Wave 4** *(blocked on Wave 3 completion)*
+- [ ] 01-05-PLAN.md — Bilinguisme FR/EN sans perte d'état, composant Frac, bandeau et structure du contrat UI (vague 4)
+- [ ] 01-16-PLAN.md — Fixtures payoffs, outcomes et calculator, puis `bayesTable` TS égale aux 66 situations Python (vague 4)
+
+**Wave 5** *(blocked on Wave 4 completion)*
+- [ ] 01-06-PLAN.md — Calculateur I : table de poker et table de Bayes, observation impossible (vague 5)
+- [ ] 01-09-PLAN.md — Fixtures d'estimation, E-step TS flottant, contrat commun des fixtures, README (vague 5)
 - [ ] 01-18-PLAN.md — Profils et curseurs exacts dans le store de scénario, égalité avec la référence Python (vague 5)
+
+**Wave 6** *(blocked on Wave 5 completion)*
+- [ ] 01-07-PLAN.md — Calculateur II : gains, espérance par carte, meilleure action ou « indifférent » (vague 6)
+
+**Wave 7** *(blocked on Wave 6 completion)*
+- [ ] 01-08-PLAN.md — Profils de J1 et curseurs exacts au pas de 1/12 à l'écran (vague 7)
+
+**Wave 8** *(blocked on Wave 7 completion)*
+- [ ] 01-10-PLAN.md — Règles, arbre de jeu avec gains, réseau bayésien, navigation et ordre de lecture (vague 8)
+
+**Wave 9** *(blocked on Wave 8 completion)*
+- [ ] 01-11-PLAN.md — Main jouable en J2, tirage ancestral validé à 4σ, usage à 390 px (vague 9)
+
+**Wave 10** *(blocked on Wave 9 completion)*
+- [ ] 01-12-PLAN.md — Page hôte finie (favicon, noscript bilingue) et publication sur GitHub Pages après l'action humaine D-21 (vague 10)
+
 **UI hint**: yes
 **Research flag**: Patrons standards, pas de recherche. À l'installation : vérifier la `base` de Vite sous le sous-chemin Pages (smoke test sur le build), `.nojekyll`, routage par hash, versions épinglées (TypeScript ~6.0). Trancher le chemin des fixtures (`web/tests/fixtures/` ou `web/test/fixtures/`). Confirmer par la référence corrigée la valeur attendue au Nash pour le Module 2.
 
