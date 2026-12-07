@@ -8,7 +8,7 @@ type Cpd = Record<'V' | 'D' | 'R', string>
 type Row = { c1: string; c2: string; a1: string; a2: string; a3: string | null; p: string }
 type Case = {
   name: string
-  alpha: string
+  alpha: string | null
   p1: { bet: Cpd; call: Cpd }
   p2: { call: Cpd; bet: Cpd }
   outcomes: Row[]
@@ -24,7 +24,7 @@ const fixture = JSON.parse(readFileSync(new URL('./fixtures/outcomes.json', impo
 const parseCpd = (c: Cpd) => ({ V: Rational.parse(c.V), D: Rational.parse(c.D), R: Rational.parse(c.R) })
 
 describe('golden outcomes : reseau TS contre la reference Python', () => {
-  it('couvre la grille alpha de Nash en 5 cas', () => {
+  it('couvre la grille alpha de Nash, les 4 profils et un J2 non Nash en 10 cas', () => {
     expect(fixture.schema).toBe(1)
     expect(fixture.cases.map((c) => c.name)).toEqual([
       'nash_alpha_0',
@@ -32,6 +32,11 @@ describe('golden outcomes : reseau TS contre la reference Python', () => {
       'nash_alpha_1_6',
       'nash_alpha_1_4',
       'nash_alpha_1_3',
+      'bluffeur',
+      'passif',
+      'trop_prudent',
+      'collant',
+      'nash_alpha_1_6_j2_uniforme',
     ])
   })
 
@@ -59,6 +64,8 @@ describe('golden outcomes : reseau TS contre la reference Python', () => {
       })
 
       it('le chemin de la page (nashP1 + NASH_P2) redonne les CPD et la carte cachee de la fixture', () => {
+        // Seuls les cas de la famille de Nash (alpha non nul) passent par nashP1 ; J2 doit etre Nash.
+        if (cas.alpha === null || cas.name.endsWith('_j2_uniforme')) return
         const page = kuhnNetwork(RationalField, nashP1(Rational.parse(cas.alpha)), NASH_P2)
         expect(hiddenProbability(page).toString()).toBe(cas.hidden)
         const { bet, call } = nashP1(Rational.parse(cas.alpha))
