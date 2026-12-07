@@ -3,6 +3,7 @@
   import { scenario } from './state/scenario.svelte'
   import Calculator from './ui/Calculator.svelte'
   import NetworkFigure from './ui/NetworkFigure.svelte'
+  import PlayableHand from './ui/PlayableHand.svelte'
   import Rules from './ui/Rules.svelte'
 
   // La bascule de langue montre le nom de l'autre langue et ne touche jamais au scenario.
@@ -42,10 +43,12 @@
   <h1>{t('app.title')}</h1>
   <nav aria-label={t('nav.aria')}>
     <a href="#regles">{t('nav.rules')}</a>
+    <a href="#main-jouable">{t('nav.hand')}</a>
     <a href="#reseau">{t('nav.network')}</a>
     <a href="#calculateur">{t('nav.calculator')}</a>
   </nav>
   <Rules />
+  <PlayableHand />
   <NetworkFigure />
   <Calculator />
 </main>

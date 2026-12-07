@@ -128,6 +128,28 @@ export const fr = {
   'net.table.caption': 'θ et φ du profil {profile}',
   'net.soon': 'L’animation du calcul sur ce réseau viendra dans un prochain module.',
   'net.alt': 'Réseau bayésien à cinq variables, C1, C2, A1, A2, A3, et sept arcs.',
+
+  'nav.hand': 'Main jouable',
+  'player.j1.long': 'Joueur 1',
+  'player.j2.long': 'Joueur 2',
+  'hand.title': 'Une main contre J1',
+  'hand.intro':
+    'Vous jouez J2. J1 suit le profil choisi plus bas ; sa carte reste cachée jusqu’à l’abattage.',
+  'hand.profile': 'Profil de J1 : {profile}',
+  'hand.profile.change': 'Changer de profil',
+  'hand.you': 'Votre carte (J2)',
+  'hand.j1card': 'Carte de J1',
+  'hand.j1card.hidden': 'Carte de J1, face cachée',
+  'hand.a1': 'J1 a joué « {action} ».',
+  'hand.choose': 'À vous : choisissez l’action de J2.',
+  'hand.reply': 'J1 répond « {action} ».',
+  'hand.result.j2fold': 'Vous vous couchez : J1 empoche le pot.',
+  'hand.result.j1fold': 'J1 se couche : vous empochez le pot.',
+  'hand.result.showdown': 'Abattage : la carte la plus forte gagne le pot.',
+  'hand.gain': 'Votre gain net, ante comprise, en jetons :',
+  'hand.hidden': 'La carte de J1 reste cachée : il n’y a pas eu d’abattage.',
+  'hand.new': 'Nouvelle main',
+  'hand.analyse': 'Analyser cette situation',
 }
 
 export type MessageKey = keyof typeof fr
