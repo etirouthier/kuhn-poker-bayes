@@ -33,6 +33,31 @@ export const fr = {
   'frac.minus': 'moins {x}',
   'frac.plus': 'plus {x}',
   'frac.approx': 'environ {x}',
+
+  'table.j1': 'J1',
+  'table.j2': 'J2',
+  'table.j1card.aria': 'Carte de J1, face cachée',
+
+  'calc.title': 'Calculateur de J2',
+  'calc.lead':
+    'Choisissez la carte de J2, l’action observée de J1 et le profil de J1. Le calculateur donne la probabilité de chaque carte de J1, puis l’espérance de gain de chaque action de J2.',
+  'calc.pick.card': 'Carte de J2',
+  'calc.pick.action': 'Action observée de J1',
+  'calc.situation': 'Situation : J2 a la carte {card}, J1 a joué « {action} ».',
+  'calc.decision.mise': 'J1 a misé : J2 doit suivre ou se coucher.',
+  'calc.decision.check': 'J1 a checké : J2 doit checker ou miser.',
+
+  'bayes.caption': 'Probabilité de chaque carte de J1, sachant la carte de J2 et l’action observée',
+  'bayes.card': 'Carte de J1',
+  'bayes.prior': 'Prior',
+  'bayes.likelihood': 'Vraisemblance',
+  'bayes.product': 'Produit',
+  'bayes.posterior': 'Posterior',
+  'bayes.total': 'Total Z (normalisation)',
+  'bayes.note': 'Posterior = produit ÷ Z.',
+  'bayes.impossible.title': 'Observation impossible',
+  'bayes.impossible':
+    'Avec ce profil, J1 ne joue jamais « {action} » avec aucune des cartes qu’il peut tenir : la vraisemblance totale vaut 0, il n’y a donc pas de posterior à calculer. Choisissez une autre action observée ou un autre profil.',
 }
 
 export type MessageKey = keyof typeof fr

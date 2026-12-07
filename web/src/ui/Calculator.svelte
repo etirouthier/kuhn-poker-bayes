@@ -1,0 +1,66 @@
+<script lang="ts">
+  /**
+   * Section #calculateur : saisies (table de poker) et resultats (table de Bayes).
+   * Le plan 01-07 ajoute EvTable dans .calc-results, le plan 01-08 le choix du profil dans
+   * .calc-inputs, apres PokerTable, et remplace nashP1(...) par le profil du scenario.
+   * scenario.alphaK est lu ici, jamais ecrit.
+   */
+  import { bayesTable } from '../core/kuhn/calculator'
+  import { kuhnNetwork, NASH_P2, nashP1 } from '../core/kuhn/network'
+  import { RationalField } from '../core/num/field'
+  import { Rational } from '../core/num/rational'
+  import { t } from '../state/locale.svelte'
+  import { scenario } from '../state/scenario.svelte'
+  import BayesTable from './BayesTable.svelte'
+  import PokerTable from './PokerTable.svelte'
+
+  const net = $derived(kuhnNetwork(RationalField, nashP1(Rational.of(scenario.alphaK, 12)), NASH_P2))
+  const table = $derived(bayesTable(net, scenario.c2, scenario.a1))
+</script>
+
+<section id="calculateur" aria-labelledby="calculateur-title">
+  <h2 id="calculateur-title">{t('calc.title')}</h2>
+  <p class="lead">{t('calc.lead')}</p>
+  <div class="layout">
+    <div class="calc-inputs">
+      <PokerTable />
+    </div>
+    <div class="calc-results">
+      <BayesTable {table} action={scenario.a1} />
+    </div>
+  </div>
+</section>
+
+<style>
+  section {
+    margin-top: var(--space-xl);
+  }
+  h2 {
+    margin: 0 0 var(--space-md);
+    font-size: var(--size-heading);
+    font-weight: var(--weight-semibold);
+    line-height: var(--lh-heading);
+  }
+  .lead {
+    margin: 0 0 var(--space-lg);
+  }
+  .layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-xl);
+  }
+  .calc-inputs,
+  .calc-results {
+    min-width: 0;
+  }
+  @media (min-width: 640px) {
+    section {
+      margin-top: var(--space-2xl);
+    }
+  }
+  @media (min-width: 960px) {
+    .layout {
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    }
+  }
+</style>
