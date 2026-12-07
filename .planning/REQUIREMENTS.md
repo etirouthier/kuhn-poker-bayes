@@ -11,9 +11,9 @@ Requirements for initial release. Each maps to roadmap phases.
 
 - [x] **REF-01**: Les bugs connus de la référence sont corrigés : α hors de [0, 1/3] refusé, Gibbs refuse burn-in ≥ itérations et prior non positif, l'estimateur naïf signale « pas de donnée » au lieu de NaN
 - [x] **REF-02**: La référence calcule les gains de chaque feuille, l'espérance de gain de chaque action de J2 et la meilleure réponse de J2, avec les invariants vérifiés (somme nulle, valeur −1/18 pour J1 à l'équilibre quel que soit α)
-- [ ] **REF-03**: L'EM de la référence calcule la log-vraisemblance observée à chaque itération et s'arrête selon une tolérance
+- [x] **REF-03**: L'EM de la référence calcule la log-vraisemblance observée à chaque itération et s'arrête selon une tolérance
 - [ ] **REF-04**: La référence fournit un posterior exact (mélange de produits de Bêta) sur de petits jeux de données, qui sert d'oracle au posterior en ligne
-- [ ] **REF-05**: Un script exporte des fixtures JSON (probabilités exactes, E-step, naïf, EM, EV, meilleure réponse, posterior) ; elles sont versionnées et la CI échoue si elles ne sont plus à jour
+- [x] **REF-05**: Un script exporte des fixtures JSON (probabilités exactes, E-step, naïf, EM, EV, meilleure réponse, posterior) ; elles sont versionnées et la CI échoue si elles ne sont plus à jour
 
 ### Socle web (WEB)
 
@@ -107,9 +107,9 @@ Which phases cover which requirements. Updated during roadmap creation.
 |-------------|-------|--------|
 | REF-01 | Phase 1 | Complete |
 | REF-02 | Phase 1 | Complete |
-| REF-03 | Phase 1 | Pending |
+| REF-03 | Phase 1 | Complete |
 | REF-04 | Phase 4 | Pending |
-| REF-05 | Phase 1 | Pending |
+| REF-05 | Phase 1 | Complete |
 | WEB-01 | Phase 1 | Pending |
 | WEB-02 | Phase 1 | Pending |
 | WEB-03 | Phase 1 | Pending |
