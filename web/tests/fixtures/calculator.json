@@ -1,0 +1,7020 @@
+{
+ "cases": [
+  {
+   "a1": "mise",
+   "actions": null,
+   "best": null,
+   "c2": "V",
+   "impossible": true,
+   "profile": "nash_alpha_0",
+   "table": null
+  },
+  {
+   "a1": "check",
+   "actions": [
+    {
+     "action": "check",
+     "ev": "-1",
+     "terms": [
+      {
+       "branches": [
+        {
+         "gain": -1,
+         "path": [
+          "check",
+          "check"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "D",
+       "posterior": "1/2",
+       "value": "-1"
+      },
+      {
+       "branches": [
+        {
+         "gain": -1,
+         "path": [
+          "check",
+          "check"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "R",
+       "posterior": "1/2",
+       "value": "-1"
+      }
+     ]
+    },
+    {
+     "action": "mise",
+     "ev": "-1",
+     "terms": [
+      {
+       "branches": [
+        {
+         "gain": -2,
+         "path": [
+          "check",
+          "mise",
+          "suit"
+         ],
+         "prob": "1/3"
+        },
+        {
+         "gain": 1,
+         "path": [
+          "check",
+          "mise",
+          "couche"
+         ],
+         "prob": "2/3"
+        }
+       ],
+       "card": "D",
+       "posterior": "1/2",
+       "value": "0"
+      },
+      {
+       "branches": [
+        {
+         "gain": -2,
+         "path": [
+          "check",
+          "mise",
+          "suit"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "R",
+       "posterior": "1/2",
+       "value": "-2"
+      }
+     ]
+    }
+   ],
+   "best": {
+    "actions": [
+     "check",
+     "mise"
+    ],
+    "margin": "0",
+    "tie": true
+   },
+   "c2": "V",
+   "impossible": false,
+   "profile": "nash_alpha_0",
+   "table": {
+    "rows": [
+     {
+      "card": "D",
+      "likelihood": "1",
+      "posterior": "1/2",
+      "prior": "1/2",
+      "product": "1/2"
+     },
+     {
+      "card": "R",
+      "likelihood": "1",
+      "posterior": "1/2",
+      "prior": "1/2",
+      "product": "1/2"
+     }
+    ],
+    "total": "1"
+   }
+  },
+  {
+   "a1": "mise",
+   "actions": null,
+   "best": null,
+   "c2": "D",
+   "impossible": true,
+   "profile": "nash_alpha_0",
+   "table": null
+  },
+  {
+   "a1": "check",
+   "actions": [
+    {
+     "action": "check",
+     "ev": "0",
+     "terms": [
+      {
+       "branches": [
+        {
+         "gain": 1,
+         "path": [
+          "check",
+          "check"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "V",
+       "posterior": "1/2",
+       "value": "1"
+      },
+      {
+       "branches": [
+        {
+         "gain": -1,
+         "path": [
+          "check",
+          "check"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "R",
+       "posterior": "1/2",
+       "value": "-1"
+      }
+     ]
+    },
+    {
+     "action": "mise",
+     "ev": "-1/2",
+     "terms": [
+      {
+       "branches": [
+        {
+         "gain": 1,
+         "path": [
+          "check",
+          "mise",
+          "couche"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "V",
+       "posterior": "1/2",
+       "value": "1"
+      },
+      {
+       "branches": [
+        {
+         "gain": -2,
+         "path": [
+          "check",
+          "mise",
+          "suit"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "R",
+       "posterior": "1/2",
+       "value": "-2"
+      }
+     ]
+    }
+   ],
+   "best": {
+    "actions": [
+     "check"
+    ],
+    "margin": "1/2",
+    "tie": false
+   },
+   "c2": "D",
+   "impossible": false,
+   "profile": "nash_alpha_0",
+   "table": {
+    "rows": [
+     {
+      "card": "V",
+      "likelihood": "1",
+      "posterior": "1/2",
+      "prior": "1/2",
+      "product": "1/2"
+     },
+     {
+      "card": "R",
+      "likelihood": "1",
+      "posterior": "1/2",
+      "prior": "1/2",
+      "product": "1/2"
+     }
+    ],
+    "total": "1"
+   }
+  },
+  {
+   "a1": "mise",
+   "actions": null,
+   "best": null,
+   "c2": "R",
+   "impossible": true,
+   "profile": "nash_alpha_0",
+   "table": null
+  },
+  {
+   "a1": "check",
+   "actions": [
+    {
+     "action": "check",
+     "ev": "1",
+     "terms": [
+      {
+       "branches": [
+        {
+         "gain": 1,
+         "path": [
+          "check",
+          "check"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "V",
+       "posterior": "1/2",
+       "value": "1"
+      },
+      {
+       "branches": [
+        {
+         "gain": 1,
+         "path": [
+          "check",
+          "check"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "D",
+       "posterior": "1/2",
+       "value": "1"
+      }
+     ]
+    },
+    {
+     "action": "mise",
+     "ev": "7/6",
+     "terms": [
+      {
+       "branches": [
+        {
+         "gain": 1,
+         "path": [
+          "check",
+          "mise",
+          "couche"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "V",
+       "posterior": "1/2",
+       "value": "1"
+      },
+      {
+       "branches": [
+        {
+         "gain": 2,
+         "path": [
+          "check",
+          "mise",
+          "suit"
+         ],
+         "prob": "1/3"
+        },
+        {
+         "gain": 1,
+         "path": [
+          "check",
+          "mise",
+          "couche"
+         ],
+         "prob": "2/3"
+        }
+       ],
+       "card": "D",
+       "posterior": "1/2",
+       "value": "4/3"
+      }
+     ]
+    }
+   ],
+   "best": {
+    "actions": [
+     "mise"
+    ],
+    "margin": "1/6",
+    "tie": false
+   },
+   "c2": "R",
+   "impossible": false,
+   "profile": "nash_alpha_0",
+   "table": {
+    "rows": [
+     {
+      "card": "V",
+      "likelihood": "1",
+      "posterior": "1/2",
+      "prior": "1/2",
+      "product": "1/2"
+     },
+     {
+      "card": "D",
+      "likelihood": "1",
+      "posterior": "1/2",
+      "prior": "1/2",
+      "product": "1/2"
+     }
+    ],
+    "total": "1"
+   }
+  },
+  {
+   "a1": "mise",
+   "actions": [
+    {
+     "action": "suit",
+     "ev": "-2",
+     "terms": [
+      {
+       "branches": [
+        {
+         "gain": -2,
+         "path": [
+          "mise",
+          "suit"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "D",
+       "posterior": "0",
+       "value": "-2"
+      },
+      {
+       "branches": [
+        {
+         "gain": -2,
+         "path": [
+          "mise",
+          "suit"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "R",
+       "posterior": "1",
+       "value": "-2"
+      }
+     ]
+    },
+    {
+     "action": "couche",
+     "ev": "-1",
+     "terms": [
+      {
+       "branches": [
+        {
+         "gain": -1,
+         "path": [
+          "mise",
+          "couche"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "D",
+       "posterior": "0",
+       "value": "-1"
+      },
+      {
+       "branches": [
+        {
+         "gain": -1,
+         "path": [
+          "mise",
+          "couche"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "R",
+       "posterior": "1",
+       "value": "-1"
+      }
+     ]
+    }
+   ],
+   "best": {
+    "actions": [
+     "couche"
+    ],
+    "margin": "1",
+    "tie": false
+   },
+   "c2": "V",
+   "impossible": false,
+   "profile": "nash_alpha_1_12",
+   "table": {
+    "rows": [
+     {
+      "card": "D",
+      "likelihood": "0",
+      "posterior": "0",
+      "prior": "1/2",
+      "product": "0"
+     },
+     {
+      "card": "R",
+      "likelihood": "1/4",
+      "posterior": "1",
+      "prior": "1/2",
+      "product": "1/8"
+     }
+    ],
+    "total": "1/8"
+   }
+  },
+  {
+   "a1": "check",
+   "actions": [
+    {
+     "action": "check",
+     "ev": "-1",
+     "terms": [
+      {
+       "branches": [
+        {
+         "gain": -1,
+         "path": [
+          "check",
+          "check"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "D",
+       "posterior": "4/7",
+       "value": "-1"
+      },
+      {
+       "branches": [
+        {
+         "gain": -1,
+         "path": [
+          "check",
+          "check"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "R",
+       "posterior": "3/7",
+       "value": "-1"
+      }
+     ]
+    },
+    {
+     "action": "mise",
+     "ev": "-1",
+     "terms": [
+      {
+       "branches": [
+        {
+         "gain": -2,
+         "path": [
+          "check",
+          "mise",
+          "suit"
+         ],
+         "prob": "5/12"
+        },
+        {
+         "gain": 1,
+         "path": [
+          "check",
+          "mise",
+          "couche"
+         ],
+         "prob": "7/12"
+        }
+       ],
+       "card": "D",
+       "posterior": "4/7",
+       "value": "-1/4"
+      },
+      {
+       "branches": [
+        {
+         "gain": -2,
+         "path": [
+          "check",
+          "mise",
+          "suit"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "R",
+       "posterior": "3/7",
+       "value": "-2"
+      }
+     ]
+    }
+   ],
+   "best": {
+    "actions": [
+     "check",
+     "mise"
+    ],
+    "margin": "0",
+    "tie": true
+   },
+   "c2": "V",
+   "impossible": false,
+   "profile": "nash_alpha_1_12",
+   "table": {
+    "rows": [
+     {
+      "card": "D",
+      "likelihood": "1",
+      "posterior": "4/7",
+      "prior": "1/2",
+      "product": "1/2"
+     },
+     {
+      "card": "R",
+      "likelihood": "3/4",
+      "posterior": "3/7",
+      "prior": "1/2",
+      "product": "3/8"
+     }
+    ],
+    "total": "7/8"
+   }
+  },
+  {
+   "a1": "mise",
+   "actions": [
+    {
+     "action": "suit",
+     "ev": "-1",
+     "terms": [
+      {
+       "branches": [
+        {
+         "gain": 2,
+         "path": [
+          "mise",
+          "suit"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "V",
+       "posterior": "1/4",
+       "value": "2"
+      },
+      {
+       "branches": [
+        {
+         "gain": -2,
+         "path": [
+          "mise",
+          "suit"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "R",
+       "posterior": "3/4",
+       "value": "-2"
+      }
+     ]
+    },
+    {
+     "action": "couche",
+     "ev": "-1",
+     "terms": [
+      {
+       "branches": [
+        {
+         "gain": -1,
+         "path": [
+          "mise",
+          "couche"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "V",
+       "posterior": "1/4",
+       "value": "-1"
+      },
+      {
+       "branches": [
+        {
+         "gain": -1,
+         "path": [
+          "mise",
+          "couche"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "R",
+       "posterior": "3/4",
+       "value": "-1"
+      }
+     ]
+    }
+   ],
+   "best": {
+    "actions": [
+     "suit",
+     "couche"
+    ],
+    "margin": "0",
+    "tie": true
+   },
+   "c2": "D",
+   "impossible": false,
+   "profile": "nash_alpha_1_12",
+   "table": {
+    "rows": [
+     {
+      "card": "V",
+      "likelihood": "1/12",
+      "posterior": "1/4",
+      "prior": "1/2",
+      "product": "1/24"
+     },
+     {
+      "card": "R",
+      "likelihood": "1/4",
+      "posterior": "3/4",
+      "prior": "1/2",
+      "product": "1/8"
+     }
+    ],
+    "total": "1/6"
+   }
+  },
+  {
+   "a1": "check",
+   "actions": [
+    {
+     "action": "check",
+     "ev": "1/10",
+     "terms": [
+      {
+       "branches": [
+        {
+         "gain": 1,
+         "path": [
+          "check",
+          "check"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "V",
+       "posterior": "11/20",
+       "value": "1"
+      },
+      {
+       "branches": [
+        {
+         "gain": -1,
+         "path": [
+          "check",
+          "check"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "R",
+       "posterior": "9/20",
+       "value": "-1"
+      }
+     ]
+    },
+    {
+     "action": "mise",
+     "ev": "-7/20",
+     "terms": [
+      {
+       "branches": [
+        {
+         "gain": 1,
+         "path": [
+          "check",
+          "mise",
+          "couche"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "V",
+       "posterior": "11/20",
+       "value": "1"
+      },
+      {
+       "branches": [
+        {
+         "gain": -2,
+         "path": [
+          "check",
+          "mise",
+          "suit"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "R",
+       "posterior": "9/20",
+       "value": "-2"
+      }
+     ]
+    }
+   ],
+   "best": {
+    "actions": [
+     "check"
+    ],
+    "margin": "9/20",
+    "tie": false
+   },
+   "c2": "D",
+   "impossible": false,
+   "profile": "nash_alpha_1_12",
+   "table": {
+    "rows": [
+     {
+      "card": "V",
+      "likelihood": "11/12",
+      "posterior": "11/20",
+      "prior": "1/2",
+      "product": "11/24"
+     },
+     {
+      "card": "R",
+      "likelihood": "3/4",
+      "posterior": "9/20",
+      "prior": "1/2",
+      "product": "3/8"
+     }
+    ],
+    "total": "5/6"
+   }
+  },
+  {
+   "a1": "mise",
+   "actions": [
+    {
+     "action": "suit",
+     "ev": "2",
+     "terms": [
+      {
+       "branches": [
+        {
+         "gain": 2,
+         "path": [
+          "mise",
+          "suit"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "V",
+       "posterior": "1",
+       "value": "2"
+      },
+      {
+       "branches": [
+        {
+         "gain": 2,
+         "path": [
+          "mise",
+          "suit"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "D",
+       "posterior": "0",
+       "value": "2"
+      }
+     ]
+    },
+    {
+     "action": "couche",
+     "ev": "-1",
+     "terms": [
+      {
+       "branches": [
+        {
+         "gain": -1,
+         "path": [
+          "mise",
+          "couche"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "V",
+       "posterior": "1",
+       "value": "-1"
+      },
+      {
+       "branches": [
+        {
+         "gain": -1,
+         "path": [
+          "mise",
+          "couche"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "D",
+       "posterior": "0",
+       "value": "-1"
+      }
+     ]
+    }
+   ],
+   "best": {
+    "actions": [
+     "suit"
+    ],
+    "margin": "3",
+    "tie": false
+   },
+   "c2": "R",
+   "impossible": false,
+   "profile": "nash_alpha_1_12",
+   "table": {
+    "rows": [
+     {
+      "card": "V",
+      "likelihood": "1/12",
+      "posterior": "1",
+      "prior": "1/2",
+      "product": "1/24"
+     },
+     {
+      "card": "D",
+      "likelihood": "0",
+      "posterior": "0",
+      "prior": "1/2",
+      "product": "0"
+     }
+    ],
+    "total": "1/24"
+   }
+  },
+  {
+   "a1": "check",
+   "actions": [
+    {
+     "action": "check",
+     "ev": "1",
+     "terms": [
+      {
+       "branches": [
+        {
+         "gain": 1,
+         "path": [
+          "check",
+          "check"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "V",
+       "posterior": "11/23",
+       "value": "1"
+      },
+      {
+       "branches": [
+        {
+         "gain": 1,
+         "path": [
+          "check",
+          "check"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "D",
+       "posterior": "12/23",
+       "value": "1"
+      }
+     ]
+    },
+    {
+     "action": "mise",
+     "ev": "28/23",
+     "terms": [
+      {
+       "branches": [
+        {
+         "gain": 1,
+         "path": [
+          "check",
+          "mise",
+          "couche"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "V",
+       "posterior": "11/23",
+       "value": "1"
+      },
+      {
+       "branches": [
+        {
+         "gain": 2,
+         "path": [
+          "check",
+          "mise",
+          "suit"
+         ],
+         "prob": "5/12"
+        },
+        {
+         "gain": 1,
+         "path": [
+          "check",
+          "mise",
+          "couche"
+         ],
+         "prob": "7/12"
+        }
+       ],
+       "card": "D",
+       "posterior": "12/23",
+       "value": "17/12"
+      }
+     ]
+    }
+   ],
+   "best": {
+    "actions": [
+     "mise"
+    ],
+    "margin": "5/23",
+    "tie": false
+   },
+   "c2": "R",
+   "impossible": false,
+   "profile": "nash_alpha_1_12",
+   "table": {
+    "rows": [
+     {
+      "card": "V",
+      "likelihood": "11/12",
+      "posterior": "11/23",
+      "prior": "1/2",
+      "product": "11/24"
+     },
+     {
+      "card": "D",
+      "likelihood": "1",
+      "posterior": "12/23",
+      "prior": "1/2",
+      "product": "1/2"
+     }
+    ],
+    "total": "23/24"
+   }
+  },
+  {
+   "a1": "mise",
+   "actions": [
+    {
+     "action": "suit",
+     "ev": "-2",
+     "terms": [
+      {
+       "branches": [
+        {
+         "gain": -2,
+         "path": [
+          "mise",
+          "suit"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "D",
+       "posterior": "0",
+       "value": "-2"
+      },
+      {
+       "branches": [
+        {
+         "gain": -2,
+         "path": [
+          "mise",
+          "suit"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "R",
+       "posterior": "1",
+       "value": "-2"
+      }
+     ]
+    },
+    {
+     "action": "couche",
+     "ev": "-1",
+     "terms": [
+      {
+       "branches": [
+        {
+         "gain": -1,
+         "path": [
+          "mise",
+          "couche"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "D",
+       "posterior": "0",
+       "value": "-1"
+      },
+      {
+       "branches": [
+        {
+         "gain": -1,
+         "path": [
+          "mise",
+          "couche"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "R",
+       "posterior": "1",
+       "value": "-1"
+      }
+     ]
+    }
+   ],
+   "best": {
+    "actions": [
+     "couche"
+    ],
+    "margin": "1",
+    "tie": false
+   },
+   "c2": "V",
+   "impossible": false,
+   "profile": "nash_alpha_1_6",
+   "table": {
+    "rows": [
+     {
+      "card": "D",
+      "likelihood": "0",
+      "posterior": "0",
+      "prior": "1/2",
+      "product": "0"
+     },
+     {
+      "card": "R",
+      "likelihood": "1/2",
+      "posterior": "1",
+      "prior": "1/2",
+      "product": "1/4"
+     }
+    ],
+    "total": "1/4"
+   }
+  },
+  {
+   "a1": "check",
+   "actions": [
+    {
+     "action": "check",
+     "ev": "-1",
+     "terms": [
+      {
+       "branches": [
+        {
+         "gain": -1,
+         "path": [
+          "check",
+          "check"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "D",
+       "posterior": "2/3",
+       "value": "-1"
+      },
+      {
+       "branches": [
+        {
+         "gain": -1,
+         "path": [
+          "check",
+          "check"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "R",
+       "posterior": "1/3",
+       "value": "-1"
+      }
+     ]
+    },
+    {
+     "action": "mise",
+     "ev": "-1",
+     "terms": [
+      {
+       "branches": [
+        {
+         "gain": -2,
+         "path": [
+          "check",
+          "mise",
+          "suit"
+         ],
+         "prob": "1/2"
+        },
+        {
+         "gain": 1,
+         "path": [
+          "check",
+          "mise",
+          "couche"
+         ],
+         "prob": "1/2"
+        }
+       ],
+       "card": "D",
+       "posterior": "2/3",
+       "value": "-1/2"
+      },
+      {
+       "branches": [
+        {
+         "gain": -2,
+         "path": [
+          "check",
+          "mise",
+          "suit"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "R",
+       "posterior": "1/3",
+       "value": "-2"
+      }
+     ]
+    }
+   ],
+   "best": {
+    "actions": [
+     "check",
+     "mise"
+    ],
+    "margin": "0",
+    "tie": true
+   },
+   "c2": "V",
+   "impossible": false,
+   "profile": "nash_alpha_1_6",
+   "table": {
+    "rows": [
+     {
+      "card": "D",
+      "likelihood": "1",
+      "posterior": "2/3",
+      "prior": "1/2",
+      "product": "1/2"
+     },
+     {
+      "card": "R",
+      "likelihood": "1/2",
+      "posterior": "1/3",
+      "prior": "1/2",
+      "product": "1/4"
+     }
+    ],
+    "total": "3/4"
+   }
+  },
+  {
+   "a1": "mise",
+   "actions": [
+    {
+     "action": "suit",
+     "ev": "-1",
+     "terms": [
+      {
+       "branches": [
+        {
+         "gain": 2,
+         "path": [
+          "mise",
+          "suit"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "V",
+       "posterior": "1/4",
+       "value": "2"
+      },
+      {
+       "branches": [
+        {
+         "gain": -2,
+         "path": [
+          "mise",
+          "suit"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "R",
+       "posterior": "3/4",
+       "value": "-2"
+      }
+     ]
+    },
+    {
+     "action": "couche",
+     "ev": "-1",
+     "terms": [
+      {
+       "branches": [
+        {
+         "gain": -1,
+         "path": [
+          "mise",
+          "couche"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "V",
+       "posterior": "1/4",
+       "value": "-1"
+      },
+      {
+       "branches": [
+        {
+         "gain": -1,
+         "path": [
+          "mise",
+          "couche"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "R",
+       "posterior": "3/4",
+       "value": "-1"
+      }
+     ]
+    }
+   ],
+   "best": {
+    "actions": [
+     "suit",
+     "couche"
+    ],
+    "margin": "0",
+    "tie": true
+   },
+   "c2": "D",
+   "impossible": false,
+   "profile": "nash_alpha_1_6",
+   "table": {
+    "rows": [
+     {
+      "card": "V",
+      "likelihood": "1/6",
+      "posterior": "1/4",
+      "prior": "1/2",
+      "product": "1/12"
+     },
+     {
+      "card": "R",
+      "likelihood": "1/2",
+      "posterior": "3/4",
+      "prior": "1/2",
+      "product": "1/4"
+     }
+    ],
+    "total": "1/3"
+   }
+  },
+  {
+   "a1": "check",
+   "actions": [
+    {
+     "action": "check",
+     "ev": "1/4",
+     "terms": [
+      {
+       "branches": [
+        {
+         "gain": 1,
+         "path": [
+          "check",
+          "check"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "V",
+       "posterior": "5/8",
+       "value": "1"
+      },
+      {
+       "branches": [
+        {
+         "gain": -1,
+         "path": [
+          "check",
+          "check"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "R",
+       "posterior": "3/8",
+       "value": "-1"
+      }
+     ]
+    },
+    {
+     "action": "mise",
+     "ev": "-1/8",
+     "terms": [
+      {
+       "branches": [
+        {
+         "gain": 1,
+         "path": [
+          "check",
+          "mise",
+          "couche"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "V",
+       "posterior": "5/8",
+       "value": "1"
+      },
+      {
+       "branches": [
+        {
+         "gain": -2,
+         "path": [
+          "check",
+          "mise",
+          "suit"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "R",
+       "posterior": "3/8",
+       "value": "-2"
+      }
+     ]
+    }
+   ],
+   "best": {
+    "actions": [
+     "check"
+    ],
+    "margin": "3/8",
+    "tie": false
+   },
+   "c2": "D",
+   "impossible": false,
+   "profile": "nash_alpha_1_6",
+   "table": {
+    "rows": [
+     {
+      "card": "V",
+      "likelihood": "5/6",
+      "posterior": "5/8",
+      "prior": "1/2",
+      "product": "5/12"
+     },
+     {
+      "card": "R",
+      "likelihood": "1/2",
+      "posterior": "3/8",
+      "prior": "1/2",
+      "product": "1/4"
+     }
+    ],
+    "total": "2/3"
+   }
+  },
+  {
+   "a1": "mise",
+   "actions": [
+    {
+     "action": "suit",
+     "ev": "2",
+     "terms": [
+      {
+       "branches": [
+        {
+         "gain": 2,
+         "path": [
+          "mise",
+          "suit"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "V",
+       "posterior": "1",
+       "value": "2"
+      },
+      {
+       "branches": [
+        {
+         "gain": 2,
+         "path": [
+          "mise",
+          "suit"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "D",
+       "posterior": "0",
+       "value": "2"
+      }
+     ]
+    },
+    {
+     "action": "couche",
+     "ev": "-1",
+     "terms": [
+      {
+       "branches": [
+        {
+         "gain": -1,
+         "path": [
+          "mise",
+          "couche"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "V",
+       "posterior": "1",
+       "value": "-1"
+      },
+      {
+       "branches": [
+        {
+         "gain": -1,
+         "path": [
+          "mise",
+          "couche"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "D",
+       "posterior": "0",
+       "value": "-1"
+      }
+     ]
+    }
+   ],
+   "best": {
+    "actions": [
+     "suit"
+    ],
+    "margin": "3",
+    "tie": false
+   },
+   "c2": "R",
+   "impossible": false,
+   "profile": "nash_alpha_1_6",
+   "table": {
+    "rows": [
+     {
+      "card": "V",
+      "likelihood": "1/6",
+      "posterior": "1",
+      "prior": "1/2",
+      "product": "1/12"
+     },
+     {
+      "card": "D",
+      "likelihood": "0",
+      "posterior": "0",
+      "prior": "1/2",
+      "product": "0"
+     }
+    ],
+    "total": "1/12"
+   }
+  },
+  {
+   "a1": "check",
+   "actions": [
+    {
+     "action": "check",
+     "ev": "1",
+     "terms": [
+      {
+       "branches": [
+        {
+         "gain": 1,
+         "path": [
+          "check",
+          "check"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "V",
+       "posterior": "5/11",
+       "value": "1"
+      },
+      {
+       "branches": [
+        {
+         "gain": 1,
+         "path": [
+          "check",
+          "check"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "D",
+       "posterior": "6/11",
+       "value": "1"
+      }
+     ]
+    },
+    {
+     "action": "mise",
+     "ev": "14/11",
+     "terms": [
+      {
+       "branches": [
+        {
+         "gain": 1,
+         "path": [
+          "check",
+          "mise",
+          "couche"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "V",
+       "posterior": "5/11",
+       "value": "1"
+      },
+      {
+       "branches": [
+        {
+         "gain": 2,
+         "path": [
+          "check",
+          "mise",
+          "suit"
+         ],
+         "prob": "1/2"
+        },
+        {
+         "gain": 1,
+         "path": [
+          "check",
+          "mise",
+          "couche"
+         ],
+         "prob": "1/2"
+        }
+       ],
+       "card": "D",
+       "posterior": "6/11",
+       "value": "3/2"
+      }
+     ]
+    }
+   ],
+   "best": {
+    "actions": [
+     "mise"
+    ],
+    "margin": "3/11",
+    "tie": false
+   },
+   "c2": "R",
+   "impossible": false,
+   "profile": "nash_alpha_1_6",
+   "table": {
+    "rows": [
+     {
+      "card": "V",
+      "likelihood": "5/6",
+      "posterior": "5/11",
+      "prior": "1/2",
+      "product": "5/12"
+     },
+     {
+      "card": "D",
+      "likelihood": "1",
+      "posterior": "6/11",
+      "prior": "1/2",
+      "product": "1/2"
+     }
+    ],
+    "total": "11/12"
+   }
+  },
+  {
+   "a1": "mise",
+   "actions": [
+    {
+     "action": "suit",
+     "ev": "-2",
+     "terms": [
+      {
+       "branches": [
+        {
+         "gain": -2,
+         "path": [
+          "mise",
+          "suit"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "D",
+       "posterior": "0",
+       "value": "-2"
+      },
+      {
+       "branches": [
+        {
+         "gain": -2,
+         "path": [
+          "mise",
+          "suit"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "R",
+       "posterior": "1",
+       "value": "-2"
+      }
+     ]
+    },
+    {
+     "action": "couche",
+     "ev": "-1",
+     "terms": [
+      {
+       "branches": [
+        {
+         "gain": -1,
+         "path": [
+          "mise",
+          "couche"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "D",
+       "posterior": "0",
+       "value": "-1"
+      },
+      {
+       "branches": [
+        {
+         "gain": -1,
+         "path": [
+          "mise",
+          "couche"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "R",
+       "posterior": "1",
+       "value": "-1"
+      }
+     ]
+    }
+   ],
+   "best": {
+    "actions": [
+     "couche"
+    ],
+    "margin": "1",
+    "tie": false
+   },
+   "c2": "V",
+   "impossible": false,
+   "profile": "nash_alpha_1_4",
+   "table": {
+    "rows": [
+     {
+      "card": "D",
+      "likelihood": "0",
+      "posterior": "0",
+      "prior": "1/2",
+      "product": "0"
+     },
+     {
+      "card": "R",
+      "likelihood": "3/4",
+      "posterior": "1",
+      "prior": "1/2",
+      "product": "3/8"
+     }
+    ],
+    "total": "3/8"
+   }
+  },
+  {
+   "a1": "check",
+   "actions": [
+    {
+     "action": "check",
+     "ev": "-1",
+     "terms": [
+      {
+       "branches": [
+        {
+         "gain": -1,
+         "path": [
+          "check",
+          "check"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "D",
+       "posterior": "4/5",
+       "value": "-1"
+      },
+      {
+       "branches": [
+        {
+         "gain": -1,
+         "path": [
+          "check",
+          "check"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "R",
+       "posterior": "1/5",
+       "value": "-1"
+      }
+     ]
+    },
+    {
+     "action": "mise",
+     "ev": "-1",
+     "terms": [
+      {
+       "branches": [
+        {
+         "gain": -2,
+         "path": [
+          "check",
+          "mise",
+          "suit"
+         ],
+         "prob": "7/12"
+        },
+        {
+         "gain": 1,
+         "path": [
+          "check",
+          "mise",
+          "couche"
+         ],
+         "prob": "5/12"
+        }
+       ],
+       "card": "D",
+       "posterior": "4/5",
+       "value": "-3/4"
+      },
+      {
+       "branches": [
+        {
+         "gain": -2,
+         "path": [
+          "check",
+          "mise",
+          "suit"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "R",
+       "posterior": "1/5",
+       "value": "-2"
+      }
+     ]
+    }
+   ],
+   "best": {
+    "actions": [
+     "check",
+     "mise"
+    ],
+    "margin": "0",
+    "tie": true
+   },
+   "c2": "V",
+   "impossible": false,
+   "profile": "nash_alpha_1_4",
+   "table": {
+    "rows": [
+     {
+      "card": "D",
+      "likelihood": "1",
+      "posterior": "4/5",
+      "prior": "1/2",
+      "product": "1/2"
+     },
+     {
+      "card": "R",
+      "likelihood": "1/4",
+      "posterior": "1/5",
+      "prior": "1/2",
+      "product": "1/8"
+     }
+    ],
+    "total": "5/8"
+   }
+  },
+  {
+   "a1": "mise",
+   "actions": [
+    {
+     "action": "suit",
+     "ev": "-1",
+     "terms": [
+      {
+       "branches": [
+        {
+         "gain": 2,
+         "path": [
+          "mise",
+          "suit"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "V",
+       "posterior": "1/4",
+       "value": "2"
+      },
+      {
+       "branches": [
+        {
+         "gain": -2,
+         "path": [
+          "mise",
+          "suit"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "R",
+       "posterior": "3/4",
+       "value": "-2"
+      }
+     ]
+    },
+    {
+     "action": "couche",
+     "ev": "-1",
+     "terms": [
+      {
+       "branches": [
+        {
+         "gain": -1,
+         "path": [
+          "mise",
+          "couche"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "V",
+       "posterior": "1/4",
+       "value": "-1"
+      },
+      {
+       "branches": [
+        {
+         "gain": -1,
+         "path": [
+          "mise",
+          "couche"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "R",
+       "posterior": "3/4",
+       "value": "-1"
+      }
+     ]
+    }
+   ],
+   "best": {
+    "actions": [
+     "suit",
+     "couche"
+    ],
+    "margin": "0",
+    "tie": true
+   },
+   "c2": "D",
+   "impossible": false,
+   "profile": "nash_alpha_1_4",
+   "table": {
+    "rows": [
+     {
+      "card": "V",
+      "likelihood": "1/4",
+      "posterior": "1/4",
+      "prior": "1/2",
+      "product": "1/8"
+     },
+     {
+      "card": "R",
+      "likelihood": "3/4",
+      "posterior": "3/4",
+      "prior": "1/2",
+      "product": "3/8"
+     }
+    ],
+    "total": "1/2"
+   }
+  },
+  {
+   "a1": "check",
+   "actions": [
+    {
+     "action": "check",
+     "ev": "1/2",
+     "terms": [
+      {
+       "branches": [
+        {
+         "gain": 1,
+         "path": [
+          "check",
+          "check"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "V",
+       "posterior": "3/4",
+       "value": "1"
+      },
+      {
+       "branches": [
+        {
+         "gain": -1,
+         "path": [
+          "check",
+          "check"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "R",
+       "posterior": "1/4",
+       "value": "-1"
+      }
+     ]
+    },
+    {
+     "action": "mise",
+     "ev": "1/4",
+     "terms": [
+      {
+       "branches": [
+        {
+         "gain": 1,
+         "path": [
+          "check",
+          "mise",
+          "couche"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "V",
+       "posterior": "3/4",
+       "value": "1"
+      },
+      {
+       "branches": [
+        {
+         "gain": -2,
+         "path": [
+          "check",
+          "mise",
+          "suit"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "R",
+       "posterior": "1/4",
+       "value": "-2"
+      }
+     ]
+    }
+   ],
+   "best": {
+    "actions": [
+     "check"
+    ],
+    "margin": "1/4",
+    "tie": false
+   },
+   "c2": "D",
+   "impossible": false,
+   "profile": "nash_alpha_1_4",
+   "table": {
+    "rows": [
+     {
+      "card": "V",
+      "likelihood": "3/4",
+      "posterior": "3/4",
+      "prior": "1/2",
+      "product": "3/8"
+     },
+     {
+      "card": "R",
+      "likelihood": "1/4",
+      "posterior": "1/4",
+      "prior": "1/2",
+      "product": "1/8"
+     }
+    ],
+    "total": "1/2"
+   }
+  },
+  {
+   "a1": "mise",
+   "actions": [
+    {
+     "action": "suit",
+     "ev": "2",
+     "terms": [
+      {
+       "branches": [
+        {
+         "gain": 2,
+         "path": [
+          "mise",
+          "suit"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "V",
+       "posterior": "1",
+       "value": "2"
+      },
+      {
+       "branches": [
+        {
+         "gain": 2,
+         "path": [
+          "mise",
+          "suit"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "D",
+       "posterior": "0",
+       "value": "2"
+      }
+     ]
+    },
+    {
+     "action": "couche",
+     "ev": "-1",
+     "terms": [
+      {
+       "branches": [
+        {
+         "gain": -1,
+         "path": [
+          "mise",
+          "couche"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "V",
+       "posterior": "1",
+       "value": "-1"
+      },
+      {
+       "branches": [
+        {
+         "gain": -1,
+         "path": [
+          "mise",
+          "couche"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "D",
+       "posterior": "0",
+       "value": "-1"
+      }
+     ]
+    }
+   ],
+   "best": {
+    "actions": [
+     "suit"
+    ],
+    "margin": "3",
+    "tie": false
+   },
+   "c2": "R",
+   "impossible": false,
+   "profile": "nash_alpha_1_4",
+   "table": {
+    "rows": [
+     {
+      "card": "V",
+      "likelihood": "1/4",
+      "posterior": "1",
+      "prior": "1/2",
+      "product": "1/8"
+     },
+     {
+      "card": "D",
+      "likelihood": "0",
+      "posterior": "0",
+      "prior": "1/2",
+      "product": "0"
+     }
+    ],
+    "total": "1/8"
+   }
+  },
+  {
+   "a1": "check",
+   "actions": [
+    {
+     "action": "check",
+     "ev": "1",
+     "terms": [
+      {
+       "branches": [
+        {
+         "gain": 1,
+         "path": [
+          "check",
+          "check"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "V",
+       "posterior": "3/7",
+       "value": "1"
+      },
+      {
+       "branches": [
+        {
+         "gain": 1,
+         "path": [
+          "check",
+          "check"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "D",
+       "posterior": "4/7",
+       "value": "1"
+      }
+     ]
+    },
+    {
+     "action": "mise",
+     "ev": "4/3",
+     "terms": [
+      {
+       "branches": [
+        {
+         "gain": 1,
+         "path": [
+          "check",
+          "mise",
+          "couche"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "V",
+       "posterior": "3/7",
+       "value": "1"
+      },
+      {
+       "branches": [
+        {
+         "gain": 2,
+         "path": [
+          "check",
+          "mise",
+          "suit"
+         ],
+         "prob": "7/12"
+        },
+        {
+         "gain": 1,
+         "path": [
+          "check",
+          "mise",
+          "couche"
+         ],
+         "prob": "5/12"
+        }
+       ],
+       "card": "D",
+       "posterior": "4/7",
+       "value": "19/12"
+      }
+     ]
+    }
+   ],
+   "best": {
+    "actions": [
+     "mise"
+    ],
+    "margin": "1/3",
+    "tie": false
+   },
+   "c2": "R",
+   "impossible": false,
+   "profile": "nash_alpha_1_4",
+   "table": {
+    "rows": [
+     {
+      "card": "V",
+      "likelihood": "3/4",
+      "posterior": "3/7",
+      "prior": "1/2",
+      "product": "3/8"
+     },
+     {
+      "card": "D",
+      "likelihood": "1",
+      "posterior": "4/7",
+      "prior": "1/2",
+      "product": "1/2"
+     }
+    ],
+    "total": "7/8"
+   }
+  },
+  {
+   "a1": "mise",
+   "actions": [
+    {
+     "action": "suit",
+     "ev": "-2",
+     "terms": [
+      {
+       "branches": [
+        {
+         "gain": -2,
+         "path": [
+          "mise",
+          "suit"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "D",
+       "posterior": "0",
+       "value": "-2"
+      },
+      {
+       "branches": [
+        {
+         "gain": -2,
+         "path": [
+          "mise",
+          "suit"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "R",
+       "posterior": "1",
+       "value": "-2"
+      }
+     ]
+    },
+    {
+     "action": "couche",
+     "ev": "-1",
+     "terms": [
+      {
+       "branches": [
+        {
+         "gain": -1,
+         "path": [
+          "mise",
+          "couche"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "D",
+       "posterior": "0",
+       "value": "-1"
+      },
+      {
+       "branches": [
+        {
+         "gain": -1,
+         "path": [
+          "mise",
+          "couche"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "R",
+       "posterior": "1",
+       "value": "-1"
+      }
+     ]
+    }
+   ],
+   "best": {
+    "actions": [
+     "couche"
+    ],
+    "margin": "1",
+    "tie": false
+   },
+   "c2": "V",
+   "impossible": false,
+   "profile": "nash_alpha_1_3",
+   "table": {
+    "rows": [
+     {
+      "card": "D",
+      "likelihood": "0",
+      "posterior": "0",
+      "prior": "1/2",
+      "product": "0"
+     },
+     {
+      "card": "R",
+      "likelihood": "1",
+      "posterior": "1",
+      "prior": "1/2",
+      "product": "1/2"
+     }
+    ],
+    "total": "1/2"
+   }
+  },
+  {
+   "a1": "check",
+   "actions": [
+    {
+     "action": "check",
+     "ev": "-1",
+     "terms": [
+      {
+       "branches": [
+        {
+         "gain": -1,
+         "path": [
+          "check",
+          "check"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "D",
+       "posterior": "1",
+       "value": "-1"
+      },
+      {
+       "branches": [
+        {
+         "gain": -1,
+         "path": [
+          "check",
+          "check"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "R",
+       "posterior": "0",
+       "value": "-1"
+      }
+     ]
+    },
+    {
+     "action": "mise",
+     "ev": "-1",
+     "terms": [
+      {
+       "branches": [
+        {
+         "gain": -2,
+         "path": [
+          "check",
+          "mise",
+          "suit"
+         ],
+         "prob": "2/3"
+        },
+        {
+         "gain": 1,
+         "path": [
+          "check",
+          "mise",
+          "couche"
+         ],
+         "prob": "1/3"
+        }
+       ],
+       "card": "D",
+       "posterior": "1",
+       "value": "-1"
+      },
+      {
+       "branches": [
+        {
+         "gain": -2,
+         "path": [
+          "check",
+          "mise",
+          "suit"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "R",
+       "posterior": "0",
+       "value": "-2"
+      }
+     ]
+    }
+   ],
+   "best": {
+    "actions": [
+     "check",
+     "mise"
+    ],
+    "margin": "0",
+    "tie": true
+   },
+   "c2": "V",
+   "impossible": false,
+   "profile": "nash_alpha_1_3",
+   "table": {
+    "rows": [
+     {
+      "card": "D",
+      "likelihood": "1",
+      "posterior": "1",
+      "prior": "1/2",
+      "product": "1/2"
+     },
+     {
+      "card": "R",
+      "likelihood": "0",
+      "posterior": "0",
+      "prior": "1/2",
+      "product": "0"
+     }
+    ],
+    "total": "1/2"
+   }
+  },
+  {
+   "a1": "mise",
+   "actions": [
+    {
+     "action": "suit",
+     "ev": "-1",
+     "terms": [
+      {
+       "branches": [
+        {
+         "gain": 2,
+         "path": [
+          "mise",
+          "suit"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "V",
+       "posterior": "1/4",
+       "value": "2"
+      },
+      {
+       "branches": [
+        {
+         "gain": -2,
+         "path": [
+          "mise",
+          "suit"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "R",
+       "posterior": "3/4",
+       "value": "-2"
+      }
+     ]
+    },
+    {
+     "action": "couche",
+     "ev": "-1",
+     "terms": [
+      {
+       "branches": [
+        {
+         "gain": -1,
+         "path": [
+          "mise",
+          "couche"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "V",
+       "posterior": "1/4",
+       "value": "-1"
+      },
+      {
+       "branches": [
+        {
+         "gain": -1,
+         "path": [
+          "mise",
+          "couche"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "R",
+       "posterior": "3/4",
+       "value": "-1"
+      }
+     ]
+    }
+   ],
+   "best": {
+    "actions": [
+     "suit",
+     "couche"
+    ],
+    "margin": "0",
+    "tie": true
+   },
+   "c2": "D",
+   "impossible": false,
+   "profile": "nash_alpha_1_3",
+   "table": {
+    "rows": [
+     {
+      "card": "V",
+      "likelihood": "1/3",
+      "posterior": "1/4",
+      "prior": "1/2",
+      "product": "1/6"
+     },
+     {
+      "card": "R",
+      "likelihood": "1",
+      "posterior": "3/4",
+      "prior": "1/2",
+      "product": "1/2"
+     }
+    ],
+    "total": "2/3"
+   }
+  },
+  {
+   "a1": "check",
+   "actions": [
+    {
+     "action": "check",
+     "ev": "1",
+     "terms": [
+      {
+       "branches": [
+        {
+         "gain": 1,
+         "path": [
+          "check",
+          "check"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "V",
+       "posterior": "1",
+       "value": "1"
+      },
+      {
+       "branches": [
+        {
+         "gain": -1,
+         "path": [
+          "check",
+          "check"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "R",
+       "posterior": "0",
+       "value": "-1"
+      }
+     ]
+    },
+    {
+     "action": "mise",
+     "ev": "1",
+     "terms": [
+      {
+       "branches": [
+        {
+         "gain": 1,
+         "path": [
+          "check",
+          "mise",
+          "couche"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "V",
+       "posterior": "1",
+       "value": "1"
+      },
+      {
+       "branches": [
+        {
+         "gain": -2,
+         "path": [
+          "check",
+          "mise",
+          "suit"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "R",
+       "posterior": "0",
+       "value": "-2"
+      }
+     ]
+    }
+   ],
+   "best": {
+    "actions": [
+     "check",
+     "mise"
+    ],
+    "margin": "0",
+    "tie": true
+   },
+   "c2": "D",
+   "impossible": false,
+   "profile": "nash_alpha_1_3",
+   "table": {
+    "rows": [
+     {
+      "card": "V",
+      "likelihood": "2/3",
+      "posterior": "1",
+      "prior": "1/2",
+      "product": "1/3"
+     },
+     {
+      "card": "R",
+      "likelihood": "0",
+      "posterior": "0",
+      "prior": "1/2",
+      "product": "0"
+     }
+    ],
+    "total": "1/3"
+   }
+  },
+  {
+   "a1": "mise",
+   "actions": [
+    {
+     "action": "suit",
+     "ev": "2",
+     "terms": [
+      {
+       "branches": [
+        {
+         "gain": 2,
+         "path": [
+          "mise",
+          "suit"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "V",
+       "posterior": "1",
+       "value": "2"
+      },
+      {
+       "branches": [
+        {
+         "gain": 2,
+         "path": [
+          "mise",
+          "suit"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "D",
+       "posterior": "0",
+       "value": "2"
+      }
+     ]
+    },
+    {
+     "action": "couche",
+     "ev": "-1",
+     "terms": [
+      {
+       "branches": [
+        {
+         "gain": -1,
+         "path": [
+          "mise",
+          "couche"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "V",
+       "posterior": "1",
+       "value": "-1"
+      },
+      {
+       "branches": [
+        {
+         "gain": -1,
+         "path": [
+          "mise",
+          "couche"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "D",
+       "posterior": "0",
+       "value": "-1"
+      }
+     ]
+    }
+   ],
+   "best": {
+    "actions": [
+     "suit"
+    ],
+    "margin": "3",
+    "tie": false
+   },
+   "c2": "R",
+   "impossible": false,
+   "profile": "nash_alpha_1_3",
+   "table": {
+    "rows": [
+     {
+      "card": "V",
+      "likelihood": "1/3",
+      "posterior": "1",
+      "prior": "1/2",
+      "product": "1/6"
+     },
+     {
+      "card": "D",
+      "likelihood": "0",
+      "posterior": "0",
+      "prior": "1/2",
+      "product": "0"
+     }
+    ],
+    "total": "1/6"
+   }
+  },
+  {
+   "a1": "check",
+   "actions": [
+    {
+     "action": "check",
+     "ev": "1",
+     "terms": [
+      {
+       "branches": [
+        {
+         "gain": 1,
+         "path": [
+          "check",
+          "check"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "V",
+       "posterior": "2/5",
+       "value": "1"
+      },
+      {
+       "branches": [
+        {
+         "gain": 1,
+         "path": [
+          "check",
+          "check"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "D",
+       "posterior": "3/5",
+       "value": "1"
+      }
+     ]
+    },
+    {
+     "action": "mise",
+     "ev": "7/5",
+     "terms": [
+      {
+       "branches": [
+        {
+         "gain": 1,
+         "path": [
+          "check",
+          "mise",
+          "couche"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "V",
+       "posterior": "2/5",
+       "value": "1"
+      },
+      {
+       "branches": [
+        {
+         "gain": 2,
+         "path": [
+          "check",
+          "mise",
+          "suit"
+         ],
+         "prob": "2/3"
+        },
+        {
+         "gain": 1,
+         "path": [
+          "check",
+          "mise",
+          "couche"
+         ],
+         "prob": "1/3"
+        }
+       ],
+       "card": "D",
+       "posterior": "3/5",
+       "value": "5/3"
+      }
+     ]
+    }
+   ],
+   "best": {
+    "actions": [
+     "mise"
+    ],
+    "margin": "2/5",
+    "tie": false
+   },
+   "c2": "R",
+   "impossible": false,
+   "profile": "nash_alpha_1_3",
+   "table": {
+    "rows": [
+     {
+      "card": "V",
+      "likelihood": "2/3",
+      "posterior": "2/5",
+      "prior": "1/2",
+      "product": "1/3"
+     },
+     {
+      "card": "D",
+      "likelihood": "1",
+      "posterior": "3/5",
+      "prior": "1/2",
+      "product": "1/2"
+     }
+    ],
+    "total": "5/6"
+   }
+  },
+  {
+   "a1": "mise",
+   "actions": [
+    {
+     "action": "suit",
+     "ev": "-2",
+     "terms": [
+      {
+       "branches": [
+        {
+         "gain": -2,
+         "path": [
+          "mise",
+          "suit"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "D",
+       "posterior": "0",
+       "value": "-2"
+      },
+      {
+       "branches": [
+        {
+         "gain": -2,
+         "path": [
+          "mise",
+          "suit"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "R",
+       "posterior": "1",
+       "value": "-2"
+      }
+     ]
+    },
+    {
+     "action": "couche",
+     "ev": "-1",
+     "terms": [
+      {
+       "branches": [
+        {
+         "gain": -1,
+         "path": [
+          "mise",
+          "couche"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "D",
+       "posterior": "0",
+       "value": "-1"
+      },
+      {
+       "branches": [
+        {
+         "gain": -1,
+         "path": [
+          "mise",
+          "couche"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "R",
+       "posterior": "1",
+       "value": "-1"
+      }
+     ]
+    }
+   ],
+   "best": {
+    "actions": [
+     "couche"
+    ],
+    "margin": "1",
+    "tie": false
+   },
+   "c2": "V",
+   "impossible": false,
+   "profile": "bluffeur",
+   "table": {
+    "rows": [
+     {
+      "card": "D",
+      "likelihood": "0",
+      "posterior": "0",
+      "prior": "1/2",
+      "product": "0"
+     },
+     {
+      "card": "R",
+      "likelihood": "1/2",
+      "posterior": "1",
+      "prior": "1/2",
+      "product": "1/4"
+     }
+    ],
+    "total": "1/4"
+   }
+  },
+  {
+   "a1": "check",
+   "actions": [
+    {
+     "action": "check",
+     "ev": "-1",
+     "terms": [
+      {
+       "branches": [
+        {
+         "gain": -1,
+         "path": [
+          "check",
+          "check"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "D",
+       "posterior": "2/3",
+       "value": "-1"
+      },
+      {
+       "branches": [
+        {
+         "gain": -1,
+         "path": [
+          "check",
+          "check"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "R",
+       "posterior": "1/3",
+       "value": "-1"
+      }
+     ]
+    },
+    {
+     "action": "mise",
+     "ev": "-1",
+     "terms": [
+      {
+       "branches": [
+        {
+         "gain": -2,
+         "path": [
+          "check",
+          "mise",
+          "suit"
+         ],
+         "prob": "1/2"
+        },
+        {
+         "gain": 1,
+         "path": [
+          "check",
+          "mise",
+          "couche"
+         ],
+         "prob": "1/2"
+        }
+       ],
+       "card": "D",
+       "posterior": "2/3",
+       "value": "-1/2"
+      },
+      {
+       "branches": [
+        {
+         "gain": -2,
+         "path": [
+          "check",
+          "mise",
+          "suit"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "R",
+       "posterior": "1/3",
+       "value": "-2"
+      }
+     ]
+    }
+   ],
+   "best": {
+    "actions": [
+     "check",
+     "mise"
+    ],
+    "margin": "0",
+    "tie": true
+   },
+   "c2": "V",
+   "impossible": false,
+   "profile": "bluffeur",
+   "table": {
+    "rows": [
+     {
+      "card": "D",
+      "likelihood": "1",
+      "posterior": "2/3",
+      "prior": "1/2",
+      "product": "1/2"
+     },
+     {
+      "card": "R",
+      "likelihood": "1/2",
+      "posterior": "1/3",
+      "prior": "1/2",
+      "product": "1/4"
+     }
+    ],
+    "total": "3/4"
+   }
+  },
+  {
+   "a1": "mise",
+   "actions": [
+    {
+     "action": "suit",
+     "ev": "0",
+     "terms": [
+      {
+       "branches": [
+        {
+         "gain": 2,
+         "path": [
+          "mise",
+          "suit"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "V",
+       "posterior": "1/2",
+       "value": "2"
+      },
+      {
+       "branches": [
+        {
+         "gain": -2,
+         "path": [
+          "mise",
+          "suit"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "R",
+       "posterior": "1/2",
+       "value": "-2"
+      }
+     ]
+    },
+    {
+     "action": "couche",
+     "ev": "-1",
+     "terms": [
+      {
+       "branches": [
+        {
+         "gain": -1,
+         "path": [
+          "mise",
+          "couche"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "V",
+       "posterior": "1/2",
+       "value": "-1"
+      },
+      {
+       "branches": [
+        {
+         "gain": -1,
+         "path": [
+          "mise",
+          "couche"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "R",
+       "posterior": "1/2",
+       "value": "-1"
+      }
+     ]
+    }
+   ],
+   "best": {
+    "actions": [
+     "suit"
+    ],
+    "margin": "1",
+    "tie": false
+   },
+   "c2": "D",
+   "impossible": false,
+   "profile": "bluffeur",
+   "table": {
+    "rows": [
+     {
+      "card": "V",
+      "likelihood": "1/2",
+      "posterior": "1/2",
+      "prior": "1/2",
+      "product": "1/4"
+     },
+     {
+      "card": "R",
+      "likelihood": "1/2",
+      "posterior": "1/2",
+      "prior": "1/2",
+      "product": "1/4"
+     }
+    ],
+    "total": "1/2"
+   }
+  },
+  {
+   "a1": "check",
+   "actions": [
+    {
+     "action": "check",
+     "ev": "0",
+     "terms": [
+      {
+       "branches": [
+        {
+         "gain": 1,
+         "path": [
+          "check",
+          "check"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "V",
+       "posterior": "1/2",
+       "value": "1"
+      },
+      {
+       "branches": [
+        {
+         "gain": -1,
+         "path": [
+          "check",
+          "check"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "R",
+       "posterior": "1/2",
+       "value": "-1"
+      }
+     ]
+    },
+    {
+     "action": "mise",
+     "ev": "-1/2",
+     "terms": [
+      {
+       "branches": [
+        {
+         "gain": 1,
+         "path": [
+          "check",
+          "mise",
+          "couche"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "V",
+       "posterior": "1/2",
+       "value": "1"
+      },
+      {
+       "branches": [
+        {
+         "gain": -2,
+         "path": [
+          "check",
+          "mise",
+          "suit"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "R",
+       "posterior": "1/2",
+       "value": "-2"
+      }
+     ]
+    }
+   ],
+   "best": {
+    "actions": [
+     "check"
+    ],
+    "margin": "1/2",
+    "tie": false
+   },
+   "c2": "D",
+   "impossible": false,
+   "profile": "bluffeur",
+   "table": {
+    "rows": [
+     {
+      "card": "V",
+      "likelihood": "1/2",
+      "posterior": "1/2",
+      "prior": "1/2",
+      "product": "1/4"
+     },
+     {
+      "card": "R",
+      "likelihood": "1/2",
+      "posterior": "1/2",
+      "prior": "1/2",
+      "product": "1/4"
+     }
+    ],
+    "total": "1/2"
+   }
+  },
+  {
+   "a1": "mise",
+   "actions": [
+    {
+     "action": "suit",
+     "ev": "2",
+     "terms": [
+      {
+       "branches": [
+        {
+         "gain": 2,
+         "path": [
+          "mise",
+          "suit"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "V",
+       "posterior": "1",
+       "value": "2"
+      },
+      {
+       "branches": [
+        {
+         "gain": 2,
+         "path": [
+          "mise",
+          "suit"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "D",
+       "posterior": "0",
+       "value": "2"
+      }
+     ]
+    },
+    {
+     "action": "couche",
+     "ev": "-1",
+     "terms": [
+      {
+       "branches": [
+        {
+         "gain": -1,
+         "path": [
+          "mise",
+          "couche"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "V",
+       "posterior": "1",
+       "value": "-1"
+      },
+      {
+       "branches": [
+        {
+         "gain": -1,
+         "path": [
+          "mise",
+          "couche"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "D",
+       "posterior": "0",
+       "value": "-1"
+      }
+     ]
+    }
+   ],
+   "best": {
+    "actions": [
+     "suit"
+    ],
+    "margin": "3",
+    "tie": false
+   },
+   "c2": "R",
+   "impossible": false,
+   "profile": "bluffeur",
+   "table": {
+    "rows": [
+     {
+      "card": "V",
+      "likelihood": "1/2",
+      "posterior": "1",
+      "prior": "1/2",
+      "product": "1/4"
+     },
+     {
+      "card": "D",
+      "likelihood": "0",
+      "posterior": "0",
+      "prior": "1/2",
+      "product": "0"
+     }
+    ],
+    "total": "1/4"
+   }
+  },
+  {
+   "a1": "check",
+   "actions": [
+    {
+     "action": "check",
+     "ev": "1",
+     "terms": [
+      {
+       "branches": [
+        {
+         "gain": 1,
+         "path": [
+          "check",
+          "check"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "V",
+       "posterior": "1/3",
+       "value": "1"
+      },
+      {
+       "branches": [
+        {
+         "gain": 1,
+         "path": [
+          "check",
+          "check"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "D",
+       "posterior": "2/3",
+       "value": "1"
+      }
+     ]
+    },
+    {
+     "action": "mise",
+     "ev": "4/3",
+     "terms": [
+      {
+       "branches": [
+        {
+         "gain": 1,
+         "path": [
+          "check",
+          "mise",
+          "couche"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "V",
+       "posterior": "1/3",
+       "value": "1"
+      },
+      {
+       "branches": [
+        {
+         "gain": 2,
+         "path": [
+          "check",
+          "mise",
+          "suit"
+         ],
+         "prob": "1/2"
+        },
+        {
+         "gain": 1,
+         "path": [
+          "check",
+          "mise",
+          "couche"
+         ],
+         "prob": "1/2"
+        }
+       ],
+       "card": "D",
+       "posterior": "2/3",
+       "value": "3/2"
+      }
+     ]
+    }
+   ],
+   "best": {
+    "actions": [
+     "mise"
+    ],
+    "margin": "1/3",
+    "tie": false
+   },
+   "c2": "R",
+   "impossible": false,
+   "profile": "bluffeur",
+   "table": {
+    "rows": [
+     {
+      "card": "V",
+      "likelihood": "1/2",
+      "posterior": "1/3",
+      "prior": "1/2",
+      "product": "1/4"
+     },
+     {
+      "card": "D",
+      "likelihood": "1",
+      "posterior": "2/3",
+      "prior": "1/2",
+      "product": "1/2"
+     }
+    ],
+    "total": "3/4"
+   }
+  },
+  {
+   "a1": "mise",
+   "actions": [
+    {
+     "action": "suit",
+     "ev": "-2",
+     "terms": [
+      {
+       "branches": [
+        {
+         "gain": -2,
+         "path": [
+          "mise",
+          "suit"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "D",
+       "posterior": "0",
+       "value": "-2"
+      },
+      {
+       "branches": [
+        {
+         "gain": -2,
+         "path": [
+          "mise",
+          "suit"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "R",
+       "posterior": "1",
+       "value": "-2"
+      }
+     ]
+    },
+    {
+     "action": "couche",
+     "ev": "-1",
+     "terms": [
+      {
+       "branches": [
+        {
+         "gain": -1,
+         "path": [
+          "mise",
+          "couche"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "D",
+       "posterior": "0",
+       "value": "-1"
+      },
+      {
+       "branches": [
+        {
+         "gain": -1,
+         "path": [
+          "mise",
+          "couche"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "R",
+       "posterior": "1",
+       "value": "-1"
+      }
+     ]
+    }
+   ],
+   "best": {
+    "actions": [
+     "couche"
+    ],
+    "margin": "1",
+    "tie": false
+   },
+   "c2": "V",
+   "impossible": false,
+   "profile": "passif",
+   "table": {
+    "rows": [
+     {
+      "card": "D",
+      "likelihood": "0",
+      "posterior": "0",
+      "prior": "1/2",
+      "product": "0"
+     },
+     {
+      "card": "R",
+      "likelihood": "1/6",
+      "posterior": "1",
+      "prior": "1/2",
+      "product": "1/12"
+     }
+    ],
+    "total": "1/12"
+   }
+  },
+  {
+   "a1": "check",
+   "actions": [
+    {
+     "action": "check",
+     "ev": "-1",
+     "terms": [
+      {
+       "branches": [
+        {
+         "gain": -1,
+         "path": [
+          "check",
+          "check"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "D",
+       "posterior": "6/11",
+       "value": "-1"
+      },
+      {
+       "branches": [
+        {
+         "gain": -1,
+         "path": [
+          "check",
+          "check"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "R",
+       "posterior": "5/11",
+       "value": "-1"
+      }
+     ]
+    },
+    {
+     "action": "mise",
+     "ev": "-13/11",
+     "terms": [
+      {
+       "branches": [
+        {
+         "gain": -2,
+         "path": [
+          "check",
+          "mise",
+          "suit"
+         ],
+         "prob": "1/2"
+        },
+        {
+         "gain": 1,
+         "path": [
+          "check",
+          "mise",
+          "couche"
+         ],
+         "prob": "1/2"
+        }
+       ],
+       "card": "D",
+       "posterior": "6/11",
+       "value": "-1/2"
+      },
+      {
+       "branches": [
+        {
+         "gain": -2,
+         "path": [
+          "check",
+          "mise",
+          "suit"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "R",
+       "posterior": "5/11",
+       "value": "-2"
+      }
+     ]
+    }
+   ],
+   "best": {
+    "actions": [
+     "check"
+    ],
+    "margin": "2/11",
+    "tie": false
+   },
+   "c2": "V",
+   "impossible": false,
+   "profile": "passif",
+   "table": {
+    "rows": [
+     {
+      "card": "D",
+      "likelihood": "1",
+      "posterior": "6/11",
+      "prior": "1/2",
+      "product": "1/2"
+     },
+     {
+      "card": "R",
+      "likelihood": "5/6",
+      "posterior": "5/11",
+      "prior": "1/2",
+      "product": "5/12"
+     }
+    ],
+    "total": "11/12"
+   }
+  },
+  {
+   "a1": "mise",
+   "actions": [
+    {
+     "action": "suit",
+     "ev": "-2/3",
+     "terms": [
+      {
+       "branches": [
+        {
+         "gain": 2,
+         "path": [
+          "mise",
+          "suit"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "V",
+       "posterior": "1/3",
+       "value": "2"
+      },
+      {
+       "branches": [
+        {
+         "gain": -2,
+         "path": [
+          "mise",
+          "suit"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "R",
+       "posterior": "2/3",
+       "value": "-2"
+      }
+     ]
+    },
+    {
+     "action": "couche",
+     "ev": "-1",
+     "terms": [
+      {
+       "branches": [
+        {
+         "gain": -1,
+         "path": [
+          "mise",
+          "couche"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "V",
+       "posterior": "1/3",
+       "value": "-1"
+      },
+      {
+       "branches": [
+        {
+         "gain": -1,
+         "path": [
+          "mise",
+          "couche"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "R",
+       "posterior": "2/3",
+       "value": "-1"
+      }
+     ]
+    }
+   ],
+   "best": {
+    "actions": [
+     "suit"
+    ],
+    "margin": "1/3",
+    "tie": false
+   },
+   "c2": "D",
+   "impossible": false,
+   "profile": "passif",
+   "table": {
+    "rows": [
+     {
+      "card": "V",
+      "likelihood": "1/12",
+      "posterior": "1/3",
+      "prior": "1/2",
+      "product": "1/24"
+     },
+     {
+      "card": "R",
+      "likelihood": "1/6",
+      "posterior": "2/3",
+      "prior": "1/2",
+      "product": "1/12"
+     }
+    ],
+    "total": "1/8"
+   }
+  },
+  {
+   "a1": "check",
+   "actions": [
+    {
+     "action": "check",
+     "ev": "1/21",
+     "terms": [
+      {
+       "branches": [
+        {
+         "gain": 1,
+         "path": [
+          "check",
+          "check"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "V",
+       "posterior": "11/21",
+       "value": "1"
+      },
+      {
+       "branches": [
+        {
+         "gain": -1,
+         "path": [
+          "check",
+          "check"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "R",
+       "posterior": "10/21",
+       "value": "-1"
+      }
+     ]
+    },
+    {
+     "action": "mise",
+     "ev": "-3/7",
+     "terms": [
+      {
+       "branches": [
+        {
+         "gain": 1,
+         "path": [
+          "check",
+          "mise",
+          "couche"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "V",
+       "posterior": "11/21",
+       "value": "1"
+      },
+      {
+       "branches": [
+        {
+         "gain": -2,
+         "path": [
+          "check",
+          "mise",
+          "suit"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "R",
+       "posterior": "10/21",
+       "value": "-2"
+      }
+     ]
+    }
+   ],
+   "best": {
+    "actions": [
+     "check"
+    ],
+    "margin": "10/21",
+    "tie": false
+   },
+   "c2": "D",
+   "impossible": false,
+   "profile": "passif",
+   "table": {
+    "rows": [
+     {
+      "card": "V",
+      "likelihood": "11/12",
+      "posterior": "11/21",
+      "prior": "1/2",
+      "product": "11/24"
+     },
+     {
+      "card": "R",
+      "likelihood": "5/6",
+      "posterior": "10/21",
+      "prior": "1/2",
+      "product": "5/12"
+     }
+    ],
+    "total": "7/8"
+   }
+  },
+  {
+   "a1": "mise",
+   "actions": [
+    {
+     "action": "suit",
+     "ev": "2",
+     "terms": [
+      {
+       "branches": [
+        {
+         "gain": 2,
+         "path": [
+          "mise",
+          "suit"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "V",
+       "posterior": "1",
+       "value": "2"
+      },
+      {
+       "branches": [
+        {
+         "gain": 2,
+         "path": [
+          "mise",
+          "suit"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "D",
+       "posterior": "0",
+       "value": "2"
+      }
+     ]
+    },
+    {
+     "action": "couche",
+     "ev": "-1",
+     "terms": [
+      {
+       "branches": [
+        {
+         "gain": -1,
+         "path": [
+          "mise",
+          "couche"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "V",
+       "posterior": "1",
+       "value": "-1"
+      },
+      {
+       "branches": [
+        {
+         "gain": -1,
+         "path": [
+          "mise",
+          "couche"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "D",
+       "posterior": "0",
+       "value": "-1"
+      }
+     ]
+    }
+   ],
+   "best": {
+    "actions": [
+     "suit"
+    ],
+    "margin": "3",
+    "tie": false
+   },
+   "c2": "R",
+   "impossible": false,
+   "profile": "passif",
+   "table": {
+    "rows": [
+     {
+      "card": "V",
+      "likelihood": "1/12",
+      "posterior": "1",
+      "prior": "1/2",
+      "product": "1/24"
+     },
+     {
+      "card": "D",
+      "likelihood": "0",
+      "posterior": "0",
+      "prior": "1/2",
+      "product": "0"
+     }
+    ],
+    "total": "1/24"
+   }
+  },
+  {
+   "a1": "check",
+   "actions": [
+    {
+     "action": "check",
+     "ev": "1",
+     "terms": [
+      {
+       "branches": [
+        {
+         "gain": 1,
+         "path": [
+          "check",
+          "check"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "V",
+       "posterior": "11/23",
+       "value": "1"
+      },
+      {
+       "branches": [
+        {
+         "gain": 1,
+         "path": [
+          "check",
+          "check"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "D",
+       "posterior": "12/23",
+       "value": "1"
+      }
+     ]
+    },
+    {
+     "action": "mise",
+     "ev": "29/23",
+     "terms": [
+      {
+       "branches": [
+        {
+         "gain": 1,
+         "path": [
+          "check",
+          "mise",
+          "couche"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "V",
+       "posterior": "11/23",
+       "value": "1"
+      },
+      {
+       "branches": [
+        {
+         "gain": 2,
+         "path": [
+          "check",
+          "mise",
+          "suit"
+         ],
+         "prob": "1/2"
+        },
+        {
+         "gain": 1,
+         "path": [
+          "check",
+          "mise",
+          "couche"
+         ],
+         "prob": "1/2"
+        }
+       ],
+       "card": "D",
+       "posterior": "12/23",
+       "value": "3/2"
+      }
+     ]
+    }
+   ],
+   "best": {
+    "actions": [
+     "mise"
+    ],
+    "margin": "6/23",
+    "tie": false
+   },
+   "c2": "R",
+   "impossible": false,
+   "profile": "passif",
+   "table": {
+    "rows": [
+     {
+      "card": "V",
+      "likelihood": "11/12",
+      "posterior": "11/23",
+      "prior": "1/2",
+      "product": "11/24"
+     },
+     {
+      "card": "D",
+      "likelihood": "1",
+      "posterior": "12/23",
+      "prior": "1/2",
+      "product": "1/2"
+     }
+    ],
+    "total": "23/24"
+   }
+  },
+  {
+   "a1": "mise",
+   "actions": [
+    {
+     "action": "suit",
+     "ev": "-2",
+     "terms": [
+      {
+       "branches": [
+        {
+         "gain": -2,
+         "path": [
+          "mise",
+          "suit"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "D",
+       "posterior": "0",
+       "value": "-2"
+      },
+      {
+       "branches": [
+        {
+         "gain": -2,
+         "path": [
+          "mise",
+          "suit"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "R",
+       "posterior": "1",
+       "value": "-2"
+      }
+     ]
+    },
+    {
+     "action": "couche",
+     "ev": "-1",
+     "terms": [
+      {
+       "branches": [
+        {
+         "gain": -1,
+         "path": [
+          "mise",
+          "couche"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "D",
+       "posterior": "0",
+       "value": "-1"
+      },
+      {
+       "branches": [
+        {
+         "gain": -1,
+         "path": [
+          "mise",
+          "couche"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "R",
+       "posterior": "1",
+       "value": "-1"
+      }
+     ]
+    }
+   ],
+   "best": {
+    "actions": [
+     "couche"
+    ],
+    "margin": "1",
+    "tie": false
+   },
+   "c2": "V",
+   "impossible": false,
+   "profile": "trop_prudent",
+   "table": {
+    "rows": [
+     {
+      "card": "D",
+      "likelihood": "0",
+      "posterior": "0",
+      "prior": "1/2",
+      "product": "0"
+     },
+     {
+      "card": "R",
+      "likelihood": "1/2",
+      "posterior": "1",
+      "prior": "1/2",
+      "product": "1/4"
+     }
+    ],
+    "total": "1/4"
+   }
+  },
+  {
+   "a1": "check",
+   "actions": [
+    {
+     "action": "check",
+     "ev": "-1",
+     "terms": [
+      {
+       "branches": [
+        {
+         "gain": -1,
+         "path": [
+          "check",
+          "check"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "D",
+       "posterior": "2/3",
+       "value": "-1"
+      },
+      {
+       "branches": [
+        {
+         "gain": -1,
+         "path": [
+          "check",
+          "check"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "R",
+       "posterior": "1/3",
+       "value": "-1"
+      }
+     ]
+    },
+    {
+     "action": "mise",
+     "ev": "-1/3",
+     "terms": [
+      {
+       "branches": [
+        {
+         "gain": -2,
+         "path": [
+          "check",
+          "mise",
+          "suit"
+         ],
+         "prob": "1/6"
+        },
+        {
+         "gain": 1,
+         "path": [
+          "check",
+          "mise",
+          "couche"
+         ],
+         "prob": "5/6"
+        }
+       ],
+       "card": "D",
+       "posterior": "2/3",
+       "value": "1/2"
+      },
+      {
+       "branches": [
+        {
+         "gain": -2,
+         "path": [
+          "check",
+          "mise",
+          "suit"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "R",
+       "posterior": "1/3",
+       "value": "-2"
+      }
+     ]
+    }
+   ],
+   "best": {
+    "actions": [
+     "mise"
+    ],
+    "margin": "2/3",
+    "tie": false
+   },
+   "c2": "V",
+   "impossible": false,
+   "profile": "trop_prudent",
+   "table": {
+    "rows": [
+     {
+      "card": "D",
+      "likelihood": "1",
+      "posterior": "2/3",
+      "prior": "1/2",
+      "product": "1/2"
+     },
+     {
+      "card": "R",
+      "likelihood": "1/2",
+      "posterior": "1/3",
+      "prior": "1/2",
+      "product": "1/4"
+     }
+    ],
+    "total": "3/4"
+   }
+  },
+  {
+   "a1": "mise",
+   "actions": [
+    {
+     "action": "suit",
+     "ev": "-1",
+     "terms": [
+      {
+       "branches": [
+        {
+         "gain": 2,
+         "path": [
+          "mise",
+          "suit"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "V",
+       "posterior": "1/4",
+       "value": "2"
+      },
+      {
+       "branches": [
+        {
+         "gain": -2,
+         "path": [
+          "mise",
+          "suit"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "R",
+       "posterior": "3/4",
+       "value": "-2"
+      }
+     ]
+    },
+    {
+     "action": "couche",
+     "ev": "-1",
+     "terms": [
+      {
+       "branches": [
+        {
+         "gain": -1,
+         "path": [
+          "mise",
+          "couche"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "V",
+       "posterior": "1/4",
+       "value": "-1"
+      },
+      {
+       "branches": [
+        {
+         "gain": -1,
+         "path": [
+          "mise",
+          "couche"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "R",
+       "posterior": "3/4",
+       "value": "-1"
+      }
+     ]
+    }
+   ],
+   "best": {
+    "actions": [
+     "suit",
+     "couche"
+    ],
+    "margin": "0",
+    "tie": true
+   },
+   "c2": "D",
+   "impossible": false,
+   "profile": "trop_prudent",
+   "table": {
+    "rows": [
+     {
+      "card": "V",
+      "likelihood": "1/6",
+      "posterior": "1/4",
+      "prior": "1/2",
+      "product": "1/12"
+     },
+     {
+      "card": "R",
+      "likelihood": "1/2",
+      "posterior": "3/4",
+      "prior": "1/2",
+      "product": "1/4"
+     }
+    ],
+    "total": "1/3"
+   }
+  },
+  {
+   "a1": "check",
+   "actions": [
+    {
+     "action": "check",
+     "ev": "1/4",
+     "terms": [
+      {
+       "branches": [
+        {
+         "gain": 1,
+         "path": [
+          "check",
+          "check"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "V",
+       "posterior": "5/8",
+       "value": "1"
+      },
+      {
+       "branches": [
+        {
+         "gain": -1,
+         "path": [
+          "check",
+          "check"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "R",
+       "posterior": "3/8",
+       "value": "-1"
+      }
+     ]
+    },
+    {
+     "action": "mise",
+     "ev": "-1/8",
+     "terms": [
+      {
+       "branches": [
+        {
+         "gain": 1,
+         "path": [
+          "check",
+          "mise",
+          "couche"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "V",
+       "posterior": "5/8",
+       "value": "1"
+      },
+      {
+       "branches": [
+        {
+         "gain": -2,
+         "path": [
+          "check",
+          "mise",
+          "suit"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "R",
+       "posterior": "3/8",
+       "value": "-2"
+      }
+     ]
+    }
+   ],
+   "best": {
+    "actions": [
+     "check"
+    ],
+    "margin": "3/8",
+    "tie": false
+   },
+   "c2": "D",
+   "impossible": false,
+   "profile": "trop_prudent",
+   "table": {
+    "rows": [
+     {
+      "card": "V",
+      "likelihood": "5/6",
+      "posterior": "5/8",
+      "prior": "1/2",
+      "product": "5/12"
+     },
+     {
+      "card": "R",
+      "likelihood": "1/2",
+      "posterior": "3/8",
+      "prior": "1/2",
+      "product": "1/4"
+     }
+    ],
+    "total": "2/3"
+   }
+  },
+  {
+   "a1": "mise",
+   "actions": [
+    {
+     "action": "suit",
+     "ev": "2",
+     "terms": [
+      {
+       "branches": [
+        {
+         "gain": 2,
+         "path": [
+          "mise",
+          "suit"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "V",
+       "posterior": "1",
+       "value": "2"
+      },
+      {
+       "branches": [
+        {
+         "gain": 2,
+         "path": [
+          "mise",
+          "suit"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "D",
+       "posterior": "0",
+       "value": "2"
+      }
+     ]
+    },
+    {
+     "action": "couche",
+     "ev": "-1",
+     "terms": [
+      {
+       "branches": [
+        {
+         "gain": -1,
+         "path": [
+          "mise",
+          "couche"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "V",
+       "posterior": "1",
+       "value": "-1"
+      },
+      {
+       "branches": [
+        {
+         "gain": -1,
+         "path": [
+          "mise",
+          "couche"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "D",
+       "posterior": "0",
+       "value": "-1"
+      }
+     ]
+    }
+   ],
+   "best": {
+    "actions": [
+     "suit"
+    ],
+    "margin": "3",
+    "tie": false
+   },
+   "c2": "R",
+   "impossible": false,
+   "profile": "trop_prudent",
+   "table": {
+    "rows": [
+     {
+      "card": "V",
+      "likelihood": "1/6",
+      "posterior": "1",
+      "prior": "1/2",
+      "product": "1/12"
+     },
+     {
+      "card": "D",
+      "likelihood": "0",
+      "posterior": "0",
+      "prior": "1/2",
+      "product": "0"
+     }
+    ],
+    "total": "1/12"
+   }
+  },
+  {
+   "a1": "check",
+   "actions": [
+    {
+     "action": "check",
+     "ev": "1",
+     "terms": [
+      {
+       "branches": [
+        {
+         "gain": 1,
+         "path": [
+          "check",
+          "check"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "V",
+       "posterior": "5/11",
+       "value": "1"
+      },
+      {
+       "branches": [
+        {
+         "gain": 1,
+         "path": [
+          "check",
+          "check"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "D",
+       "posterior": "6/11",
+       "value": "1"
+      }
+     ]
+    },
+    {
+     "action": "mise",
+     "ev": "12/11",
+     "terms": [
+      {
+       "branches": [
+        {
+         "gain": 1,
+         "path": [
+          "check",
+          "mise",
+          "couche"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "V",
+       "posterior": "5/11",
+       "value": "1"
+      },
+      {
+       "branches": [
+        {
+         "gain": 2,
+         "path": [
+          "check",
+          "mise",
+          "suit"
+         ],
+         "prob": "1/6"
+        },
+        {
+         "gain": 1,
+         "path": [
+          "check",
+          "mise",
+          "couche"
+         ],
+         "prob": "5/6"
+        }
+       ],
+       "card": "D",
+       "posterior": "6/11",
+       "value": "7/6"
+      }
+     ]
+    }
+   ],
+   "best": {
+    "actions": [
+     "mise"
+    ],
+    "margin": "1/11",
+    "tie": false
+   },
+   "c2": "R",
+   "impossible": false,
+   "profile": "trop_prudent",
+   "table": {
+    "rows": [
+     {
+      "card": "V",
+      "likelihood": "5/6",
+      "posterior": "5/11",
+      "prior": "1/2",
+      "product": "5/12"
+     },
+     {
+      "card": "D",
+      "likelihood": "1",
+      "posterior": "6/11",
+      "prior": "1/2",
+      "product": "1/2"
+     }
+    ],
+    "total": "11/12"
+   }
+  },
+  {
+   "a1": "mise",
+   "actions": [
+    {
+     "action": "suit",
+     "ev": "-2",
+     "terms": [
+      {
+       "branches": [
+        {
+         "gain": -2,
+         "path": [
+          "mise",
+          "suit"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "D",
+       "posterior": "0",
+       "value": "-2"
+      },
+      {
+       "branches": [
+        {
+         "gain": -2,
+         "path": [
+          "mise",
+          "suit"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "R",
+       "posterior": "1",
+       "value": "-2"
+      }
+     ]
+    },
+    {
+     "action": "couche",
+     "ev": "-1",
+     "terms": [
+      {
+       "branches": [
+        {
+         "gain": -1,
+         "path": [
+          "mise",
+          "couche"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "D",
+       "posterior": "0",
+       "value": "-1"
+      },
+      {
+       "branches": [
+        {
+         "gain": -1,
+         "path": [
+          "mise",
+          "couche"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "R",
+       "posterior": "1",
+       "value": "-1"
+      }
+     ]
+    }
+   ],
+   "best": {
+    "actions": [
+     "couche"
+    ],
+    "margin": "1",
+    "tie": false
+   },
+   "c2": "V",
+   "impossible": false,
+   "profile": "collant",
+   "table": {
+    "rows": [
+     {
+      "card": "D",
+      "likelihood": "0",
+      "posterior": "0",
+      "prior": "1/2",
+      "product": "0"
+     },
+     {
+      "card": "R",
+      "likelihood": "1/2",
+      "posterior": "1",
+      "prior": "1/2",
+      "product": "1/4"
+     }
+    ],
+    "total": "1/4"
+   }
+  },
+  {
+   "a1": "check",
+   "actions": [
+    {
+     "action": "check",
+     "ev": "-1",
+     "terms": [
+      {
+       "branches": [
+        {
+         "gain": -1,
+         "path": [
+          "check",
+          "check"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "D",
+       "posterior": "2/3",
+       "value": "-1"
+      },
+      {
+       "branches": [
+        {
+         "gain": -1,
+         "path": [
+          "check",
+          "check"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "R",
+       "posterior": "1/3",
+       "value": "-1"
+      }
+     ]
+    },
+    {
+     "action": "mise",
+     "ev": "-2",
+     "terms": [
+      {
+       "branches": [
+        {
+         "gain": -2,
+         "path": [
+          "check",
+          "mise",
+          "suit"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "D",
+       "posterior": "2/3",
+       "value": "-2"
+      },
+      {
+       "branches": [
+        {
+         "gain": -2,
+         "path": [
+          "check",
+          "mise",
+          "suit"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "R",
+       "posterior": "1/3",
+       "value": "-2"
+      }
+     ]
+    }
+   ],
+   "best": {
+    "actions": [
+     "check"
+    ],
+    "margin": "1",
+    "tie": false
+   },
+   "c2": "V",
+   "impossible": false,
+   "profile": "collant",
+   "table": {
+    "rows": [
+     {
+      "card": "D",
+      "likelihood": "1",
+      "posterior": "2/3",
+      "prior": "1/2",
+      "product": "1/2"
+     },
+     {
+      "card": "R",
+      "likelihood": "1/2",
+      "posterior": "1/3",
+      "prior": "1/2",
+      "product": "1/4"
+     }
+    ],
+    "total": "3/4"
+   }
+  },
+  {
+   "a1": "mise",
+   "actions": [
+    {
+     "action": "suit",
+     "ev": "-1",
+     "terms": [
+      {
+       "branches": [
+        {
+         "gain": 2,
+         "path": [
+          "mise",
+          "suit"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "V",
+       "posterior": "1/4",
+       "value": "2"
+      },
+      {
+       "branches": [
+        {
+         "gain": -2,
+         "path": [
+          "mise",
+          "suit"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "R",
+       "posterior": "3/4",
+       "value": "-2"
+      }
+     ]
+    },
+    {
+     "action": "couche",
+     "ev": "-1",
+     "terms": [
+      {
+       "branches": [
+        {
+         "gain": -1,
+         "path": [
+          "mise",
+          "couche"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "V",
+       "posterior": "1/4",
+       "value": "-1"
+      },
+      {
+       "branches": [
+        {
+         "gain": -1,
+         "path": [
+          "mise",
+          "couche"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "R",
+       "posterior": "3/4",
+       "value": "-1"
+      }
+     ]
+    }
+   ],
+   "best": {
+    "actions": [
+     "suit",
+     "couche"
+    ],
+    "margin": "0",
+    "tie": true
+   },
+   "c2": "D",
+   "impossible": false,
+   "profile": "collant",
+   "table": {
+    "rows": [
+     {
+      "card": "V",
+      "likelihood": "1/6",
+      "posterior": "1/4",
+      "prior": "1/2",
+      "product": "1/12"
+     },
+     {
+      "card": "R",
+      "likelihood": "1/2",
+      "posterior": "3/4",
+      "prior": "1/2",
+      "product": "1/4"
+     }
+    ],
+    "total": "1/3"
+   }
+  },
+  {
+   "a1": "check",
+   "actions": [
+    {
+     "action": "check",
+     "ev": "1/4",
+     "terms": [
+      {
+       "branches": [
+        {
+         "gain": 1,
+         "path": [
+          "check",
+          "check"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "V",
+       "posterior": "5/8",
+       "value": "1"
+      },
+      {
+       "branches": [
+        {
+         "gain": -1,
+         "path": [
+          "check",
+          "check"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "R",
+       "posterior": "3/8",
+       "value": "-1"
+      }
+     ]
+    },
+    {
+     "action": "mise",
+     "ev": "1/12",
+     "terms": [
+      {
+       "branches": [
+        {
+         "gain": 2,
+         "path": [
+          "check",
+          "mise",
+          "suit"
+         ],
+         "prob": "1/3"
+        },
+        {
+         "gain": 1,
+         "path": [
+          "check",
+          "mise",
+          "couche"
+         ],
+         "prob": "2/3"
+        }
+       ],
+       "card": "V",
+       "posterior": "5/8",
+       "value": "4/3"
+      },
+      {
+       "branches": [
+        {
+         "gain": -2,
+         "path": [
+          "check",
+          "mise",
+          "suit"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "R",
+       "posterior": "3/8",
+       "value": "-2"
+      }
+     ]
+    }
+   ],
+   "best": {
+    "actions": [
+     "check"
+    ],
+    "margin": "1/6",
+    "tie": false
+   },
+   "c2": "D",
+   "impossible": false,
+   "profile": "collant",
+   "table": {
+    "rows": [
+     {
+      "card": "V",
+      "likelihood": "5/6",
+      "posterior": "5/8",
+      "prior": "1/2",
+      "product": "5/12"
+     },
+     {
+      "card": "R",
+      "likelihood": "1/2",
+      "posterior": "3/8",
+      "prior": "1/2",
+      "product": "1/4"
+     }
+    ],
+    "total": "2/3"
+   }
+  },
+  {
+   "a1": "mise",
+   "actions": [
+    {
+     "action": "suit",
+     "ev": "2",
+     "terms": [
+      {
+       "branches": [
+        {
+         "gain": 2,
+         "path": [
+          "mise",
+          "suit"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "V",
+       "posterior": "1",
+       "value": "2"
+      },
+      {
+       "branches": [
+        {
+         "gain": 2,
+         "path": [
+          "mise",
+          "suit"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "D",
+       "posterior": "0",
+       "value": "2"
+      }
+     ]
+    },
+    {
+     "action": "couche",
+     "ev": "-1",
+     "terms": [
+      {
+       "branches": [
+        {
+         "gain": -1,
+         "path": [
+          "mise",
+          "couche"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "V",
+       "posterior": "1",
+       "value": "-1"
+      },
+      {
+       "branches": [
+        {
+         "gain": -1,
+         "path": [
+          "mise",
+          "couche"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "D",
+       "posterior": "0",
+       "value": "-1"
+      }
+     ]
+    }
+   ],
+   "best": {
+    "actions": [
+     "suit"
+    ],
+    "margin": "3",
+    "tie": false
+   },
+   "c2": "R",
+   "impossible": false,
+   "profile": "collant",
+   "table": {
+    "rows": [
+     {
+      "card": "V",
+      "likelihood": "1/6",
+      "posterior": "1",
+      "prior": "1/2",
+      "product": "1/12"
+     },
+     {
+      "card": "D",
+      "likelihood": "0",
+      "posterior": "0",
+      "prior": "1/2",
+      "product": "0"
+     }
+    ],
+    "total": "1/12"
+   }
+  },
+  {
+   "a1": "check",
+   "actions": [
+    {
+     "action": "check",
+     "ev": "1",
+     "terms": [
+      {
+       "branches": [
+        {
+         "gain": 1,
+         "path": [
+          "check",
+          "check"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "V",
+       "posterior": "5/11",
+       "value": "1"
+      },
+      {
+       "branches": [
+        {
+         "gain": 1,
+         "path": [
+          "check",
+          "check"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "D",
+       "posterior": "6/11",
+       "value": "1"
+      }
+     ]
+    },
+    {
+     "action": "mise",
+     "ev": "56/33",
+     "terms": [
+      {
+       "branches": [
+        {
+         "gain": 2,
+         "path": [
+          "check",
+          "mise",
+          "suit"
+         ],
+         "prob": "1/3"
+        },
+        {
+         "gain": 1,
+         "path": [
+          "check",
+          "mise",
+          "couche"
+         ],
+         "prob": "2/3"
+        }
+       ],
+       "card": "V",
+       "posterior": "5/11",
+       "value": "4/3"
+      },
+      {
+       "branches": [
+        {
+         "gain": 2,
+         "path": [
+          "check",
+          "mise",
+          "suit"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "D",
+       "posterior": "6/11",
+       "value": "2"
+      }
+     ]
+    }
+   ],
+   "best": {
+    "actions": [
+     "mise"
+    ],
+    "margin": "23/33",
+    "tie": false
+   },
+   "c2": "R",
+   "impossible": false,
+   "profile": "collant",
+   "table": {
+    "rows": [
+     {
+      "card": "V",
+      "likelihood": "5/6",
+      "posterior": "5/11",
+      "prior": "1/2",
+      "product": "5/12"
+     },
+     {
+      "card": "D",
+      "likelihood": "1",
+      "posterior": "6/11",
+      "prior": "1/2",
+      "product": "1/2"
+     }
+    ],
+    "total": "11/12"
+   }
+  },
+  {
+   "a1": "mise",
+   "actions": [
+    {
+     "action": "suit",
+     "ev": "-2",
+     "terms": [
+      {
+       "branches": [
+        {
+         "gain": -2,
+         "path": [
+          "mise",
+          "suit"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "D",
+       "posterior": "0",
+       "value": "-2"
+      },
+      {
+       "branches": [
+        {
+         "gain": -2,
+         "path": [
+          "mise",
+          "suit"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "R",
+       "posterior": "1",
+       "value": "-2"
+      }
+     ]
+    },
+    {
+     "action": "couche",
+     "ev": "-1",
+     "terms": [
+      {
+       "branches": [
+        {
+         "gain": -1,
+         "path": [
+          "mise",
+          "couche"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "D",
+       "posterior": "0",
+       "value": "-1"
+      },
+      {
+       "branches": [
+        {
+         "gain": -1,
+         "path": [
+          "mise",
+          "couche"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "R",
+       "posterior": "1",
+       "value": "-1"
+      }
+     ]
+    }
+   ],
+   "best": {
+    "actions": [
+     "couche"
+    ],
+    "margin": "1",
+    "tie": false
+   },
+   "c2": "V",
+   "impossible": false,
+   "profile": "libre_mise_impossible",
+   "table": {
+    "rows": [
+     {
+      "card": "D",
+      "likelihood": "0",
+      "posterior": "0",
+      "prior": "1/2",
+      "product": "0"
+     },
+     {
+      "card": "R",
+      "likelihood": "1/4",
+      "posterior": "1",
+      "prior": "1/2",
+      "product": "1/8"
+     }
+    ],
+    "total": "1/8"
+   }
+  },
+  {
+   "a1": "check",
+   "actions": [
+    {
+     "action": "check",
+     "ev": "-1",
+     "terms": [
+      {
+       "branches": [
+        {
+         "gain": -1,
+         "path": [
+          "check",
+          "check"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "D",
+       "posterior": "4/7",
+       "value": "-1"
+      },
+      {
+       "branches": [
+        {
+         "gain": -1,
+         "path": [
+          "check",
+          "check"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "R",
+       "posterior": "3/7",
+       "value": "-1"
+      }
+     ]
+    },
+    {
+     "action": "mise",
+     "ev": "-8/7",
+     "terms": [
+      {
+       "branches": [
+        {
+         "gain": -2,
+         "path": [
+          "check",
+          "mise",
+          "suit"
+         ],
+         "prob": "1/2"
+        },
+        {
+         "gain": 1,
+         "path": [
+          "check",
+          "mise",
+          "couche"
+         ],
+         "prob": "1/2"
+        }
+       ],
+       "card": "D",
+       "posterior": "4/7",
+       "value": "-1/2"
+      },
+      {
+       "branches": [
+        {
+         "gain": -2,
+         "path": [
+          "check",
+          "mise",
+          "suit"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "R",
+       "posterior": "3/7",
+       "value": "-2"
+      }
+     ]
+    }
+   ],
+   "best": {
+    "actions": [
+     "check"
+    ],
+    "margin": "1/7",
+    "tie": false
+   },
+   "c2": "V",
+   "impossible": false,
+   "profile": "libre_mise_impossible",
+   "table": {
+    "rows": [
+     {
+      "card": "D",
+      "likelihood": "1",
+      "posterior": "4/7",
+      "prior": "1/2",
+      "product": "1/2"
+     },
+     {
+      "card": "R",
+      "likelihood": "3/4",
+      "posterior": "3/7",
+      "prior": "1/2",
+      "product": "3/8"
+     }
+    ],
+    "total": "7/8"
+   }
+  },
+  {
+   "a1": "mise",
+   "actions": [
+    {
+     "action": "suit",
+     "ev": "-2",
+     "terms": [
+      {
+       "branches": [
+        {
+         "gain": 2,
+         "path": [
+          "mise",
+          "suit"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "V",
+       "posterior": "0",
+       "value": "2"
+      },
+      {
+       "branches": [
+        {
+         "gain": -2,
+         "path": [
+          "mise",
+          "suit"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "R",
+       "posterior": "1",
+       "value": "-2"
+      }
+     ]
+    },
+    {
+     "action": "couche",
+     "ev": "-1",
+     "terms": [
+      {
+       "branches": [
+        {
+         "gain": -1,
+         "path": [
+          "mise",
+          "couche"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "V",
+       "posterior": "0",
+       "value": "-1"
+      },
+      {
+       "branches": [
+        {
+         "gain": -1,
+         "path": [
+          "mise",
+          "couche"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "R",
+       "posterior": "1",
+       "value": "-1"
+      }
+     ]
+    }
+   ],
+   "best": {
+    "actions": [
+     "couche"
+    ],
+    "margin": "1",
+    "tie": false
+   },
+   "c2": "D",
+   "impossible": false,
+   "profile": "libre_mise_impossible",
+   "table": {
+    "rows": [
+     {
+      "card": "V",
+      "likelihood": "0",
+      "posterior": "0",
+      "prior": "1/2",
+      "product": "0"
+     },
+     {
+      "card": "R",
+      "likelihood": "1/4",
+      "posterior": "1",
+      "prior": "1/2",
+      "product": "1/8"
+     }
+    ],
+    "total": "1/8"
+   }
+  },
+  {
+   "a1": "check",
+   "actions": [
+    {
+     "action": "check",
+     "ev": "1/7",
+     "terms": [
+      {
+       "branches": [
+        {
+         "gain": 1,
+         "path": [
+          "check",
+          "check"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "V",
+       "posterior": "4/7",
+       "value": "1"
+      },
+      {
+       "branches": [
+        {
+         "gain": -1,
+         "path": [
+          "check",
+          "check"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "R",
+       "posterior": "3/7",
+       "value": "-1"
+      }
+     ]
+    },
+    {
+     "action": "mise",
+     "ev": "-2/7",
+     "terms": [
+      {
+       "branches": [
+        {
+         "gain": 1,
+         "path": [
+          "check",
+          "mise",
+          "couche"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "V",
+       "posterior": "4/7",
+       "value": "1"
+      },
+      {
+       "branches": [
+        {
+         "gain": -2,
+         "path": [
+          "check",
+          "mise",
+          "suit"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "R",
+       "posterior": "3/7",
+       "value": "-2"
+      }
+     ]
+    }
+   ],
+   "best": {
+    "actions": [
+     "check"
+    ],
+    "margin": "3/7",
+    "tie": false
+   },
+   "c2": "D",
+   "impossible": false,
+   "profile": "libre_mise_impossible",
+   "table": {
+    "rows": [
+     {
+      "card": "V",
+      "likelihood": "1",
+      "posterior": "4/7",
+      "prior": "1/2",
+      "product": "1/2"
+     },
+     {
+      "card": "R",
+      "likelihood": "3/4",
+      "posterior": "3/7",
+      "prior": "1/2",
+      "product": "3/8"
+     }
+    ],
+    "total": "7/8"
+   }
+  },
+  {
+   "a1": "mise",
+   "actions": null,
+   "best": null,
+   "c2": "R",
+   "impossible": true,
+   "profile": "libre_mise_impossible",
+   "table": null
+  },
+  {
+   "a1": "check",
+   "actions": [
+    {
+     "action": "check",
+     "ev": "1",
+     "terms": [
+      {
+       "branches": [
+        {
+         "gain": 1,
+         "path": [
+          "check",
+          "check"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "V",
+       "posterior": "1/2",
+       "value": "1"
+      },
+      {
+       "branches": [
+        {
+         "gain": 1,
+         "path": [
+          "check",
+          "check"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "D",
+       "posterior": "1/2",
+       "value": "1"
+      }
+     ]
+    },
+    {
+     "action": "mise",
+     "ev": "5/4",
+     "terms": [
+      {
+       "branches": [
+        {
+         "gain": 1,
+         "path": [
+          "check",
+          "mise",
+          "couche"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "V",
+       "posterior": "1/2",
+       "value": "1"
+      },
+      {
+       "branches": [
+        {
+         "gain": 2,
+         "path": [
+          "check",
+          "mise",
+          "suit"
+         ],
+         "prob": "1/2"
+        },
+        {
+         "gain": 1,
+         "path": [
+          "check",
+          "mise",
+          "couche"
+         ],
+         "prob": "1/2"
+        }
+       ],
+       "card": "D",
+       "posterior": "1/2",
+       "value": "3/2"
+      }
+     ]
+    }
+   ],
+   "best": {
+    "actions": [
+     "mise"
+    ],
+    "margin": "1/4",
+    "tie": false
+   },
+   "c2": "R",
+   "impossible": false,
+   "profile": "libre_mise_impossible",
+   "table": {
+    "rows": [
+     {
+      "card": "V",
+      "likelihood": "1",
+      "posterior": "1/2",
+      "prior": "1/2",
+      "product": "1/2"
+     },
+     {
+      "card": "D",
+      "likelihood": "1",
+      "posterior": "1/2",
+      "prior": "1/2",
+      "product": "1/2"
+     }
+    ],
+    "total": "1"
+   }
+  },
+  {
+   "a1": "mise",
+   "actions": [
+    {
+     "action": "suit",
+     "ev": "-2",
+     "terms": [
+      {
+       "branches": [
+        {
+         "gain": -2,
+         "path": [
+          "mise",
+          "suit"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "D",
+       "posterior": "1/2",
+       "value": "-2"
+      },
+      {
+       "branches": [
+        {
+         "gain": -2,
+         "path": [
+          "mise",
+          "suit"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "R",
+       "posterior": "1/2",
+       "value": "-2"
+      }
+     ]
+    },
+    {
+     "action": "couche",
+     "ev": "-1",
+     "terms": [
+      {
+       "branches": [
+        {
+         "gain": -1,
+         "path": [
+          "mise",
+          "couche"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "D",
+       "posterior": "1/2",
+       "value": "-1"
+      },
+      {
+       "branches": [
+        {
+         "gain": -1,
+         "path": [
+          "mise",
+          "couche"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "R",
+       "posterior": "1/2",
+       "value": "-1"
+      }
+     ]
+    }
+   ],
+   "best": {
+    "actions": [
+     "couche"
+    ],
+    "margin": "1",
+    "tie": false
+   },
+   "c2": "V",
+   "impossible": false,
+   "profile": "libre_check_impossible",
+   "table": {
+    "rows": [
+     {
+      "card": "D",
+      "likelihood": "1",
+      "posterior": "1/2",
+      "prior": "1/2",
+      "product": "1/2"
+     },
+     {
+      "card": "R",
+      "likelihood": "1",
+      "posterior": "1/2",
+      "prior": "1/2",
+      "product": "1/2"
+     }
+    ],
+    "total": "1"
+   }
+  },
+  {
+   "a1": "check",
+   "actions": null,
+   "best": null,
+   "c2": "V",
+   "impossible": true,
+   "profile": "libre_check_impossible",
+   "table": null
+  },
+  {
+   "a1": "mise",
+   "actions": [
+    {
+     "action": "suit",
+     "ev": "-10/7",
+     "terms": [
+      {
+       "branches": [
+        {
+         "gain": 2,
+         "path": [
+          "mise",
+          "suit"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "V",
+       "posterior": "1/7",
+       "value": "2"
+      },
+      {
+       "branches": [
+        {
+         "gain": -2,
+         "path": [
+          "mise",
+          "suit"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "R",
+       "posterior": "6/7",
+       "value": "-2"
+      }
+     ]
+    },
+    {
+     "action": "couche",
+     "ev": "-1",
+     "terms": [
+      {
+       "branches": [
+        {
+         "gain": -1,
+         "path": [
+          "mise",
+          "couche"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "V",
+       "posterior": "1/7",
+       "value": "-1"
+      },
+      {
+       "branches": [
+        {
+         "gain": -1,
+         "path": [
+          "mise",
+          "couche"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "R",
+       "posterior": "6/7",
+       "value": "-1"
+      }
+     ]
+    }
+   ],
+   "best": {
+    "actions": [
+     "couche"
+    ],
+    "margin": "3/7",
+    "tie": false
+   },
+   "c2": "D",
+   "impossible": false,
+   "profile": "libre_check_impossible",
+   "table": {
+    "rows": [
+     {
+      "card": "V",
+      "likelihood": "1/6",
+      "posterior": "1/7",
+      "prior": "1/2",
+      "product": "1/12"
+     },
+     {
+      "card": "R",
+      "likelihood": "1",
+      "posterior": "6/7",
+      "prior": "1/2",
+      "product": "1/2"
+     }
+    ],
+    "total": "7/12"
+   }
+  },
+  {
+   "a1": "check",
+   "actions": [
+    {
+     "action": "check",
+     "ev": "1",
+     "terms": [
+      {
+       "branches": [
+        {
+         "gain": 1,
+         "path": [
+          "check",
+          "check"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "V",
+       "posterior": "1",
+       "value": "1"
+      },
+      {
+       "branches": [
+        {
+         "gain": -1,
+         "path": [
+          "check",
+          "check"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "R",
+       "posterior": "0",
+       "value": "-1"
+      }
+     ]
+    },
+    {
+     "action": "mise",
+     "ev": "1",
+     "terms": [
+      {
+       "branches": [
+        {
+         "gain": 1,
+         "path": [
+          "check",
+          "mise",
+          "couche"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "V",
+       "posterior": "1",
+       "value": "1"
+      },
+      {
+       "branches": [
+        {
+         "gain": -2,
+         "path": [
+          "check",
+          "mise",
+          "suit"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "R",
+       "posterior": "0",
+       "value": "-2"
+      }
+     ]
+    }
+   ],
+   "best": {
+    "actions": [
+     "check",
+     "mise"
+    ],
+    "margin": "0",
+    "tie": true
+   },
+   "c2": "D",
+   "impossible": false,
+   "profile": "libre_check_impossible",
+   "table": {
+    "rows": [
+     {
+      "card": "V",
+      "likelihood": "5/6",
+      "posterior": "1",
+      "prior": "1/2",
+      "product": "5/12"
+     },
+     {
+      "card": "R",
+      "likelihood": "0",
+      "posterior": "0",
+      "prior": "1/2",
+      "product": "0"
+     }
+    ],
+    "total": "5/12"
+   }
+  },
+  {
+   "a1": "mise",
+   "actions": [
+    {
+     "action": "suit",
+     "ev": "2",
+     "terms": [
+      {
+       "branches": [
+        {
+         "gain": 2,
+         "path": [
+          "mise",
+          "suit"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "V",
+       "posterior": "1/7",
+       "value": "2"
+      },
+      {
+       "branches": [
+        {
+         "gain": 2,
+         "path": [
+          "mise",
+          "suit"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "D",
+       "posterior": "6/7",
+       "value": "2"
+      }
+     ]
+    },
+    {
+     "action": "couche",
+     "ev": "-1",
+     "terms": [
+      {
+       "branches": [
+        {
+         "gain": -1,
+         "path": [
+          "mise",
+          "couche"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "V",
+       "posterior": "1/7",
+       "value": "-1"
+      },
+      {
+       "branches": [
+        {
+         "gain": -1,
+         "path": [
+          "mise",
+          "couche"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "D",
+       "posterior": "6/7",
+       "value": "-1"
+      }
+     ]
+    }
+   ],
+   "best": {
+    "actions": [
+     "suit"
+    ],
+    "margin": "3",
+    "tie": false
+   },
+   "c2": "R",
+   "impossible": false,
+   "profile": "libre_check_impossible",
+   "table": {
+    "rows": [
+     {
+      "card": "V",
+      "likelihood": "1/6",
+      "posterior": "1/7",
+      "prior": "1/2",
+      "product": "1/12"
+     },
+     {
+      "card": "D",
+      "likelihood": "1",
+      "posterior": "6/7",
+      "prior": "1/2",
+      "product": "1/2"
+     }
+    ],
+    "total": "7/12"
+   }
+  },
+  {
+   "a1": "check",
+   "actions": [
+    {
+     "action": "check",
+     "ev": "1",
+     "terms": [
+      {
+       "branches": [
+        {
+         "gain": 1,
+         "path": [
+          "check",
+          "check"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "V",
+       "posterior": "1",
+       "value": "1"
+      },
+      {
+       "branches": [
+        {
+         "gain": 1,
+         "path": [
+          "check",
+          "check"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "D",
+       "posterior": "0",
+       "value": "1"
+      }
+     ]
+    },
+    {
+     "action": "mise",
+     "ev": "1",
+     "terms": [
+      {
+       "branches": [
+        {
+         "gain": 1,
+         "path": [
+          "check",
+          "mise",
+          "couche"
+         ],
+         "prob": "1"
+        }
+       ],
+       "card": "V",
+       "posterior": "1",
+       "value": "1"
+      },
+      {
+       "branches": [
+        {
+         "gain": 2,
+         "path": [
+          "check",
+          "mise",
+          "suit"
+         ],
+         "prob": "1/2"
+        },
+        {
+         "gain": 1,
+         "path": [
+          "check",
+          "mise",
+          "couche"
+         ],
+         "prob": "1/2"
+        }
+       ],
+       "card": "D",
+       "posterior": "0",
+       "value": "3/2"
+      }
+     ]
+    }
+   ],
+   "best": {
+    "actions": [
+     "check",
+     "mise"
+    ],
+    "margin": "0",
+    "tie": true
+   },
+   "c2": "R",
+   "impossible": false,
+   "profile": "libre_check_impossible",
+   "table": {
+    "rows": [
+     {
+      "card": "V",
+      "likelihood": "5/6",
+      "posterior": "1",
+      "prior": "1/2",
+      "product": "5/12"
+     },
+     {
+      "card": "D",
+      "likelihood": "0",
+      "posterior": "0",
+      "prior": "1/2",
+      "product": "0"
+     }
+    ],
+    "total": "5/12"
+   }
+  }
+ ],
+ "generator": "scripts/export_fixtures.py",
+ "profiles": [
+  {
+   "name": "nash_alpha_0",
+   "p1": {
+    "bet": {
+     "D": "0",
+     "R": "0",
+     "V": "0"
+    },
+    "call": {
+     "D": "1/3",
+     "R": "1",
+     "V": "0"
+    }
+   }
+  },
+  {
+   "name": "nash_alpha_1_12",
+   "p1": {
+    "bet": {
+     "D": "0",
+     "R": "1/4",
+     "V": "1/12"
+    },
+    "call": {
+     "D": "5/12",
+     "R": "1",
+     "V": "0"
+    }
+   }
+  },
+  {
+   "name": "nash_alpha_1_6",
+   "p1": {
+    "bet": {
+     "D": "0",
+     "R": "1/2",
+     "V": "1/6"
+    },
+    "call": {
+     "D": "1/2",
+     "R": "1",
+     "V": "0"
+    }
+   }
+  },
+  {
+   "name": "nash_alpha_1_4",
+   "p1": {
+    "bet": {
+     "D": "0",
+     "R": "3/4",
+     "V": "1/4"
+    },
+    "call": {
+     "D": "7/12",
+     "R": "1",
+     "V": "0"
+    }
+   }
+  },
+  {
+   "name": "nash_alpha_1_3",
+   "p1": {
+    "bet": {
+     "D": "0",
+     "R": "1",
+     "V": "1/3"
+    },
+    "call": {
+     "D": "2/3",
+     "R": "1",
+     "V": "0"
+    }
+   }
+  },
+  {
+   "name": "bluffeur",
+   "p1": {
+    "bet": {
+     "D": "0",
+     "R": "1/2",
+     "V": "1/2"
+    },
+    "call": {
+     "D": "1/2",
+     "R": "1",
+     "V": "0"
+    }
+   }
+  },
+  {
+   "name": "passif",
+   "p1": {
+    "bet": {
+     "D": "0",
+     "R": "1/6",
+     "V": "1/12"
+    },
+    "call": {
+     "D": "1/2",
+     "R": "1",
+     "V": "0"
+    }
+   }
+  },
+  {
+   "name": "trop_prudent",
+   "p1": {
+    "bet": {
+     "D": "0",
+     "R": "1/2",
+     "V": "1/6"
+    },
+    "call": {
+     "D": "1/6",
+     "R": "1",
+     "V": "0"
+    }
+   }
+  },
+  {
+   "name": "collant",
+   "p1": {
+    "bet": {
+     "D": "0",
+     "R": "1/2",
+     "V": "1/6"
+    },
+    "call": {
+     "D": "1",
+     "R": "1",
+     "V": "1/3"
+    }
+   }
+  },
+  {
+   "name": "libre_mise_impossible",
+   "p1": {
+    "bet": {
+     "D": "0",
+     "R": "1/4",
+     "V": "0"
+    },
+    "call": {
+     "D": "1/2",
+     "R": "1",
+     "V": "0"
+    }
+   }
+  },
+  {
+   "name": "libre_check_impossible",
+   "p1": {
+    "bet": {
+     "D": "1",
+     "R": "1",
+     "V": "1/6"
+    },
+    "call": {
+     "D": "1/2",
+     "R": "1",
+     "V": "0"
+    }
+   }
+  }
+ ],
+ "schema": 1,
+ "values": [
+  {
+   "best_response_j2": "1/18",
+   "exploitation": "0",
+   "nash_j2": "1/18",
+   "profile": "nash_alpha_0"
+  },
+  {
+   "best_response_j2": "1/18",
+   "exploitation": "0",
+   "nash_j2": "1/18",
+   "profile": "nash_alpha_1_12"
+  },
+  {
+   "best_response_j2": "1/18",
+   "exploitation": "0",
+   "nash_j2": "1/18",
+   "profile": "nash_alpha_1_6"
+  },
+  {
+   "best_response_j2": "1/18",
+   "exploitation": "0",
+   "nash_j2": "1/18",
+   "profile": "nash_alpha_1_4"
+  },
+  {
+   "best_response_j2": "1/18",
+   "exploitation": "0",
+   "nash_j2": "1/18",
+   "profile": "nash_alpha_1_3"
+  },
+  {
+   "best_response_j2": "1/6",
+   "exploitation": "1/9",
+   "nash_j2": "1/18",
+   "profile": "bluffeur"
+  },
+  {
+   "best_response_j2": "1/12",
+   "exploitation": "1/36",
+   "nash_j2": "1/18",
+   "profile": "passif"
+  },
+  {
+   "best_response_j2": "1/6",
+   "exploitation": "1/9",
+   "nash_j2": "1/18",
+   "profile": "trop_prudent"
+  },
+  {
+   "best_response_j2": "5/27",
+   "exploitation": "1/12",
+   "nash_j2": "11/108",
+   "profile": "collant"
+  },
+  {
+   "best_response_j2": "1/12",
+   "exploitation": "1/36",
+   "nash_j2": "1/18",
+   "profile": "libre_mise_impossible"
+  },
+  {
+   "best_response_j2": "5/36",
+   "exploitation": "1/36",
+   "nash_j2": "1/9",
+   "profile": "libre_check_impossible"
+  }
+ ]
+}
