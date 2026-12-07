@@ -58,6 +58,20 @@ export const fr = {
   'bayes.impossible.title': 'Observation impossible',
   'bayes.impossible':
     'Avec ce profil, J1 ne joue jamais « {action} » avec aucune des cartes qu’il peut tenir : la vraisemblance totale vaut 0, il n’y a donc pas de posterior à calculer. Choisissez une autre action observée ou un autre profil.',
+
+  'ev.title': 'Espérance de gain de J2, action par action',
+  'ev.if': 'Si J2 choisit « {action} »',
+  'ev.posterior': 'Posterior',
+  'ev.gain': 'Gain net de J2',
+  'ev.value': 'Valeur pour cette carte',
+  'ev.product': 'Posterior × valeur',
+  'ev.total': 'Espérance de l’action',
+  'ev.branch.suit': 'J1 suit',
+  'ev.branch.couche': 'J1 se couche',
+  'ev.branch.prob': 'probabilité',
+  'ev.best': 'Meilleure action : « {action} »',
+  'ev.margin': 'Avance sur « {other} » :',
+  'ev.tie': 'J2 est indifférent : « {a} » et « {b} » ont la même espérance de gain :',
 }
 
 export type MessageKey = keyof typeof fr
