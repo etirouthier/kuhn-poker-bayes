@@ -132,14 +132,14 @@ animation fausse ou approximative sans le dire serait pire que pas d'animation.
 - Use `fractions.Fraction` for exact enumeration (`outcomes`, `hidden_probability`, `nash_p1`); compare with `Fraction(...)` literals in tests.
 - Use `float` in estimators; compare with `assertAlmostEqual(..., delta=...)`.
 - Probabilities are assembled from complementary terms (`1 - p`) rather than recomputed independently, so each outcome set sums to one. Preserve this property when adding outcomes.
-- Use `float("nan")` as the sentinel for "no data" in `naive` (`kuhn_bayes/estimate.py`); `em` keeps the previous value when a parameter has no data. Do not silently substitute zero.
-- Zero-denominator guard pattern: `if z == 0:` fall back to a uniform distribution (`posterior_c1`), or `total > 0` check (`_ratio`).
+- "No data" and "impossible observation" are `None`, never `float("nan")` and never a substituted value: `naive` returns `None` for a parameter with no revealed card, `posterior_c1` returns `None` when the observation has zero likelihood (`kuhn_bayes/estimate.py`). `em` keeps the previous value when a parameter has no data; this is the one documented carry-over (D-15). Do not silently substitute zero.
+- Zero-denominator guard pattern: return `None` when the total likelihood is zero (`posterior_c1`); `em` and `gibbs` turn that `None` into a `ValueError` naming the impossible hand. `_ratio` keeps its `total > 0` check. Never substitute a uniform posterior: it hides a model that cannot explain the data and would freeze wrong numbers into fixtures.
 
 ## Error Handling
 
-- No custom exception classes. The library raises nothing explicitly; degenerate inputs are handled by return-value fallbacks (uniform posterior, NaN, previous parameter value) documented in the function docstring or inline comment.
+- No custom exception classes. Invalid inputs raise `ValueError` with a clear message (`iterations < 1`, `burn_in >= iterations`, non-positive Beta prior in `gibbs`, an impossible hand in `em` and `gibbs`); "no data" and "impossible observation" are `None` (D-15). Scripts convert a library `ValueError` into `parser.error(str(e))`.
 - Assertions are not used for runtime validation.
-- Scripts validate CLI input through argparse types (`type=Fraction`, `type=int`, `type=float`, `nargs=2`). Do not add manual `try/except` around argparse-validated input.
+- Scripts validate CLI input through argparse types (`type=Fraction`, `type=int`, `type=float`, `nargs=2`). Do not add manual `try/except` around argparse-validated input; `try/except ValueError` is allowed only around the call into the library.
 - Random sampling in `simulate_hand` and `gibbs` takes an explicit `random.Random` (or `seed`) so behaviour is reproducible. Never use the global `random` module.
 
 ## Logging
@@ -287,8 +287,8 @@ animation fausse ou approximative sans le dire serait pire que pas d'animation.
 
 ## Error Handling
 
-- Return a sentinel (`nan`) or the previous value instead of raising when data are insufficient.
-- `summarize()` indexes into sorted samples without guarding an empty list; callers must ensure `samples` is non-empty (`gibbs()` returns an empty list if `iterations <= burn_in`).
+- Invalid inputs raise `ValueError`; "no data" and "impossible observation" return `None` (D-15). `em` keeps the previous value for a parameter with no data.
+- `gibbs()` refuses `burn_in >= iterations` with `ValueError`.
 
 ## Cross-Cutting Concerns
 
