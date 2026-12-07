@@ -9,7 +9,7 @@ from kuhn_bayes.model import CARDS, nash_p1, simulate
 
 
 def fmt(params: dict) -> str:
-    return "  ".join(f"{c}={params[c]:.3f}" for c in CARDS)
+    return "  ".join(f"{c}=" + ("pas de donnee" if params[c] is None else f"{params[c]:.3f}") for c in CARDS)
 
 
 def main() -> None:

@@ -1,0 +1,9 @@
+[project]
+name = "kuhn-bayes"
+version = "0.1.0"
+description = "Kuhn poker and Bayesian networks: exact reference model, estimators (naive, EM, Gibbs)"
+requires-python = ">=3.11"
+dependencies = []
+
+[tool.setuptools]
+packages = ["kuhn_bayes"]
