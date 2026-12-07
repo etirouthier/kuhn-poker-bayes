@@ -18,7 +18,7 @@ Requirements for initial release. Each maps to roadmap phases.
 ### Socle web (WEB)
 
 - [ ] **WEB-01**: L'apprenant ouvre le simulateur par un lien GitHub Pages, sans installation, sur ordinateur ou téléphone
-- [ ] **WEB-02**: L'apprenant bascule entre français et anglais à tout moment sans perdre son état ; chaque texte existe dans les deux langues
+- [x] **WEB-02**: L'apprenant bascule entre français et anglais à tout moment sans perdre son état ; chaque texte existe dans les deux langues
 - [x] **WEB-03**: Les nombres du moteur web concordent avec les fixtures Python en CI (égalité exacte pour les rationnels, 1e-12 pour les flottants déterministes, test statistique pour les sorties aléatoires)
 - [ ] **WEB-04**: Le jeu est défini une seule fois (réseau bayésien construit à partir des CPD) ; énumération, simulation et inférence en dérivent
 - [ ] **WEB-05**: L'apprenant voit et peut fixer la graine ; la même graine rejoue la même session
@@ -111,7 +111,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | REF-04 | Phase 4 | Pending |
 | REF-05 | Phase 1 | Complete |
 | WEB-01 | Phase 1 | Pending |
-| WEB-02 | Phase 1 | Pending |
+| WEB-02 | Phase 1 | Complete |
 | WEB-03 | Phase 1 | Complete |
 | WEB-04 | Phase 1 | Pending |
 | WEB-05 | Phase 3 | Pending |

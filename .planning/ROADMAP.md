@@ -36,7 +36,7 @@ Decimal phases appear between their surrounding integers in numeric order.
   3. Les nombres de la page dérivent d'une seule définition du jeu (réseau construit à partir des CPD) et concordent en CI avec les fixtures Python : 11/27 pour la probabilité que la carte de J1 reste cachée à l'équilibre (α = 1/6), valeur −1/18 pour J1 à l'équilibre quel que soit α, somme nulle sur chaque feuille.
   4. La référence Python refuse α hors de [0, 1/3], un burn-in ≥ itérations et un prior non positif, répond « pas de donnée » au lieu de NaN, et son EM trace la log-vraisemblance observée à chaque itération et s'arrête selon une tolérance.
   5. Le script d'export écrit les fixtures JSON versionnées (probabilités exactes, étape E, naïf, EM, EV, meilleure réponse) ; une fixture périmée fait échouer la CI, et le déploiement sur Pages n'a lieu qu'après des tests verts. Le posterior exact rejoindra ce script en phase 4.
-**Plans**: 15/18 plans executed
+**Plans**: 16/18 plans executed
 
 Plans:
 **Wave 1**
@@ -69,7 +69,7 @@ Plans:
 - [x] 01-08-PLAN.md — Profils de J1 et curseurs exacts au pas de 1/12 à l'écran (vague 7)
 
 **Wave 8** *(blocked on Wave 7 completion)*
-- [ ] 01-10-PLAN.md — Règles, arbre de jeu avec gains, réseau bayésien, navigation et ordre de lecture (vague 8)
+- [x] 01-10-PLAN.md — Règles, arbre de jeu avec gains, réseau bayésien, navigation et ordre de lecture (vague 8)
 
 **Wave 9** *(blocked on Wave 8 completion)*
 - [ ] 01-11-PLAN.md — Main jouable en J2, tirage ancestral validé à 4σ, usage à 390 px (vague 9)
@@ -149,7 +149,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Socle vérifié et calculateur de J2 | 15/18 | In Progress | - |
+| 1. Socle vérifié et calculateur de J2 | 16/18 | In Progress | - |
 | 2. Module 1, inférence visualisée | 0/TBD | Not started | - |
 | 3. Module 2, estimation et match | 0/TBD | Not started | - |
 | 4. Module 3, posterior en ligne et partie humaine | 0/TBD | Not started | - |
