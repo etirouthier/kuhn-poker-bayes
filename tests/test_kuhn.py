@@ -2,6 +2,7 @@ import subprocess
 import sys
 import unittest
 from fractions import Fraction
+from unittest import mock
 
 from kuhn_bayes.estimate import check_legal, em, gibbs, naive, posterior_c1, summarize
 from kuhn_bayes.model import CARDS, NASH_P2, Hand, hidden_probability, nash_p1, outcomes, simulate
@@ -156,6 +157,30 @@ class EMTrace(unittest.TestCase):
     def test_negative_tolerance_is_rejected(self):
         with self.assertRaises(ValueError):
             em(self.hands, tol=-1e-3)
+
+    def _em_with_loglik_sequence(self, values, iterations):
+        """em() whose observed log-likelihood is scripted (a = b = 0, so log-posterior == log-likelihood)."""
+        with mock.patch("kuhn_bayes.estimate.observed_loglik", side_effect=values):
+            return em(self.hands[:20], iterations=iterations, tol=1e-6)
+
+    def test_log_posterior_decrease_is_an_error_not_convergence(self):
+        # A real drop satisfies "gain < tol" but must never be reported as converged.
+        with self.assertRaisesRegex(ArithmeticError, "decreased at iteration 1"):
+            self._em_with_loglik_sequence([-100.0, -100.5], iterations=5)
+
+    def test_decrease_within_float_noise_is_not_convergence(self):
+        result = self._em_with_loglik_sequence([-100.0, -100.0 - 1e-12], iterations=1)
+        self.assertFalse(result.converged)
+
+    def test_small_non_negative_gain_converges(self):
+        # noise drop (not converged), then a gain of 1e-12 >= 0 and < tol: converged at iteration 2.
+        result = self._em_with_loglik_sequence([-100.0, -100.0 - 1e-12, -100.0], iterations=5)
+        self.assertTrue(result.converged)
+        self.assertEqual(len(result.trace), 3)
+
+    def test_zero_gain_converges(self):
+        result = self._em_with_loglik_sequence([-100.0, -100.0], iterations=5)
+        self.assertTrue(result.converged)
 
     def test_on_iteration_called_once_per_iteration(self):
         calls = []

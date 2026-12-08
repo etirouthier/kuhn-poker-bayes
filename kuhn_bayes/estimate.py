@@ -20,6 +20,8 @@ from typing import Callable, Optional
 from .model import CARDS, Hand
 
 Params = dict[str, float]
+# Largest log-posterior decrease tolerated as floating-point noise in em(); same value as the fixture exporter's.
+LOGPOST_DECREASE_TOLERANCE = 1e-9
 MaybeParams = dict[str, Optional[float]]  # None: no data to estimate this parameter
 
 
@@ -173,7 +175,7 @@ class EMResult:
     theta: Params
     phi: Params
     trace: list[EMStep]  # step 0 (initial parameters) then one step per iteration
-    converged: bool  # True if stopped because the log-posterior gain fell below tol
+    converged: bool  # True if stopped because the log-posterior gain fell below tol (and was >= 0)
 
 
 def em(
@@ -191,8 +193,10 @@ def em(
     A parameter with no data at all keeps its previous value.
     The trace records, at every step, the observed log-likelihood and the log-posterior. EM
     increases the log-posterior monotonically; with a prior the log-likelihood alone may drop.
-    Stops when the log-posterior gain is below tol (converged=True) or after `iterations`
-    iterations; tol = 0 never stops early, so exactly `iterations` iterations run.
+    Stops when the log-posterior gain is non-negative and below tol (converged=True) or after
+    `iterations` iterations; tol = 0 never stops early, so exactly `iterations` iterations run.
+    A decrease is never convergence: one larger than LOGPOST_DECREASE_TOLERANCE raises
+    ArithmeticError (a bug signal), a smaller one (float noise) just lets the iteration go on.
     Raises ValueError if iterations < 1, a < 0, b < 0 or tol < 0, or if a hand is impossible
     under the current parameters (no posterior, see posterior_c1).
     """
@@ -220,7 +224,11 @@ def em(
         trace.append(EMStep(k, theta, phi, loglik, loglik + log_prior(theta, phi, a, b)))
         if on_iteration:
             on_iteration(k, theta, phi)
-        if tol > 0 and trace[-1].log_posterior - trace[-2].log_posterior < tol:
+        gain = trace[-1].log_posterior - trace[-2].log_posterior
+        if gain < -LOGPOST_DECREASE_TOLERANCE:
+            # EM never decreases the log-posterior: a real drop is a bug, not convergence.
+            raise ArithmeticError(f"log-posterior decreased at iteration {k}: {gain}")
+        if tol > 0 and 0 <= gain < tol:  # a drop within float noise (< 0) is not convergence either
             converged = True
             break
     return EMResult(theta, phi, trace, converged)
