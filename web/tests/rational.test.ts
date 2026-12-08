@@ -65,3 +65,31 @@ describe('Rational.toDecimal (BigInt, demi-ecart vers l infini)', () => {
     expect(() => of(1, 2).toDecimal(1.5)).toThrow(RangeError)
   })
 })
+
+describe('Rational.toNumber (jamais de NaN silencieux)', () => {
+  it('reste exact sur les valeurs ordinaires', () => {
+    expect(of(1, 4).toNumber()).toBe(0.25)
+    expect(of(-3, 8).toNumber()).toBe(-0.375)
+    expect(Rational.ZERO.toNumber()).toBe(0)
+  })
+
+  it('met les operandes hors plage a l echelle au lieu de renvoyer NaN', () => {
+    const x = of(10n ** 400n, 10n ** 400n + 1n).toNumber()
+    expect(Number.isFinite(x)).toBe(true)
+    expect(x).toBeCloseTo(1, 12)
+    expect(of(-(10n ** 400n), 2n * 10n ** 400n).toNumber()).toBeCloseTo(-0.5, 12)
+    expect(of(10n ** 400n + 1n, 10n ** 400n).toNumber()).toBeCloseTo(1, 12)
+  })
+
+  it('ne leve pas a tort quand le quotient tient dans un flottant', () => {
+    expect(of(2n ** 1010n, 3n).toNumber()).toBeCloseTo(2 ** 1010 / 3, -290)
+    expect(of(2n ** 1100n, 2n ** 1090n).toNumber()).toBe(1024)
+    expect(of(1n, 3n * 2n ** 1100n).toNumber()).toBe(0)
+  })
+
+  it('leve une RangeError quand le quotient depasse la plage des flottants', () => {
+    expect(() => of(10n ** 400n, 3n).toNumber()).toThrow(RangeError)
+    expect(() => of(2n ** 1030n, 1n).toNumber()).toThrow(RangeError)
+    expect(() => of(-(10n ** 400n), 3n).toNumber()).toThrow(RangeError)
+  })
+})

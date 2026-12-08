@@ -89,8 +89,28 @@ export class Rational {
     return this.d === 1n ? this.n.toString() : `${this.n}/${this.d}`
   }
 
+  /**
+   * Nearest-float approximation, for the display border and the float field only.
+   * Never a silent NaN/Infinity: when an operand is beyond the float range, the quotient is
+   * computed in BigInt (about 64 significant bits) and rescaled by a power of two; a quotient
+   * that does not fit a finite float throws a RangeError. Underflow rounds to 0, as float() does.
+   */
   toNumber(): number {
-    return Number(this.n) / Number(this.d)
+    const n = Number(this.n)
+    const d = Number(this.d)
+    let x = n / d
+    if (!Number.isFinite(n) || !Number.isFinite(d)) {
+      const abs = this.n < 0n ? -this.n : this.n
+      const k = 64 - (abs.toString(2).length - this.d.toString(2).length) // q has 64 or 65 bits
+      const q = k >= 0 ? (abs << BigInt(k)) / this.d : abs / (this.d << BigInt(-k))
+      const half = Math.trunc(-k / 2)
+      x = Number(q) * 2 ** half * 2 ** (-k - half)
+      if (this.n < 0n) x = -x
+    }
+    if (!Number.isFinite(x)) {
+      throw new RangeError(`Rational.toNumber: ${this.toString()} hors de la plage des flottants`)
+    }
+    return x
   }
 
   /**
