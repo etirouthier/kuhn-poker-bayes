@@ -36,7 +36,7 @@ Decimal phases appear between their surrounding integers in numeric order.
   3. Les nombres de la page dérivent d'une seule définition du jeu (réseau construit à partir des CPD) et concordent en CI avec les fixtures Python : 11/27 pour la probabilité que la carte de J1 reste cachée à l'équilibre (α = 1/6), valeur −1/18 pour J1 à l'équilibre quel que soit α, somme nulle sur chaque feuille.
   4. La référence Python refuse α hors de [0, 1/3], un burn-in ≥ itérations et un prior non positif, répond « pas de donnée » au lieu de NaN, et son EM trace la log-vraisemblance observée à chaque itération et s'arrête selon une tolérance.
   5. Le script d'export écrit les fixtures JSON versionnées (probabilités exactes, étape E, naïf, EM, EV, meilleure réponse) ; une fixture périmée fait échouer la CI, et le déploiement sur Pages n'a lieu qu'après des tests verts. Le posterior exact rejoindra ce script en phase 4.
-**Plans**: 17/18 plans executed
+**Plans**: 18/18 plans executed
 
 Plans:
 **Wave 1**
@@ -75,7 +75,7 @@ Plans:
 - [x] 01-11-PLAN.md — Main jouable en J2, tirage ancestral validé à 4σ, usage à 390 px (vague 9)
 
 **Wave 10** *(blocked on Wave 9 completion)*
-- [ ] 01-12-PLAN.md — Page hôte finie (favicon, noscript bilingue) et publication sur GitHub Pages après l'action humaine D-21 (vague 10)
+- [x] 01-12-PLAN.md — Page hôte finie (favicon, noscript bilingue) et publication sur GitHub Pages après l'action humaine D-21 (vague 10)
 
 **UI hint**: yes
 **Research flag**: Patrons standards, pas de recherche. À l'installation : vérifier la `base` de Vite sous le sous-chemin Pages (smoke test sur le build), `.nojekyll`, routage par hash, versions épinglées (TypeScript ~6.0). Trancher le chemin des fixtures (`web/tests/fixtures/` ou `web/test/fixtures/`). Confirmer par la référence corrigée la valeur attendue au Nash pour le Module 2.
@@ -149,7 +149,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Socle vérifié et calculateur de J2 | 17/18 | In Progress | - |
+| 1. Socle vérifié et calculateur de J2 | 18/18 | In Progress | - |
 | 2. Module 1, inférence visualisée | 0/TBD | Not started | - |
 | 3. Module 2, estimation et match | 0/TBD | Not started | - |
 | 4. Module 3, posterior en ligne et partie humaine | 0/TBD | Not started | - |
