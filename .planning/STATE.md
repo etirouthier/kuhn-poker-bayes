@@ -4,10 +4,10 @@ current_phase: 02
 current_phase_name: Module 1, inférence visualisée
 status: executing
 stopped_at: Phase 2 UI-SPEC approved
-last_updated: "2026-12-08T21:40:19.991Z"
-last_activity: 2026-12-07
-last_activity_desc: Phase 01 execution started
-state_head: a887e714268f6a176b351161abbb69d19c00e151
+last_updated: "2026-12-08T21:41:24.036Z"
+last_activity: 2026-12-08
+last_activity_desc: Phase 02 execution started
+state_head: 815060b22298839a7a548a960a243ae1890c5759
 progress:
   total_phases: 5
   completed_phases: 0
@@ -23,14 +23,14 @@ progress:
 See: .planning/PROJECT.md (updated 2026-12-06)
 
 **Core value:** L'apprenant voit le raisonnement probabiliste à l'œuvre sur un jeu concret, de l'inférence à l'apprentissage puis à la décision, avec des calculs exacts et justes.
-**Current focus:** Phase 01 — Socle vérifié et calculateur de J2
+**Current focus:** Phase 02 — Module 1, inférence visualisée
 
 ## Current Position
 
-Phase: 02 (Module 1, inférence visualisée) — READY TO EXECUTE
-Plan: 18 of 18
-Status: Ready to execute
-Last activity: 2026-12-07 — Phase 01 execution started
+Phase: 02 (Module 1, inférence visualisée) — EXECUTING
+Plan: 1 of 18
+Status: Executing Phase 02
+Last activity: 2026-12-08 — Phase 02 execution started
 
 Progress: [░░░░░░░░░░] 0%
 
