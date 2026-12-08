@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { CARDS, type Card, type P2Cpd } from '../src/core/kuhn/network'
-import { UNIFORM_P2, posteriorC1 } from '../src/core/kuhn/estep'
+import { UNIFORM_P2, assertLegalHand, posteriorC1, type ObservedHand } from '../src/core/kuhn/estep'
 
 type Cpd = Record<Card, number>
 type FixtureHand = { c2: Card; a1: string; a2: string; a3: string | null; posterior: Partial<Record<Card, number>> | null }
@@ -68,6 +68,35 @@ describe('golden E-step : posterior de C1 flottant, TS contre Python', () => {
       }
     })
   }
+
+  it('leve une erreur pour une main illegale au lieu de renvoyer null (null = impossible sous theta/phi)', () => {
+    const p1 = { bet: fixture.cases[0]!.theta, call: fixture.cases[0]!.phi }
+    const illegal: ObservedHand[] = [
+      { c2: 'V', a1: 'mise', a2: 'check', a3: null }, // J2 ne peut pas checker apres une mise
+      { c2: 'V', a1: 'check', a2: 'suit', a3: null }, // J2 ne peut pas suivre apres un check
+      { c2: 'V', a1: 'check', a2: 'check', a3: 'suit' }, // pas de troisieme action apres check-check
+      { c2: 'V', a1: 'mise', a2: 'couche', a3: 'suit' }, // pas de troisieme action apres un abandon
+      { c2: 'V', a1: 'check', a2: 'mise', a3: null }, // J1 doit repondre a la mise de J2
+      { c2: 'V', a1: 'check', a2: 'mise', a3: 'check' }, // J1 repond suit ou couche
+      { c2: 'V', a1: 'relance', a2: 'suit', a3: null }, // action inconnue
+      { c2: 'X' as Card, a1: 'mise', a2: 'couche', a3: null }, // carte inconnue
+    ]
+    for (const hand of illegal) {
+      expect(() => posteriorC1(p1, hand), JSON.stringify(hand)).toThrow(/illegale/)
+      expect(() => assertLegalHand(hand), JSON.stringify(hand)).toThrow(/illegale/)
+    }
+  })
+
+  it('accepte les cinq chemins legaux', () => {
+    const legal: ObservedHand[] = [
+      { c2: 'V', a1: 'mise', a2: 'suit', a3: null },
+      { c2: 'V', a1: 'mise', a2: 'couche', a3: null },
+      { c2: 'V', a1: 'check', a2: 'check', a3: null },
+      { c2: 'V', a1: 'check', a2: 'mise', a3: 'suit' },
+      { c2: 'V', a1: 'check', a2: 'mise', a3: 'couche' },
+    ]
+    for (const hand of legal) expect(() => assertLegalHand(hand)).not.toThrow()
+  })
 
   it('a compare au moins 24 mains, dont au moins une impossible', () => {
     expect(compared).toBeGreaterThanOrEqual(24)

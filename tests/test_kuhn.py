@@ -3,7 +3,7 @@ import sys
 import unittest
 from fractions import Fraction
 
-from kuhn_bayes.estimate import em, gibbs, naive, posterior_c1, summarize
+from kuhn_bayes.estimate import check_legal, em, gibbs, naive, posterior_c1, summarize
 from kuhn_bayes.model import CARDS, NASH_P2, Hand, hidden_probability, nash_p1, outcomes, simulate
 
 
@@ -44,6 +44,31 @@ class Validation(unittest.TestCase):
         theta = {"V": 0.0, "D": 0.0, "R": 0.5}
         phi = {c: 0.5 for c in CARDS}
         self.assertIsNone(posterior_c1(Hand("R", "mise", "couche", None, None), theta, phi))
+
+    def test_illegal_hand_raises_instead_of_returning_none(self):
+        theta = {c: 0.3 for c in CARDS}
+        phi = {c: 0.5 for c in CARDS}
+        illegal = [
+            Hand("V", "mise", "check", None, None),  # J2 cannot check after a bet
+            Hand("V", "check", "suit", None, None),  # J2 cannot call after a check
+            Hand("V", "check", "check", "suit", None),  # no third action after check-check
+            Hand("V", "mise", "couche", "suit", None),  # no third action after a fold
+            Hand("V", "check", "mise", None, None),  # J1 must answer J2's bet
+            Hand("V", "check", "mise", "check", None),  # J1 answers with suit or couche
+            Hand("V", "relance", "suit", None, None),  # unknown action
+            Hand("X", "mise", "couche", None, None),  # unknown card
+            Hand("V", "mise", "suit", None, "V"),  # J1's revealed card equals J2's
+        ]
+        for hand in illegal:
+            with self.subTest(hand=hand):
+                with self.assertRaisesRegex(ValueError, "illegal hand"):
+                    posterior_c1(hand, theta, phi)
+                with self.assertRaisesRegex(ValueError, "illegal hand"):
+                    check_legal(hand)
+
+    def test_every_simulated_hand_is_legal(self):
+        for hand in self.hands:
+            check_legal(hand)
 
     def test_possible_observation_posterior_sums_to_one(self):
         q = posterior_c1(Hand("V", "mise", "couche", None, None), {c: 0.3 for c in CARDS}, {c: 0.5 for c in CARDS})

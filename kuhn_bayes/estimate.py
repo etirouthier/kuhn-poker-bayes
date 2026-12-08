@@ -38,12 +38,38 @@ def candidates(hand: Hand) -> list[str]:
     return [hand.c1] if hand.c1 else [c for c in CARDS if c != hand.c2]
 
 
+# J2's legal replies after each J1 opening (the game tree of model.py).
+_LEGAL_A2 = {"mise": ("suit", "couche"), "check": ("check", "mise")}
+
+
+def check_legal(hand: Hand) -> None:
+    """Raise ValueError if `hand` is not a possible hand of the game, whatever theta and phi are.
+
+    Illegal data (a1 = "mise" then a2 = "check", an a3 outside the check-then-mise path...) is a
+    caller error, distinct from a legal hand that theta and phi make impossible (posterior None).
+    """
+    if hand.c2 not in CARDS:
+        raise ValueError(f"illegal hand {hand}: c2 {hand.c2!r} is not a card")
+    if hand.c1 is not None and (hand.c1 not in CARDS or hand.c1 == hand.c2):
+        raise ValueError(f"illegal hand {hand}: c1 {hand.c1!r} is not a card different from c2")
+    if hand.a1 not in _LEGAL_A2:
+        raise ValueError(f"illegal hand {hand}: a1 {hand.a1!r} is neither 'mise' nor 'check'")
+    if hand.a2 not in _LEGAL_A2[hand.a1]:
+        raise ValueError(f"illegal hand {hand}: a2 {hand.a2!r} is not a legal reply to a1 {hand.a1!r}")
+    legal_a3 = ("suit", "couche") if hand.j1_faces_bet else (None,)
+    if hand.a3 not in legal_a3:
+        raise ValueError(f"illegal hand {hand}: a3 {hand.a3!r} is incoherent with the action path")
+
+
 def posterior_c1(hand: Hand, theta: Params, phi: Params) -> Optional[dict[str, float]]:
     """E-step for one hand: q_m(c) = P(C1 = c | observations ; theta, phi).
 
     Returns None when the observation is impossible under (theta, phi): every candidate card has
     likelihood zero, so there is no posterior. No fallback distribution is invented.
+    Raises ValueError for a hand that is illegal in the game itself (see check_legal): None is
+    reserved for "impossible under theta/phi".
     """
+    check_legal(hand)
     cands = candidates(hand)
     w = {c: p1_likelihood(hand, c, theta, phi) for c in cands}
     z = sum(w.values())
