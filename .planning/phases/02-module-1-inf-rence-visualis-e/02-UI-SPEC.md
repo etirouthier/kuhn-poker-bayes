@@ -1,7 +1,8 @@
 ---
 phase: "02"
 slug: "module-1-inference-visualisee"
-status: draft
+status: approved
+reviewed_at: "2026-12-08"
 shadcn_initialized: false
 preset: none
 created: "2026-12-08"
@@ -159,8 +160,8 @@ Chaque texte existe en français ET en anglais (WEB-02) ; les paramètres `{x}` 
 
 | Element | Copy |
 |---------|------|
-| Primary CTA | FR : **Lecture** (`ctl.play`) — EN : **Play**. Bouton primaire de chaque animation. Une fois l'animation terminée il devient **Rejouer** / **Replay** (remise à zéro puis lecture) ; pendant la lecture, **Pause** |
-| Secondary CTA | FR : **Remise à zéro** (`ctl.reset`) — EN : **Reset** ; icône seule avec `aria-label` et `title` |
+| Primary CTA | FR : **Lancer l'animation** (`ctl.play`) — EN : **Play animation**. Bouton primaire de chaque animation. Une fois l'animation terminée il devient **Rejouer** / **Replay** (remise à zéro puis lecture) ; pendant la lecture, **Pause** |
+| Secondary CTA | FR : **Réinitialiser l'animation** (`ctl.reset`) — EN : **Reset animation** ; icône seule avec `aria-label` et `title` |
 | Empty state heading | Sans objet : le module n'a aucun état vide. Il est toujours calculable (le scénario de phase 1 est toujours complet ; défaut : Dame, mise, Nash ; `a2` prend par défaut le premier coup légal) |
 | Empty state body | Sans objet. Sans JavaScript, le `<noscript>` de phase 1 couvre toute la page |
 | Error state | **Observation impossible** (`bayes.impossible.title`, clé de phase 1 réutilisée) suivie d'un corps propre à chaque sous-section : le problème (la masse totale Z vaut 0, aucune carte ni aucun coup ne produit cette observation avec ces stratégies) et la sortie (changer l'action observée, le profil de J1 ou une probabilité de J2). Aucune division par zéro, aucun posterior, aucun repli uniforme, jamais « NaN ». Le second état d'erreur, l'écart de concordance, est défensif et signale un bogue (`cc.verdict.no`) |
@@ -195,12 +196,12 @@ Chaque texte existe en français ET en anglais (WEB-02) ; les paramètres `{x}` 
 | Clé | Français | English |
 |-----|----------|---------|
 | `ctl.group` | Contrôles de l'animation | Animation controls |
-| `ctl.play` | Lecture | Play |
+| `ctl.play` | Lancer l'animation | Play animation |
 | `ctl.pause` | Pause | Pause |
 | `ctl.replay` | Rejouer | Replay |
 | `ctl.prev` | Étape précédente | Previous step |
 | `ctl.next` | Étape suivante | Next step |
-| `ctl.reset` | Remise à zéro | Reset |
+| `ctl.reset` | Réinitialiser l'animation | Reset animation |
 | `ctl.speed` | Vitesse | Speed |
 | `ctl.speed.slow` | Lente | Slow |
 | `ctl.speed.normal` | Normale | Normal |
@@ -474,6 +475,8 @@ Indicatif : le plan du moteur peut renommer les champs, mais l'interface ne lit 
 
 ### Composants réutilisés (existants) 
 
+Sous-ensemble non exhaustif : seuls les composants et modules réutilisés par la phase 2 sont listés.
+
 Enumerated by `ls web/src/ui/*.svelte | wc -l` — 10 components — svelte@5.60.2 — 2026-12-08.
 
 | Composant | Réutilisation |
@@ -488,7 +491,7 @@ Enumerated by `ls web/src/ui/*.svelte | wc -l` — 10 components — svelte@5.60
 ### Nouveaux composants
 
 **`NetworkGraph`** (extrait de `NetworkFigure`, **[contexte]** « s'anime sur la figure du réseau existante »)
-- Props : `frame?: Frame`, `prefix: 'net' | 've'` (défaut `'net'`), `motion: 'full' | 'reduced'`. **Sans `frame`, le rendu est identique octet pour octet à la figure de phase 1** (positions, `data-edge`, `data-testid="node-*"` et `network-figure`, marqueur `net-arrow`) : les tests de phase 1 ne changent pas.
+- Props : `frame?: Frame`, `prefix: 'net' | 've'` (défaut `'net'`), `motion: 'full' | 'reduced'`. **Sans `frame`, le rendu de la figure est identique octet pour octet à celui de la phase 1 (la légende sous la figure, `net.soon` → `net.more`, est exclue)** (positions, `data-edge`, `data-testid="node-*"` et `network-figure`, marqueur `net-arrow`) : les tests de phase 1 ne changent pas.
 - Avec `prefix="ve"` : `data-testid="ve-node-{v}"`, `data-edge="{parent}-{enfant}"` conservé, marqueurs `ve-arrow` et `ve-arrow-flow` (ids uniques dans le document), `data-testid="ve-figure"`. **Raison** : les deux figures cohabitent dans la page ; des ids de marqueur dupliqués ou des `data-testid` en double casseraient les e2e en mode strict.
 - Avec `frame`, `role="img"` et `aria-labelledby` = légende d'étape (`ve.figure.alt` en repli) ; le détail est dans la légende, la figure est une illustration. Chaque nœud porte un `<title>` `fig.node.aria` (« A3 : éliminé »).
 - États des nœuds (rectangles 128 × 48 conservés ; l'état écrase la ligne d'étape 14/400, le nom 16/600 reste) : 
@@ -600,7 +603,7 @@ Enumerated by `ls web/src/ui/*.svelte | wc -l` — 10 components — svelte@5.60
 
 - Éléments natifs partout (`button`, `input[type=range]`, `input[type=radio]`, `a`, `table`). **Ordre de tabulation = ordre de lecture** **[phase 1]**, aucun `tabindex` positif. Dans une sous-section animée : pastilles de l'ordre → remise à zéro, précédent, lecture, suivant → pastilles de vitesse → curseur d'étape → puces de facteurs → bulle (fermer, afficher les cases à 0, région de la table). Les nœuds du SVG ne sont **pas** focalisables : tout ce qui est interactif est HTML.
 - Touches : Espace et Entrée activent les boutons et les puces ; flèches sur les pastilles radio et les curseurs ; Début et Fin sur le curseur d'étape ; **Échap** ferme la bulle de facteur ouverte et rend le focus à sa puce. Aucune trappe de focus, aucune boîte modale.
-- Focus visible : anneau 2 px `--accent`, décalage 2 px, sur tous les contrôles, y compris les puces, les effectifs cliquables et les boutons d'ordre ; sur `<label>` de pastille via `:has(input:focus-visible)` **[phase 1]**.
+- Focus visible : anneau 2 px `--accent`, décalage 2 px (exception héritée de la phase 1 : décoration, pas espacement), sur tous les contrôles, y compris les puces, les effectifs cliquables et les boutons d'ordre ; sur `<label>` de pastille via `:has(input:focus-visible)` **[phase 1]**.
 - Annonces : `StepCaption` (`polite` en pause, `off` en lecture), zone de statut (lecture, pause, fin, remise à zéro, ordre déplacé, bulle fermée). Chaque `Frac` garde son `aria-label` parlé. Les en-têtes de colonnes ont `scope="col"`, les lignes `scope="row"`, chaque table un `<caption>`.
 - Aucune information par la couleur seule (voir « Color »). Cibles de 44 px. Contraste des tracés et des textes vérifié (voir « Color »).
 
@@ -679,12 +682,12 @@ Fichiers que les plans de la phase 2 doivent toucher ou créer, et pourquoi.
 
 ## Checker Sign-Off
 
-- [ ] Dimension 1 Copywriting: PASS
-- [ ] Dimension 2 Visuals: PASS
-- [ ] Dimension 3 Color: PASS
-- [ ] Dimension 4 Typography: PASS
-- [ ] Dimension 5 Spacing: PASS
-- [ ] Dimension 6 Registry Safety: PASS
-- [ ] Dimension 7 Inventory Provenance: PASS
+- [x] Dimension 1 Copywriting: FLAG corrigé (libellés verbe + nom)
+- [x] Dimension 2 Visuals: PASS
+- [x] Dimension 3 Color: PASS
+- [x] Dimension 4 Typography: PASS
+- [x] Dimension 5 Spacing: FLAG corrigé (décalage du focus déclaré en exception)
+- [x] Dimension 6 Registry Safety: PASS
+- [x] Dimension 7 Inventory Provenance: PASS
 
-**Approval:** pending
+**Approval:** approved 2026-12-08 (gsd-ui-checker : 5 PASS, 2 FLAG corrigés)
