@@ -11,6 +11,7 @@
   import { untrack } from 'svelte'
   import { vePlayer, veSituationKey, veTrace } from '../state/inference.svelte'
   import { t } from '../state/locale.svelte'
+  import { motionMode } from '../state/motion.svelte'
   import { scenario } from '../state/scenario.svelte'
   import { frameAt, renderMsg } from './anim/frame'
   import PlayerControls from './PlayerControls.svelte'
@@ -49,11 +50,16 @@
     <a href="#calculateur">{t('inf.recap.change')}</a>
   </div>
 
-  <section id="inf-elimination" class="sub" aria-labelledby="inf-elimination-title">
+  <section
+    id="inf-elimination"
+    class="sub"
+    aria-labelledby="inf-elimination-title"
+    data-motion={motionMode()}
+  >
     <h3 id="inf-elimination-title">{t('ve.title')}</h3>
     <p>{t('ve.intro', { vars: trace.eliminable.join(', ') })}</p>
 
-    <PlayerControls player={vePlayer} prefix="ve" {total} stepTitle={frameTitle} />
+    <PlayerControls player={vePlayer} prefix="ve" {total} stepTitle={frameTitle} motion={motionMode()} />
 
     <StepCaption
       prefix="ve"

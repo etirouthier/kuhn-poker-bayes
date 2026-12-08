@@ -62,6 +62,10 @@
   --touch-min: 44px;
   --banner-height: 60px;
   --content-max: 960px;
+
+  /* Mouvement (WEB-08) : duree d'un pas et d'un flux ; coupes en mouvement reduit */
+  --motion-step: 300ms;
+  --motion-flow: 1200ms;
 }
 
 body {
@@ -103,4 +107,14 @@ textarea {
     transition: none !important;
     animation: none !important;
   }
+}
+
+/* Meme coupure sous un conteneur d'animation en mouvement reduit (data-motion pose par motionMode) :
+   descendants et pseudo-elements, y compris les tirets animes. */
+[data-motion="reduced"],
+[data-motion="reduced"] *,
+[data-motion="reduced"] *::before,
+[data-motion="reduced"] *::after {
+  transition: none !important;
+  animation: none !important;
 }

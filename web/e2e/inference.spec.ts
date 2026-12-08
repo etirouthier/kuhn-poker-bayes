@@ -224,6 +224,38 @@ test('changer la carte de J2 apres deux pas remet l\'animation a l\'etape 0 et l
   await expect(page.getByTestId('ve-status')).toHaveText(fr['ctl.reset.auto'])
 })
 
+// Mouvement (WEB-08) : sans reduction, la mention est absente ; avec reduction systeme, elle s'affiche une fois
+// et tous les controles, lecture automatique comprise, restent disponibles.
+test('sans reduction du mouvement : data-motion="full" et aucune mention', async ({ page }) => {
+  await openAtStart(page)
+  await expect(page.getByTestId('ve-controls')).toHaveAttribute('data-motion', 'full')
+  await expect(page.locator('#inf-elimination')).toHaveAttribute('data-motion', 'full')
+  await expect(page.getByText(fr['ctl.reduced'], { exact: true })).toHaveCount(0)
+})
+
+test.describe('mouvement reduit', () => {
+  test.use({ reducedMotion: 'reduce' })
+
+  test('data-motion="reduced", mention affichee une fois, lecture rapide jusqu\'a la derniere etape', async ({
+    page,
+  }) => {
+    await openAtStart(page)
+    const controls = page.getByTestId('ve-controls')
+    await expect(controls).toHaveAttribute('data-motion', 'reduced')
+    await expect(page.locator('#inf-elimination')).toHaveAttribute('data-motion', 'reduced')
+    await expect(page.getByText(fr['ctl.reduced'], { exact: true })).toHaveCount(1)
+
+    await page.getByTestId('ve-speed-fast').check()
+    await page.getByTestId('ve-play').click()
+    await expect(controls).toHaveAttribute('data-step', String(PRESSES_TO_NORMALISE), {
+      timeout: PLAYBACK_TIMEOUT_MS,
+    })
+    await expect(controls).toHaveAttribute('data-playing', 'false')
+    await expect(page.getByTestId('ve-play')).toHaveText(fr['ctl.replay'])
+    await expect(page.getByText(fr['ctl.reduced'], { exact: true })).toHaveCount(1)
+  })
+})
+
 test('la bascule de langue garde l\'etape, la vitesse et l\'etat de lecture', async ({ page }) => {
   await openAtStart(page)
   await page.getByTestId('ve-speed-slow').check()
