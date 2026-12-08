@@ -90,3 +90,9 @@ Items acknowledged and deferred at milestone close, most recent first:
 Last session: 2026-12-07T09:45:11.959Z
 Stopped at: Phase 1 UI-SPEC approved
 Resume file: .planning/phases/01-socle-v-rifi-et-calculateur-de-j2/01-UI-SPEC.md
+
+## Deferred Verification
+
+| Phase | State | Resume |
+|-------|-------|--------|
+| 01 | verification_deferred_human (5 contrôles humains en attente dans 01-UAT.md ; Étienne a choisi de continuer en phase 2 le 2026-12-08) | /gsd-verify-work 01 |
