@@ -170,6 +170,22 @@ export const fr = {
   'ctl.step': 'Étape {k} sur {n}',
   'ctl.at.start': 'Début : il n’y a pas d’étape précédente.',
   'ctl.at.end': 'Fin : il n’y a pas d’étape suivante.',
+  'ctl.group': 'Contrôles de l’animation',
+  'ctl.play': 'Lancer l’animation',
+  'ctl.pause': 'Pause',
+  'ctl.replay': 'Rejouer',
+  'ctl.speed': 'Vitesse',
+  'ctl.speed.slow': 'Lente',
+  'ctl.speed.normal': 'Normale',
+  'ctl.speed.fast': 'Rapide',
+  'ctl.scrub': 'Aller à l’étape',
+  'ctl.step.text': 'Étape {k} sur {n} : {title}',
+  'ctl.state.playing': 'Lecture en cours',
+  'ctl.state.paused': 'En pause',
+  'ctl.reset.done': 'Animation remise à zéro.',
+  'ctl.reset.auto': 'La situation a changé : l’animation repart de la première étape.',
+  'ctl.reduced':
+    'Mouvement réduit : chaque étape s’affiche d’un coup, sans animation. Tous les contrôles restent disponibles.',
 
   've.title': 'Élimination de variables',
   've.intro':

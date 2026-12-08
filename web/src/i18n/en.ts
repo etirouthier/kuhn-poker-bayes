@@ -163,6 +163,22 @@ export const en = {
   'ctl.step': 'Step {k} of {n}',
   'ctl.at.start': 'Start: there is no previous step.',
   'ctl.at.end': 'End: there is no next step.',
+  'ctl.group': 'Animation controls',
+  'ctl.play': 'Play animation',
+  'ctl.pause': 'Pause',
+  'ctl.replay': 'Replay',
+  'ctl.speed': 'Speed',
+  'ctl.speed.slow': 'Slow',
+  'ctl.speed.normal': 'Normal',
+  'ctl.speed.fast': 'Fast',
+  'ctl.scrub': 'Go to step',
+  'ctl.step.text': 'Step {k} of {n}: {title}',
+  'ctl.state.playing': 'Playing',
+  'ctl.state.paused': 'Paused',
+  'ctl.reset.done': 'Animation reset.',
+  'ctl.reset.auto': 'The situation changed: the animation restarts from the first step.',
+  'ctl.reduced':
+    'Reduced motion: each step appears at once, without animation. All controls stay available.',
 
   've.title': 'Variable elimination',
   've.intro':
