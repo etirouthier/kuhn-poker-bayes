@@ -3,7 +3,8 @@
    * Arbre de jeu complet (D-01), SVG fait main, orientation gauche-droite. Rien n'est ecrit a la main
    * sauf la mise en page : les chemins, les gains de J2 et le joueur qui se couche viennent de
    * leafSummaries() (WEB-04) ; l'arbre est reconstruit a partir des chemins. Les gains passent par Frac.
-   * Une paire symetrique de gains (±g) est un abattage : le signe depend de la carte la plus forte.
+   * La legende de chaque feuille (abattage, J1 ou J2 se couche) suit leaf.folder, jamais le signe du gain.
+   * Une paire symetrique de gains (±g) n'a qu'un role d'affichage du montant : le signe depend de la carte la plus forte.
    */
   import { leafSummaries, type LeafSummary } from '../core/kuhn/tree'
   import { Rational } from '../core/num/rational'
@@ -112,9 +113,9 @@
               {/if}
             </div>
             <div class="caption">
-              {#if isPair(leaf.gains) || leaf.gains.length > 1}
+              {#if leaf.folder === 0}
                 {t('tree.showdown')}
-              {:else if leaf.gains[0]! < 0}
+              {:else if leaf.folder === 2}
                 {t('tree.fold.j2')}
               {:else}
                 {t('tree.fold.j1')}
