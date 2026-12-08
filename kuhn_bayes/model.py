@@ -125,6 +125,15 @@ def _slot(cpd: str, c1: str, c2: str, p1: P1Strategy, p2: P2Strategy) -> Prob:
     return p1.call[c1]  # "call1"
 
 
+def slot_probability(cpd: str, card: str, p1: P1Strategy, p2: P2Strategy) -> Prob:
+    """P(first action) at a node, read with the card of the player who acts there.
+
+    Public wrapper of `_slot`: each node reads one parameter, by the acting player's card only, so the same
+    card is passed for both positions and the unused one is ignored.
+    """
+    return _slot(cpd, card, card, p1, p2)
+
+
 def outcomes(p1: P1Strategy, p2: P2Strategy) -> Iterator[tuple[str, str, str, str, Optional[str], Prob]]:
     """Enumerate every (c1, c2, a1, a2, a3) with its exact joint probability."""
     deal = Fraction(1, 6)  # P(C1) * P(C2 | C1) = 1/3 * 1/2

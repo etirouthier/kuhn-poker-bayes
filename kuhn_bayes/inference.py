@@ -7,15 +7,23 @@ the factor algebra the web engine uses (reduce, product, sum out), so the golden
 computations that share nothing but the game tree.
 
 An observation J1 cannot produce (Z = 0) has no posterior: it is None, never NaN, never a fallback law (D-15).
+
+The second half of the module is a fourth route, written to share nothing with `outcomes` (nor with the web
+engine): a mini-factor made of dictionaries, whose CPDs are read off the game tree `TREE` and whose tables
+(evidence, products, sums) are the reference for every table the web engine shows. Only `evidence_masses`
+enumerates; `cpd_factors` and `elimination_tables` never do.
+
+Network structure (the same as `PARENTS` on the web side): C1; C2 | C1; A1 | C1; A2 | C2, A1; A3 | C1, A1, A2.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
 from fractions import Fraction
-from typing import Optional
+from itertools import product
+from typing import Callable, Optional
 
-from .model import CARDS, TREE, P1Strategy, P2Strategy, Prob, outcomes
+from .model import CARDS, TREE, Decision, P1Strategy, P2Strategy, Prob, outcomes, slot_probability
 
 
 @dataclass(frozen=True)
@@ -40,3 +48,208 @@ def evidence_masses(p1: P1Strategy, p2: P2Strategy, c2: str, a1: str) -> Evidenc
     if z == 0:
         return EvidenceMasses(masses, z, None)  # D-15: no division, no substituted law
     return EvidenceMasses(masses, z, {c: masses[c] / z for c in CARDS})
+
+
+# --- independent reference: dictionary factors built from the game tree --------------------------------------
+
+NO_ACTION = "aucun"  # A3 when J1 has no second move: the hand is over after A2
+VARIABLES = ("C1", "C2", "A1", "A2", "A3")  # canonical order of the network, also the order of every table
+QUERY = "C1"
+EVIDENCE_VARIABLES = ("C2", "A1")
+# Scope of each CPD, child last: P(C1), P(C2 | C1), P(A1 | C1), P(A2 | C2, A1), P(A3 | C1, A1, A2).
+SCOPES: dict[str, tuple[str, ...]] = {
+    "C1": ("C1",),
+    "C2": ("C1", "C2"),
+    "A1": ("C1", "A1"),
+    "A2": ("C2", "A1", "A2"),
+    "A3": ("C1", "A1", "A2", "A3"),
+}
+ACTION_VARIABLES = ("A1", "A2", "A3")  # the k-th one is the action drawn at depth k of TREE
+
+
+def _action_domain(depth: int) -> tuple[str, ...]:
+    """Actions available at `depth` of TREE, in traversal order, without duplicates."""
+    level: list = [TREE]
+    for _ in range(depth):
+        level = [child for node in level if isinstance(node, Decision) for _, child in node.branches]
+    actions: list[str] = []
+    for node in level:
+        if isinstance(node, Decision):
+            actions += [a for a, _ in node.branches if a not in actions]
+    return tuple(actions)
+
+
+DOMAINS: dict[str, tuple[str, ...]] = {
+    "C1": CARDS,
+    "C2": CARDS,
+    "A1": _action_domain(0),
+    "A2": _action_domain(1),
+    "A3": _action_domain(2) + (NO_ACTION,),
+}
+
+
+def _text(x: Fraction) -> str:
+    """Exact "n/d" string; no denominator when it is 1 (same format as the fixtures)."""
+    return str(x.numerator) if x.denominator == 1 else f"{x.numerator}/{x.denominator}"
+
+
+@dataclass(frozen=True)
+class MiniFactor:
+    """Table over discrete variables, as a dictionary from value tuples (in `names` order) to exact Fractions."""
+
+    names: tuple[str, ...]
+    cells: dict[tuple[str, ...], Fraction]
+
+    @classmethod
+    def build(cls, names: tuple[str, ...], fn: Callable[[dict[str, str]], Prob]) -> "MiniFactor":
+        """Factor over `names` whose cell at an assignment is `fn(assignment)`."""
+        cells = {values: Fraction(fn(dict(zip(names, values)))) for values in product(*(DOMAINS[n] for n in names))}
+        return cls(tuple(names), cells)
+
+    def reduce(self, name: str, value: str) -> "MiniFactor":
+        """Fix `name` to `value` and drop it."""
+        if name not in self.names:
+            raise ValueError(f"unknown variable {name}")
+        if value not in DOMAINS[name]:
+            raise ValueError(f"{value!r} is not a value of {name}")
+        i = self.names.index(name)
+        cells = {key[:i] + key[i + 1 :]: x for key, x in self.cells.items() if key[i] == value}
+        return MiniFactor(self.names[:i] + self.names[i + 1 :], cells)
+
+    def sum_out(self, name: str) -> "MiniFactor":
+        """Sum `name` away."""
+        if name not in self.names:
+            raise ValueError(f"unknown variable {name}")
+        i = self.names.index(name)
+        cells: dict[tuple[str, ...], Fraction] = {}
+        for key, x in self.cells.items():
+            rest = key[:i] + key[i + 1 :]
+            cells[rest] = cells.get(rest, Fraction(0)) + x
+        return MiniFactor(self.names[:i] + self.names[i + 1 :], cells)
+
+    def times(self, other: "MiniFactor") -> "MiniFactor":
+        """Pointwise product over the union of the variables (those of `self` first)."""
+        names = self.names + tuple(n for n in other.names if n not in self.names)
+        cells: dict[tuple[str, ...], Fraction] = {}
+        for values in product(*(DOMAINS[n] for n in names)):
+            a = dict(zip(names, values))
+            cells[values] = self.cells[tuple(a[n] for n in self.names)] * other.cells[tuple(a[n] for n in other.names)]
+        return MiniFactor(names, cells)
+
+    def total(self) -> Fraction:
+        return sum(self.cells.values(), Fraction(0))
+
+    def size(self) -> int:
+        return len(self.cells)
+
+    def canonical(self) -> dict:
+        """Variables in canonical order, cells as exact strings in row-major order (last variable fastest)."""
+        order = sorted(self.names, key=VARIABLES.index)
+        cells = []
+        for values in product(*(DOMAINS[n] for n in order)):
+            a = dict(zip(order, values))
+            cells.append(_text(self.cells[tuple(a[n] for n in self.names)]))
+        return {"vars": order, "cells": cells}
+
+
+def _action_probability(var: str, a: dict[str, str], p1: P1Strategy, p2: P2Strategy) -> Fraction:
+    """P(var = a[var] | its parents) by walking TREE along the earlier actions of `a`."""
+    node = TREE
+    for earlier in ACTION_VARIABLES[: ACTION_VARIABLES.index(var)]:
+        if not isinstance(node, Decision):
+            break
+        node = dict(node.branches).get(a[earlier])  # None when that action is not legal here
+    action = a[var]
+    if not isinstance(node, Decision):  # the hand is over (or the parent assignment cannot happen): no action
+        return Fraction(1) if action == NO_ACTION else Fraction(0)
+    legal = dict(node.branches)
+    if action not in legal:  # NO_ACTION, or an action of another node
+        return Fraction(0)
+    q = Fraction(slot_probability(node.cpd, a["C1"] if node.player == 1 else a["C2"], p1, p2))
+    return q if action == node.first else 1 - q
+
+
+def _check_cpd(var: str, factor: MiniFactor) -> None:
+    """Every cell is a probability and every slice, parents fixed, sums to 1 (NO_ACTION included)."""
+    slices: dict[tuple[str, ...], Fraction] = {}
+    for key, x in factor.cells.items():
+        if not 0 <= x <= 1:
+            raise ValueError(f"CPD of {var}: cell {key} = {x} is not a probability")
+        slices[key[:-1]] = slices.get(key[:-1], Fraction(0)) + x
+    for parents, total in slices.items():
+        if total != 1:
+            raise ValueError(f"CPD of {var}: the slice {parents} sums to {total}, not 1")
+
+
+def cpd_factors(p1: P1Strategy, p2: P2Strategy) -> dict[str, MiniFactor]:
+    """The five CPDs of the network as mini-factors, read off the game tree and checked slice by slice."""
+
+    def cell(var: str) -> Callable[[dict[str, str]], Prob]:
+        if var == "C1":
+            return lambda a: Fraction(1, len(CARDS))  # P(C1) = 1 / |CARDS|
+        if var == "C2":
+            return lambda a: Fraction(0) if a["C2"] == a["C1"] else Fraction(1, len(CARDS) - 1)
+        return lambda a: _action_probability(var, a, p1, p2)
+
+    factors = {var: MiniFactor.build(SCOPES[var], cell(var)) for var in VARIABLES}
+    for var, factor in factors.items():
+        _check_cpd(var, factor)
+    return factors
+
+
+def elimination_tables(p1: P1Strategy, p2: P2Strategy, c2: str, a1: str, order: tuple[str, ...]) -> dict:
+    """Every table of the variable elimination of P(C1, C2 = c2, A1 = a1), step by step, for one order.
+
+    Same steps and same factors as the web trace: evidence restricts only the factors that hold an observed
+    variable (`f_X|e`), each elimination multiplies the factors that hold the variable (a product exists only for
+    two factors or more) then sums it out (`tau_k`), and what is left is multiplied into the masses over C1.
+    Tables are the strings of `MiniFactor.canonical`; `z` and `masses` are exact Fractions.
+    """
+    if c2 not in CARDS:
+        raise ValueError(f"c2 must be one of {CARDS}, got {c2!r}")
+    first_actions = DOMAINS["A1"]
+    if a1 not in first_actions:
+        raise ValueError(f"a1 must be one of {first_actions}, got {a1!r}")
+    eliminable = [v for v in VARIABLES if v not in EVIDENCE_VARIABLES and v != QUERY]
+    if sorted(order) != sorted(eliminable):
+        raise ValueError(f"order {tuple(order)} is not a permutation of {tuple(eliminable)}")
+
+    evidence = {"C2": c2, "A1": a1}
+    cpds = cpd_factors(p1, p2)
+    live: list[tuple[str, MiniFactor]] = []
+    for var in VARIABLES:
+        factor = cpds[var]
+        observed = [name for name in evidence if name in factor.names]
+        for name in observed:
+            factor = factor.reduce(name, evidence[name])
+        live.append((f"f_{var}|e" if observed else f"f_{var}", factor))
+    tables = {fid: factor.canonical() for fid, factor in live}
+
+    steps = []
+    for k, var in enumerate(order, 1):
+        hit = [factor for _, factor in live if var in factor.names]
+        rest = [(fid, factor) for fid, factor in live if var not in factor.names]
+        product_factor = hit[0]
+        for factor in hit[1:]:
+            product_factor = product_factor.times(factor)
+        tau = product_factor.sum_out(var)
+        steps.append(
+            {
+                "eliminate": var,
+                "product": product_factor.canonical() if len(hit) > 1 else None,
+                "result": tau.canonical(),
+            }
+        )
+        live = rest + [(f"tau_{k}", tau)]
+
+    mass = live[0][1]
+    for _, factor in live[1:]:
+        mass = mass.times(factor)
+    if mass.names != (QUERY,):
+        raise ValueError(f"the masses are over {mass.names}, not over {QUERY}")
+    return {
+        "evidence": tables,
+        "steps": steps,
+        "z": mass.total(),
+        "masses": {c: mass.cells[(c,)] for c in CARDS},
+    }

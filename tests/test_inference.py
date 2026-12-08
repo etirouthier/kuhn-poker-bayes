@@ -4,10 +4,12 @@ from __future__ import annotations
 
 import unittest
 from fractions import Fraction
+from unittest import mock
 
+from kuhn_bayes import inference
 from kuhn_bayes.decision import bayes_table
 from kuhn_bayes.inference import evidence_masses
-from kuhn_bayes.model import CARDS, NASH_P2, P1Strategy, P2Strategy, nash_p1
+from kuhn_bayes.model import CARDS, NASH_P2, PROFILES, P1Strategy, P2Strategy, nash_p1
 
 ALPHAS = (Fraction(0), Fraction(1, 12), Fraction(1, 6), Fraction(1, 4), Fraction(1, 3))
 UNIFORM_P2 = P2Strategy(call={c: Fraction(1, 2) for c in CARDS}, bet={c: Fraction(1, 2) for c in CARDS})
@@ -68,6 +70,175 @@ class EvidenceMassesTests(unittest.TestCase):
     def test_second_player_action_is_not_a_first_action(self):
         with self.assertRaises(ValueError):
             evidence_masses(nash_p1(), NASH_P2, "D", "suit")
+
+
+def _slices_sum_to_one(factor, scope_size: int) -> bool:
+    """True when, for every assignment of the first `scope_size` variables, the cells over the rest sum to 1."""
+    canon = factor.canonical()
+    n_values = 1
+    for name in canon["vars"][scope_size:]:
+        n_values *= len(inference.DOMAINS[name])
+    cells = [Fraction(c) for c in canon["cells"]]
+    return all(sum(cells[i : i + n_values]) == 1 for i in range(0, len(cells), n_values))
+
+
+class ReferenceFactorTests(unittest.TestCase):
+    """The independent reference: dictionary factors built from the game tree, never from `outcomes()`."""
+
+    def test_domains_are_derived_from_the_game_tree(self):
+        self.assertEqual(inference.DOMAINS["C1"], CARDS)
+        self.assertEqual(inference.DOMAINS["C2"], CARDS)
+        self.assertEqual(inference.DOMAINS["A1"], ("mise", "check"))
+        self.assertEqual(inference.DOMAINS["A2"], ("suit", "couche", "check", "mise"))
+        self.assertEqual(inference.DOMAINS["A3"], ("suit", "couche", inference.NO_ACTION))
+        self.assertEqual(inference.NO_ACTION, "aucun")
+        self.assertEqual(inference.VARIABLES, ("C1", "C2", "A1", "A2", "A3"))
+
+    def test_cpd_factors_have_the_scopes_and_sizes_of_the_network(self):
+        factors = inference.cpd_factors(nash_p1(Fraction(1, 6)), NASH_P2)
+        self.assertEqual(
+            {name: (f.names, f.size()) for name, f in factors.items()},
+            {
+                "C1": (("C1",), 3),
+                "C2": (("C1", "C2"), 9),
+                "A1": (("C1", "A1"), 6),
+                "A2": (("C2", "A1", "A2"), 24),
+                "A3": (("C1", "A1", "A2", "A3"), 72),
+            },
+        )
+
+    def test_every_cpd_slice_sums_to_one(self):
+        for p1, p2 in ((nash_p1(Fraction(1, 6)), NASH_P2), (PROFILES["collant"], UNIFORM_P2)):
+            factors = inference.cpd_factors(p1, p2)
+            for name, f in factors.items():
+                self.assertTrue(_slices_sum_to_one(f, len(f.names) - 1), name)
+
+    def test_no_second_move_is_a_certain_event(self):
+        # J1 mise, J2 suit: the hand is over, so A3 = aucun with probability 1 (the NO_ACTION slice sums to 1 too)
+        a3 = inference.cpd_factors(nash_p1(Fraction(1, 6)), NASH_P2)["A3"]
+        for c1 in CARDS:
+            self.assertEqual(a3.cells[(c1, "mise", "suit", "aucun")], 1)
+            self.assertEqual(a3.cells[(c1, "mise", "suit", "suit")], 0)
+        # J1 check, J2 mise: J1 acts, A3 follows phi (Nash alpha = 1/6: phi_D = 1/2)
+        self.assertEqual(a3.cells[("D", "check", "mise", "suit")], Fraction(1, 2))
+        self.assertEqual(a3.cells[("D", "check", "mise", "couche")], Fraction(1, 2))
+        self.assertEqual(a3.cells[("D", "check", "mise", "aucun")], 0)
+
+    def test_a_strategy_outside_zero_one_is_refused(self):
+        outside = P1Strategy(
+            bet={"V": Fraction(3, 2), "D": Fraction(0), "R": Fraction(1, 2)},
+            call={"V": Fraction(0), "D": Fraction(1, 2), "R": Fraction(1)},
+        )
+        with self.assertRaises(ValueError):
+            inference.cpd_factors(outside, NASH_P2)
+
+    def test_canonical_form_is_row_major_in_variable_order(self):
+        small = inference.MiniFactor.build(("A1", "C1"), lambda a: Fraction(1 if a["A1"] == "mise" else 2))
+        canon = small.canonical()
+        self.assertEqual(canon["vars"], ["C1", "A1"])  # reordered to the canonical variable order
+        self.assertEqual(canon["cells"], ["1", "2", "1", "2", "1", "2"])  # last variable varies fastest
+
+    def test_reduce_sum_out_and_times(self):
+        f = inference.MiniFactor.build(("C1", "A1"), lambda a: Fraction(1, 6) if a["A1"] == "mise" else Fraction(1, 3))
+        self.assertEqual(f.reduce("A1", "mise").canonical(), {"vars": ["C1"], "cells": ["1/6", "1/6", "1/6"]})
+        self.assertEqual(f.sum_out("A1").canonical(), {"vars": ["C1"], "cells": ["1/2", "1/2", "1/2"]})
+        g = inference.MiniFactor.build(("A1",), lambda a: Fraction(2))
+        self.assertEqual(f.times(g).total(), 2 * f.total())
+        self.assertEqual(g.times(f).canonical(), f.times(g).canonical())
+
+    def test_reduce_refuses_a_value_outside_the_domain(self):
+        f = inference.MiniFactor.build(("C1",), lambda a: Fraction(1, 3))
+        with self.assertRaises(ValueError):
+            f.reduce("C1", "X")
+
+
+class EliminationTablesTests(unittest.TestCase):
+    NASH = nash_p1(Fraction(1, 6))
+
+    def tables(self, order, c2="D", a1="mise", p1=None, p2=NASH_P2):
+        return inference.elimination_tables(p1 or self.NASH, p2, c2, a1, order)
+
+    def test_evidence_tables_of_a_queen_facing_a_bet(self):
+        t = self.tables(("A2", "A3"))
+        ev = t["evidence"]
+        self.assertEqual(list(ev), ["f_C1", "f_C2|e", "f_A1|e", "f_A2|e", "f_A3|e"])
+        self.assertEqual(ev["f_C1"], {"vars": ["C1"], "cells": ["1/3", "1/3", "1/3"]})
+        self.assertEqual(ev["f_C2|e"], {"vars": ["C1"], "cells": ["1/2", "0", "1/2"]})
+        self.assertEqual(ev["f_A1|e"], {"vars": ["C1"], "cells": ["1/6", "0", "1/2"]})
+        self.assertEqual(ev["f_A2|e"], {"vars": ["A2"], "cells": ["1/3", "2/3", "0", "0"]})
+        self.assertEqual(ev["f_A3|e"]["vars"], ["C1", "A2", "A3"])
+        self.assertEqual(len(ev["f_A3|e"]["cells"]), 36)
+
+    def test_order_a2_then_a3(self):
+        t = self.tables(("A2", "A3"))
+        first, second = t["steps"]
+        self.assertEqual(first["eliminate"], "A2")
+        self.assertEqual(first["product"]["vars"], ["C1", "A2", "A3"])
+        self.assertEqual(len(first["product"]["cells"]), 36)
+        self.assertEqual(first["result"], {"vars": ["C1", "A3"], "cells": ["0", "0", "1"] * 3})
+        self.assertEqual(second["eliminate"], "A3")
+        self.assertIsNone(second["product"])  # a single factor holds A3: nothing to multiply
+        self.assertEqual(second["result"], {"vars": ["C1"], "cells": ["1", "1", "1"]})
+        self.assertEqual(t["masses"], {"V": Fraction(1, 36), "D": Fraction(0), "R": Fraction(1, 12)})
+        self.assertEqual(t["z"], Fraction(1, 9))
+
+    def test_order_a3_then_a2(self):
+        t = self.tables(("A3", "A2"))
+        first, second = t["steps"]
+        self.assertEqual(first["eliminate"], "A3")
+        self.assertIsNone(first["product"])
+        self.assertEqual(first["result"], {"vars": ["C1", "A2"], "cells": ["1"] * 12})
+        self.assertEqual(second["eliminate"], "A2")
+        self.assertEqual(second["product"]["vars"], ["C1", "A2"])
+        self.assertEqual(len(second["product"]["cells"]), 12)
+        self.assertEqual(second["result"], {"vars": ["C1"], "cells": ["1", "1", "1"]})
+        self.assertEqual(t["masses"], {"V": Fraction(1, 36), "D": Fraction(0), "R": Fraction(1, 12)})
+        self.assertEqual(t["z"], Fraction(1, 9))
+
+    def test_masses_and_z_equal_the_enumeration_on_every_situation(self):
+        for p1, p2 in ((nash_p1(Fraction(1, 6)), NASH_P2), (PROFILES["bluffeur"], UNIFORM_P2), (IMPOSSIBLE_BET, NASH_P2)):
+            for c2 in CARDS:
+                for a1 in ("mise", "check"):
+                    ev = evidence_masses(p1, p2, c2, a1)
+                    for order in (("A2", "A3"), ("A3", "A2")):
+                        t = self.tables(order, c2, a1, p1, p2)
+                        where = f"c2={c2} a1={a1} order={order}"
+                        self.assertEqual(t["masses"], ev.masses, where)
+                        self.assertEqual(t["z"], ev.z, where)
+
+    def test_an_impossible_observation_has_zero_masses(self):
+        # The zero comes from the evidence tables (J1 never bets V or D, and J2 holds R), not from a division:
+        # every tau still sums its CPD to 1, and no posterior is built here.
+        t = self.tables(("A2", "A3"), "R", "mise", IMPOSSIBLE_BET)
+        self.assertEqual(t["z"], 0)
+        self.assertEqual(t["masses"], {c: 0 for c in CARDS})
+        self.assertEqual(t["evidence"]["f_A1|e"], {"vars": ["C1"], "cells": ["0", "0", "1/4"]})
+        self.assertEqual(t["steps"][-1]["result"], {"vars": ["C1"], "cells": ["1", "1", "1"]})
+
+    def test_an_order_that_is_not_a_permutation_is_refused(self):
+        for order in (("A2",), ("A2", "A2"), ("A2", "C1"), ("A3", "A3"), ("A2", "A3", "A2"), ()):
+            with self.assertRaises(ValueError, msg=str(order)):
+                self.tables(order)
+
+    def test_unknown_evidence_is_refused(self):
+        with self.assertRaises(ValueError):
+            self.tables(("A2", "A3"), c2="X")
+        with self.assertRaises(ValueError):
+            self.tables(("A2", "A3"), a1="suit")
+
+    def test_the_reference_does_not_enumerate_outcomes(self):
+        """Independence (T-02-09): with every enumeration replaced by a function that raises, the tables still come."""
+
+        def boom(*args, **kwargs):
+            raise AssertionError("the reference must not call outcomes()")
+
+        with mock.patch("kuhn_bayes.inference.outcomes", boom), mock.patch("kuhn_bayes.model.outcomes", boom):
+            factors = inference.cpd_factors(self.NASH, NASH_P2)
+            t = self.tables(("A2", "A3"))
+            with self.assertRaises(AssertionError):
+                evidence_masses(self.NASH, NASH_P2, "D", "mise")  # the patch is live: only evidence_masses enumerates
+        self.assertEqual(factors["A3"].size(), 72)
+        self.assertEqual(t["z"], Fraction(1, 9))
 
 
 if __name__ == "__main__":

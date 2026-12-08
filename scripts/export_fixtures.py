@@ -13,7 +13,7 @@ from typing import Callable, Optional
 
 from kuhn_bayes.decision import action_values, bayes_table, best_response, best_response_value, exploitation, game_value
 from kuhn_bayes.estimate import em, naive, posterior_c1
-from kuhn_bayes.inference import evidence_masses
+from kuhn_bayes.inference import elimination_tables, evidence_masses
 from kuhn_bayes.model import (
     CARDS,
     NASH_P2,
@@ -241,8 +241,49 @@ def _elimination_situation(profile: str, p1: P1Strategy, c2: str, a1: str) -> di
     }
 
 
+ELIMINATION_ORDERS = (("A2", "A3"), ("A3", "A2"))
+# Detailed cases (profile, J2, c2, a1): every table of the elimination is exported, for both orders. They cover a
+# Nash J1 (a bet and a check), an impossible observation, a non-Nash J2, and two caricatured profiles.
+ELIMINATION_CASES = (
+    ("nash_alpha_1_6", "nash", "D", "mise"),
+    ("nash_alpha_1_6", "nash", "R", "check"),
+    ("libre_mise_impossible", "nash", "R", "mise"),
+    ("nash_alpha_1_6", "uniforme", "D", "mise"),
+    ("collant", "nash", "V", "check"),
+    ("bluffeur", "nash", "D", "mise"),
+)
+
+
+def _elimination_case(profile: str, p1: P1Strategy, j2: str, p2: P2Strategy, c2: str, a1: str) -> dict:
+    """Every table of the elimination of one situation, from the independent mini-factor reference.
+
+    The reference is cross-checked against the enumeration before anything is written: its masses and Z must be
+    those of `evidence_masses`, for both orders, and both orders must share the same evidence tables.
+    """
+    name = f"{profile}_{c2}_{a1}" + ("_j2_uniforme" if j2 == "uniforme" else "")
+    ev = evidence_masses(p1, p2, c2, a1)
+    evidence = None
+    orders = {}
+    for order in ELIMINATION_ORDERS:
+        tables = elimination_tables(p1, p2, c2, a1, order)
+        key = ",".join(order)
+        if tables["masses"] != ev.masses:
+            raise SystemExit(f"{name} / {key}: masses {tables['masses']} differentes de l'enumeration {ev.masses}")
+        if tables["z"] != ev.z:
+            raise SystemExit(f"{name} / {key}: z = {tables['z']} different de l'enumeration {ev.z}")
+        if evidence is not None and tables["evidence"] != evidence:
+            raise SystemExit(f"{name} / {key}: tables de l'evidence differentes d'un ordre a l'autre")
+        evidence = tables["evidence"]
+        orders[key] = {
+            "steps": tables["steps"],
+            "z": frac(tables["z"]),
+            "masses": {c: frac(tables["masses"][c]) for c in CARDS},
+        }
+    return {"name": name, "profile": profile, "p2": j2, "c2": c2, "a1": a1, "evidence": evidence, "orders": orders}
+
+
 def build_elimination() -> dict:
-    """Masses P(C1, C2 = c2, A1 = a1), Z and posterior of the calculator query: 11 profiles x 3 cards x 2 actions."""
+    """Masses of the calculator query (11 profiles x 3 cards x 2 actions) and every table of six detailed cases."""
     profiles = []
     situations = []
     for name, p1 in CALCULATOR_PROFILES:
@@ -252,12 +293,17 @@ def build_elimination() -> dict:
                 situations.append(_elimination_situation(name, p1, c2, a1))
     if len(situations) != 66:
         raise SystemExit(f"{len(situations)} situations au lieu de 66")
+    strategies = dict(CALCULATOR_PROFILES)
+    j2s = {"nash": NASH_P2, "uniforme": UNIFORM_P2}
+    cases = [_elimination_case(profile, strategies[profile], j2, j2s[j2], c2, a1) for profile, j2, c2, a1 in ELIMINATION_CASES]
     return {
         "schema": SCHEMA,
         "generator": GENERATOR,
         "p2": {"call": _cpd(NASH_P2.call), "bet": _cpd(NASH_P2.bet)},
+        "p2_uniforme": {"call": _cpd(UNIFORM_P2.call), "bet": _cpd(UNIFORM_P2.bet)},
         "profiles": profiles,
         "situations": situations,
+        "cases": cases,
     }
 
 

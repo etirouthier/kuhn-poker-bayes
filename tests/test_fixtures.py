@@ -100,6 +100,43 @@ class FixtureTests(unittest.TestCase):
         self.assertIn(("libre_check_impossible", "V", "check"), impossible)
         self.assertEqual({p for p, _, a1 in impossible if p.startswith("nash")}, {"nash_alpha_0"})
 
+    def test_elimination_has_six_detailed_cases_with_both_orders(self):
+        elim = json.loads(render_all()["elimination.json"])
+        self.assertEqual(len(elim["cases"]), 6)
+        self.assertEqual({c["p2"] for c in elim["cases"]}, {"nash", "uniforme"})
+        self.assertEqual(elim["p2_uniforme"]["call"], {"V": "1/2", "D": "1/2", "R": "1/2"})
+        for case in elim["cases"]:
+            # JSON keys are sorted by the exporter: the set is what matters, the cells keep their order
+            self.assertEqual(
+                sorted(case["evidence"]), sorted(["f_C1", "f_C2|e", "f_A1|e", "f_A2|e", "f_A3|e"]), case["name"]
+            )
+            self.assertEqual(sorted(case["orders"]), ["A2,A3", "A3,A2"], case["name"])
+            for order in case["orders"].values():
+                self.assertEqual(len(order["steps"]), 2)
+                for step in order["steps"]:
+                    for table in (step["product"], step["result"]):
+                        if table is not None:  # row-major: one cell per assignment of the listed variables
+                            self.assertGreater(len(table["cells"]), 0)
+        self.assertTrue(any("impossible" in c["name"] for c in elim["cases"]))
+
+    def test_elimination_export_stops_when_the_reference_disagrees_with_the_enumeration(self):
+        from fractions import Fraction
+
+        from scripts import export_fixtures
+
+        real = export_fixtures.elimination_tables
+
+        def wrong_masses(p1, p2, c2, a1, order):
+            tables = real(p1, p2, c2, a1, order)
+            tables["masses"] = {c: x + Fraction(1, 1000) for c, x in tables["masses"].items()}
+            return tables
+
+        with tempfile.TemporaryDirectory() as tmp:
+            with mock.patch.object(export_fixtures, "elimination_tables", wrong_masses):
+                with self.assertRaises(SystemExit):
+                    write_all(Path(tmp))
+            self.assertEqual(list(Path(tmp).iterdir()), [])  # nothing is written
+
     def test_outcomes_cover_ten_cases(self):
         cases = json.loads(render_all()["outcomes.json"])["cases"]
         self.assertEqual(len(cases), 10)
