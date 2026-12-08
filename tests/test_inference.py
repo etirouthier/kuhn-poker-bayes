@@ -206,10 +206,14 @@ class EliminationTablesTests(unittest.TestCase):
                         self.assertEqual(t["masses"], ev.masses, where)
                         self.assertEqual(t["z"], ev.z, where)
 
-    def test_an_impossible_observation_ends_on_zero_tables(self):
+    def test_an_impossible_observation_has_zero_masses(self):
+        # The zero comes from the evidence tables (J1 never bets V or D, and J2 holds R), not from a division:
+        # every tau still sums its CPD to 1, and no posterior is built here.
         t = self.tables(("A2", "A3"), "R", "mise", IMPOSSIBLE_BET)
         self.assertEqual(t["z"], 0)
-        self.assertEqual(t["steps"][-1]["result"], {"vars": ["C1"], "cells": ["0", "0", "0"]})
+        self.assertEqual(t["masses"], {c: 0 for c in CARDS})
+        self.assertEqual(t["evidence"]["f_A1|e"], {"vars": ["C1"], "cells": ["0", "0", "1/4"]})
+        self.assertEqual(t["steps"][-1]["result"], {"vars": ["C1"], "cells": ["1", "1", "1"]})
 
     def test_an_order_that_is_not_a_permutation_is_refused(self):
         for order in (("A2",), ("A2", "A2"), ("A2", "C1"), ("A3", "A3"), ("A2", "A3", "A2"), ()):
