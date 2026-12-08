@@ -13,6 +13,7 @@ from typing import Callable, Optional
 
 from kuhn_bayes.decision import action_values, bayes_table, best_response, best_response_value, exploitation, game_value
 from kuhn_bayes.estimate import em, naive, posterior_c1
+from kuhn_bayes.inference import evidence_masses
 from kuhn_bayes.model import (
     CARDS,
     NASH_P2,
@@ -215,6 +216,51 @@ def build_calculator() -> dict:
     return {"schema": SCHEMA, "generator": GENERATOR, "profiles": profiles, "cases": cases, "values": values}
 
 
+def _elimination_situation(profile: str, p1: P1Strategy, c2: str, a1: str) -> dict:
+    """Masses, Z and posterior of one calculator situation, cross-checked against the Bayes table."""
+    where = f"{profile} / {c2} / {a1}"
+    ev = evidence_masses(p1, NASH_P2, c2, a1)
+    table = bayes_table(p1, c2, a1)
+    if ev.masses[c2] != 0:
+        raise SystemExit(f"{where}: la masse de la carte de J2 vaut {ev.masses[c2]}, pas 0")
+    if (table is None) != (ev.posterior is None):
+        raise SystemExit(f"{where}: table de Bayes et posterior ne sont pas impossibles ensemble")
+    if table is not None and ev.posterior is not None:
+        for row in table.rows:
+            if ev.posterior[row.card] != row.posterior:
+                raise SystemExit(f"{where}: posterior de {row.card} different de la table de Bayes")
+        if ev.z * len(CARDS) != table.total:
+            raise SystemExit(f"{where}: z * {len(CARDS)} = {ev.z * len(CARDS)} different du total {table.total}")
+    return {
+        "profile": profile,
+        "c2": c2,
+        "a1": a1,
+        "z": frac(ev.z),
+        "masses": {c: frac(ev.masses[c]) for c in CARDS},
+        "posterior": None if ev.posterior is None else {c: frac(ev.posterior[c]) for c in CARDS},
+    }
+
+
+def build_elimination() -> dict:
+    """Masses P(C1, C2 = c2, A1 = a1), Z and posterior of the calculator query: 11 profiles x 3 cards x 2 actions."""
+    profiles = []
+    situations = []
+    for name, p1 in CALCULATOR_PROFILES:
+        profiles.append({"name": name, "p1": {"bet": _cpd(p1.bet), "call": _cpd(p1.call)}})
+        for c2 in CARDS:
+            for a1 in ("mise", "check"):
+                situations.append(_elimination_situation(name, p1, c2, a1))
+    if len(situations) != 66:
+        raise SystemExit(f"{len(situations)} situations au lieu de 66")
+    return {
+        "schema": SCHEMA,
+        "generator": GENERATOR,
+        "p2": {"call": _cpd(NASH_P2.call), "bet": _cpd(NASH_P2.bet)},
+        "profiles": profiles,
+        "situations": situations,
+    }
+
+
 def _floats(params) -> dict[str, float]:
     """Float CPD by card. json.dumps writes the shortest round-trip repr, stable under Python 3.11 (Pitfall 8)."""
     return {c: float(params[c]) for c in CARDS}
@@ -352,6 +398,7 @@ def build_estimators() -> dict:
 BUILDERS: dict[str, Callable[[], dict]] = {
     "calculator.json": build_calculator,
     "datasets.json": build_datasets,
+    "elimination.json": build_elimination,
     "estep.json": build_estep,
     "estimators.json": build_estimators,
     "outcomes.json": build_outcomes,

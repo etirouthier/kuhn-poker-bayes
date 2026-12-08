@@ -30,7 +30,7 @@ class FixtureTests(unittest.TestCase):
 
     def test_every_builder_is_rendered(self):
         self.assertEqual(set(render_all()), set(BUILDERS))
-        self.assertTrue({"payoffs.json", "outcomes.json", "calculator.json"} <= set(BUILDERS))
+        self.assertTrue({"payoffs.json", "outcomes.json", "calculator.json", "elimination.json"} <= set(BUILDERS))
 
     def test_estimation_fixtures_are_rendered(self):
         rendered = render_all()
