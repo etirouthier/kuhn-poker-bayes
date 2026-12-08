@@ -321,5 +321,165 @@ class CliqueTablesTests(unittest.TestCase):
             self.tables(a1="suit")
 
 
+class JointLevelsTests(unittest.TestCase):
+    """The joint law of (C1, C2) at three levels of evidence, as the learner will see it."""
+
+    def levels(self, c2="D", a1="mise", p1=None, p2=NASH_P2):
+        return inference.joint_levels(nash_p1(Fraction(1, 6)) if p1 is None else p1, c2, a1, p2)
+
+    def test_the_three_levels_are_named_in_order(self):
+        self.assertEqual(inference.JOINT_LEVELS, ("none", "a1", "all"))
+        self.assertEqual(tuple(self.levels()), inference.JOINT_LEVELS)
+
+    def test_without_evidence_every_off_diagonal_cell_is_one_sixth(self):
+        level = self.levels()["none"]
+        for c1 in CARDS:
+            for k in CARDS:
+                self.assertEqual(level["cells"][c1][k], Fraction(0) if c1 == k else Fraction(1, 6), (c1, k))
+                self.assertEqual(level["kinds"][c1][k], "same" if c1 == k else "live", (c1, k))
+        self.assertFalse(level["impossible"])
+
+    def test_after_the_action_of_j1_the_cells_are_normalised_by_the_probability_of_the_action(self):
+        level = self.levels()["a1"]  # P(mise) = 2/9 at Nash alpha = 1/6
+        rows = {c1: tuple(level["cells"][c1][k] for k in CARDS) for c1 in CARDS}
+        self.assertEqual(rows["V"], (Fraction(0), Fraction(1, 8), Fraction(1, 8)))
+        self.assertEqual(rows["D"], (Fraction(0), Fraction(0), Fraction(0)))
+        self.assertEqual(rows["R"], (Fraction(3, 8), Fraction(3, 8), Fraction(0)))
+        self.assertEqual(level["kinds"]["D"], {"V": "out", "D": "same", "R": "out"})  # D never bets: row discarded
+        self.assertEqual(level["kinds"]["V"], {"V": "same", "D": "live", "R": "live"})
+
+    def test_with_the_card_of_j2_only_its_column_is_left(self):
+        level = self.levels()["all"]  # (D, mise): V 1/4, R 3/4
+        for c1 in CARDS:
+            for k in CARDS:
+                expected = {"V": Fraction(1, 4), "R": Fraction(3, 4)}.get(c1, Fraction(0)) if k == "D" else Fraction(0)
+                self.assertEqual(level["cells"][c1][k], expected, (c1, k))
+        self.assertEqual(level["kinds"]["V"], {"V": "same", "D": "live", "R": "out"})
+        self.assertEqual(level["kinds"]["R"], {"V": "out", "D": "live", "R": "same"})
+        self.assertEqual(level["kinds"]["D"], {"V": "out", "D": "same", "R": "out"})
+
+    def test_every_possible_level_sums_to_one_on_every_situation(self):
+        for alpha in ALPHAS:
+            for c2 in CARDS:
+                for a1 in ("mise", "check"):
+                    for name, level in self.levels(c2, a1, nash_p1(alpha)).items():
+                        if level["impossible"]:
+                            continue
+                        total = sum((x for row in level["cells"].values() for x in row.values()), Fraction(0))
+                        self.assertEqual(total, 1, (alpha, c2, a1, name))
+
+    def test_the_row_totals_of_the_last_level_are_the_bayes_table_posterior(self):
+        for alpha in ALPHAS:
+            p1 = nash_p1(alpha)
+            for c2 in CARDS:
+                for a1 in ("mise", "check"):
+                    level = self.levels(c2, a1, p1)["all"]
+                    table = bayes_table(p1, c2, a1)
+                    self.assertEqual(level["impossible"], table is None, (alpha, c2, a1))
+                    if table is None:
+                        continue
+                    for row in table.rows:
+                        self.assertEqual(sum(level["cells"][row.card].values(), Fraction(0)), row.posterior)
+                    self.assertEqual(sum(level["cells"][c2].values(), Fraction(0)), 0)
+
+    def test_an_impossible_level_has_no_cells_and_is_never_renormalised(self):
+        levels = self.levels("R", "mise", IMPOSSIBLE_BET)
+        self.assertTrue(levels["all"]["impossible"])
+        for c1 in CARDS:
+            for k in CARDS:
+                self.assertIsNone(levels["all"]["cells"][c1][k], (c1, k))
+                self.assertEqual(levels["all"]["kinds"][c1][k], "same" if c1 == k else "impossible", (c1, k))
+        self.assertFalse(levels["a1"]["impossible"])  # J1 can bet with R: only the column of R is empty
+        self.assertFalse(levels["none"]["impossible"])
+
+    def test_the_levels_do_not_depend_on_the_strategy_of_j2(self):
+        for c2 in CARDS:
+            for a1 in ("mise", "check"):
+                self.assertEqual(self.levels(c2, a1, p2=NASH_P2), self.levels(c2, a1, p2=UNIFORM_P2), (c2, a1))
+
+    def test_unknown_evidence_is_refused(self):
+        with self.assertRaises(ValueError):
+            self.levels(c2="X")
+        with self.assertRaises(ValueError):
+            self.levels(a1="suit")
+
+
+class RoundHalfUpTests(unittest.TestCase):
+    def test_half_goes_up_and_python_round_is_not_used(self):
+        self.assertEqual(inference.round_half_up(Fraction(5, 2)), 3)  # round(2.5) == 2 in Python
+        self.assertEqual(inference.round_half_up(Fraction(7, 2)), 4)
+        self.assertEqual(inference.round_half_up(Fraction(1, 2)), 1)  # round(0.5) == 0 in Python
+        self.assertEqual(inference.round_half_up(Fraction(250, 9)), 28)
+        self.assertEqual(inference.round_half_up(Fraction(250, 3)), 83)
+        self.assertEqual(inference.round_half_up(Fraction(1000, 6)), 167)
+        self.assertEqual(inference.round_half_up(Fraction(0)), 0)
+
+    def test_the_result_is_an_exact_integer(self):
+        self.assertIs(type(inference.round_half_up(Fraction(5, 2))), int)
+
+    def test_a_negative_count_is_refused(self):
+        with self.assertRaises(ValueError):
+            inference.round_half_up(Fraction(-1, 2))
+
+
+class NaturalFrequenciesTests(unittest.TestCase):
+    def freq(self, c2="D", a1="mise", p1=None, p2=NASH_P2, **kwargs):
+        return inference.natural_frequencies(nash_p1(Fraction(1, 6)) if p1 is None else p1, c2, a1, p2, **kwargs)
+
+    def test_the_natural_base_is_one_thousand(self):
+        self.assertEqual(inference.NATURAL_BASE, 1000)
+
+    def test_queen_facing_a_bet(self):
+        f = self.freq()
+        self.assertEqual(f["c2"], {"exact": Fraction(1000, 3), "rounded": 333, "approx": True})
+        self.assertEqual(f["c1"]["V"], {"exact": Fraction(500, 3), "rounded": 167, "approx": True})
+        self.assertEqual(f["c1"]["R"], {"exact": Fraction(500, 3), "rounded": 167, "approx": True})
+        self.assertEqual(f["a1"]["V"], {"exact": Fraction(250, 9), "rounded": 28, "approx": True})
+        self.assertEqual(f["a1"]["R"], {"exact": Fraction(250, 3), "rounded": 83, "approx": True})
+        self.assertEqual(sorted(f["c1"]), ["R", "V"])  # the card of J2 is not a candidate for J1
+        self.assertEqual(sorted(f["a1"]), ["R", "V"])
+
+    def test_the_posterior_is_exact_not_recomputed_from_the_rounded_counts(self):
+        f = self.freq()
+        self.assertEqual(f["posterior"], {"V": Fraction(1, 4), "D": Fraction(0), "R": Fraction(3, 4)})
+        self.assertEqual(Fraction(f["a1"]["V"]["rounded"], f["a1"]["V"]["rounded"] + f["a1"]["R"]["rounded"]), Fraction(28, 111))
+        self.assertNotEqual(Fraction(28, 111), f["posterior"]["V"])
+
+    def test_king_facing_a_check(self):
+        f = self.freq("R", "check")
+        self.assertEqual(f["a1"]["V"], {"exact": Fraction(1250, 9), "rounded": 139, "approx": True})
+        self.assertEqual(f["a1"]["D"], {"exact": Fraction(500, 3), "rounded": 167, "approx": True})
+        self.assertEqual(f["posterior"], {"V": Fraction(5, 11), "D": Fraction(6, 11), "R": Fraction(0)})
+
+    def test_an_integer_count_is_not_approximate(self):
+        count = self.freq("V", "mise")["a1"]["D"]  # P(mise | D) = 0 at Nash: no hand
+        self.assertEqual(count, {"exact": Fraction(0), "rounded": 0, "approx": False})
+
+    def test_approx_is_true_if_and_only_if_the_exact_count_is_not_an_integer(self):
+        for alpha in ALPHAS:
+            for c2 in CARDS:
+                for a1 in ("mise", "check"):
+                    f = self.freq(c2, a1, nash_p1(alpha))
+                    counts = [f["c2"], *f["c1"].values(), *f["a1"].values()]
+                    for count in counts:
+                        self.assertEqual(count["approx"], count["exact"].denominator != 1, (alpha, c2, a1))
+                        self.assertEqual(count["rounded"], inference.round_half_up(count["exact"]), (alpha, c2, a1))
+
+    def test_an_impossible_observation_has_no_posterior(self):
+        f = self.freq("R", "mise", IMPOSSIBLE_BET)
+        self.assertIsNone(f["posterior"])
+        self.assertEqual(f["a1"]["V"]["exact"], 0)
+        self.assertEqual(f["c2"]["exact"], Fraction(1000, 3))  # the deal is still possible
+
+    def test_the_base_is_a_parameter(self):
+        f = self.freq(n=600)
+        self.assertEqual(f["c2"], {"exact": Fraction(200), "rounded": 200, "approx": False})
+
+    def test_the_counts_do_not_depend_on_the_strategy_of_j2(self):
+        for c2 in CARDS:
+            for a1 in ("mise", "check"):
+                self.assertEqual(self.freq(c2, a1, p2=NASH_P2), self.freq(c2, a1, p2=UNIFORM_P2), (c2, a1))
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -30,7 +30,9 @@ class FixtureTests(unittest.TestCase):
 
     def test_every_builder_is_rendered(self):
         self.assertEqual(set(render_all()), set(BUILDERS))
-        self.assertTrue({"payoffs.json", "outcomes.json", "calculator.json", "elimination.json"} <= set(BUILDERS))
+        self.assertTrue(
+            {"payoffs.json", "outcomes.json", "calculator.json", "elimination.json", "joint.json"} <= set(BUILDERS)
+        )
 
     def test_estimation_fixtures_are_rendered(self):
         rendered = render_all()
@@ -175,6 +177,44 @@ class FixtureTests(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as tmp:
             with mock.patch.object(export_fixtures, "clique_tables", incoherent):
+                with self.assertRaises(SystemExit):
+                    write_all(Path(tmp))
+            self.assertEqual(list(Path(tmp).iterdir()), [])
+
+    def test_joint_shape_and_invariants(self):
+        rendered = render_all()
+        joint = json.loads(rendered["joint.json"])
+        calc = json.loads(rendered["calculator.json"])
+        self.assertEqual(joint["natural_base"], 1000)
+        self.assertEqual(len(joint["profiles"]), 11)
+        self.assertEqual(len(joint["situations"]), 66)
+        self.assertEqual(
+            [(s["profile"], s["c2"], s["a1"]) for s in joint["situations"]],
+            [(c["profile"], c["c2"], c["a1"]) for c in calc["cases"]],
+        )  # same situations, same order as calculator.json
+        impossible = 0
+        for s in joint["situations"]:
+            where = (s["profile"], s["c2"], s["a1"])
+            self.assertEqual(sorted(s["levels"]), ["a1", "all", "none"], where)
+            for name, level in s["levels"].items():
+                self.assertEqual(level["impossible"], level["cells"]["V"]["V"] is None, (*where, name))
+                impossible += level["impossible"]
+            self.assertEqual(s["levels"]["all"]["impossible"], s["frequencies"]["posterior"] is None, where)
+        self.assertGreaterEqual(impossible, 5)
+        self.assertTrue(joint["j2_independent"])
+
+    def test_joint_export_stops_when_the_rounding_is_wrong(self):
+        from scripts import export_fixtures
+
+        real = export_fixtures.natural_frequencies
+
+        def banker(*args, **kwargs):
+            out = real(*args, **kwargs)
+            out["a1"] = {c: {**x, "rounded": x["rounded"] + 1} for c, x in out["a1"].items()}  # not half-up
+            return out
+
+        with tempfile.TemporaryDirectory() as tmp:
+            with mock.patch.object(export_fixtures, "natural_frequencies", banker):
                 with self.assertRaises(SystemExit):
                     write_all(Path(tmp))
             self.assertEqual(list(Path(tmp).iterdir()), [])
