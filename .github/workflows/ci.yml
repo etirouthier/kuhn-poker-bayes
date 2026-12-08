@@ -35,8 +35,11 @@ jobs:
           node-version: 24
           cache: npm
           cache-dependency-path: web/package-lock.json
-      - run: npm ci
+      # Audit AVANT toute installation : npm ci executerait les scripts d'un paquet non approuve.
+      # --ignore-scripts : aucun paquet du lockfile n'a besoin de son script d'installation
+      # (seul fsevents en a un, optionnel et macOS) ; le build et les tests passent sans.
       - run: node scripts/audit-lockfile.mjs
+      - run: npm ci --ignore-scripts
       - run: npm run check
       - run: npm test
       - run: npm run build
