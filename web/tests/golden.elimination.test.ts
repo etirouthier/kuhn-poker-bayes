@@ -129,8 +129,8 @@ describe('golden elimination : chaque table de la trace contre la reference de m
           const order = orderKey.split(',')
           const trace = eliminationTrace(net, cas.c2, cas.a1, order)
 
-          // facteurs apres evidence : exactement les cinq attendus, dans cet ordre
-          expect(Object.keys(cas.evidence)).toEqual(EVIDENCE_IDS)
+          // facteurs apres evidence : exactement les cinq attendus (les cles du JSON sont triees, les cases non)
+          expect(Object.keys(cas.evidence).sort()).toEqual([...EVIDENCE_IDS].sort())
           for (const id of EVIDENCE_IDS) {
             expect(asTable(trace.factors[id]), id).toEqual(cas.evidence[id])
             compared += 1
@@ -162,11 +162,14 @@ describe('golden elimination : chaque table de la trace contre la reference de m
   }
 
   it('a compare toutes les tables attendues', () => {
+    // par cas et par ordre : les cinq facteurs de l'evidence, puis un tau par etape et un pi par produit non nul
     const expectedTotal = cases.reduce(
       (sum, c) =>
         sum +
-        EVIDENCE_IDS.length +
-        Object.values(c.orders).reduce((n, o) => n + o.steps.reduce((m, s) => m + 1 + (s.product === null ? 0 : 1), 0), 0),
+        Object.values(c.orders).reduce(
+          (n, o) => n + EVIDENCE_IDS.length + o.steps.reduce((m, s) => m + 1 + (s.product === null ? 0 : 1), 0),
+          0,
+        ),
       0,
     )
     expect(expectedTotal).toBeGreaterThanOrEqual(60)
