@@ -13,7 +13,7 @@ from typing import Callable, Optional
 
 from kuhn_bayes.decision import action_values, bayes_table, best_response, best_response_value, exploitation, game_value
 from kuhn_bayes.estimate import em, naive, posterior_c1
-from kuhn_bayes.inference import elimination_tables, evidence_masses
+from kuhn_bayes.inference import clique_tables, elimination_tables, evidence_masses
 from kuhn_bayes.model import (
     CARDS,
     NASH_P2,
@@ -279,7 +279,28 @@ def _elimination_case(profile: str, p1: P1Strategy, j2: str, p2: P2Strategy, c2:
             "z": frac(tables["z"]),
             "masses": {c: frac(tables["masses"][c]) for c in CARDS},
         }
-    return {"name": name, "profile": profile, "p2": j2, "c2": c2, "a1": a1, "evidence": evidence, "orders": orders}
+
+    # The clique tree is a second exact method: same masses and Z as the enumeration, and calibrated cliques.
+    tree = clique_tables(p1, p2, c2, a1)
+    if tree["masses"] != ev.masses:
+        raise SystemExit(f"{name} / cliques: masses {tree['masses']} differentes de l'enumeration {ev.masses}")
+    if tree["z"] != ev.z:
+        raise SystemExit(f"{name} / cliques: z = {tree['z']} different de l'enumeration {ev.z}")
+    if tree["sep_1"] != tree["sep_2"]:
+        raise SystemExit(f"{name} / cliques: les croyances ne s'accordent pas sur le separateur")
+    message_mass = sum((Fraction(x) for x in tree["tables"]["mu_1_2"]["cells"]), Fraction(0))
+    if message_mass != ev.z:
+        raise SystemExit(f"{name} / cliques: masse de mu_1_2 = {message_mass} differente de z = {ev.z}")
+    return {
+        "name": name,
+        "profile": profile,
+        "p2": j2,
+        "c2": c2,
+        "a1": a1,
+        "evidence": evidence,
+        "orders": orders,
+        "cliques": tree["tables"],
+    }
 
 
 def build_elimination() -> dict:
