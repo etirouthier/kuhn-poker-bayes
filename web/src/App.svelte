@@ -2,6 +2,7 @@
   import { locale, setLocale, t } from './state/locale.svelte'
   import { scenario } from './state/scenario.svelte'
   import Calculator from './ui/Calculator.svelte'
+  import Inference from './ui/Inference.svelte'
   import NetworkFigure from './ui/NetworkFigure.svelte'
   import PlayableHand from './ui/PlayableHand.svelte'
   import Rules from './ui/Rules.svelte'
@@ -46,11 +47,13 @@
     <a href="#main-jouable">{t('nav.hand')}</a>
     <a href="#reseau">{t('nav.network')}</a>
     <a href="#calculateur">{t('nav.calculator')}</a>
+    <a href="#inference">{t('nav.inference')}</a>
   </nav>
   <Rules />
   <PlayableHand />
   <NetworkFigure />
   <Calculator />
+  <Inference />
 </main>
 
 <style>

@@ -150,6 +150,55 @@ export const fr = {
   'hand.hidden': 'La carte de J1 reste cachée : il n’y a pas eu d’abattage.',
   'hand.new': 'Nouvelle main',
   'hand.analyse': 'Analyser cette situation',
+
+  // Module Inférence (02-UI-SPEC.md). Aucun nombre du jeu dans les textes ; U+00A0 devant « : ».
+  'nav.inference': 'Inférence',
+  'inf.title': 'Inférence : comment le posterior se calcule',
+  'inf.lead':
+    'Le calculateur donne le posterior de la carte de J1. Ici, on regarde comment il se calcule, de trois façons exactes qui donnent la même fraction, puis on change de point de vue.',
+  'inf.nav.aria': 'Parties du module Inférence',
+  'inf.nav.elim': 'Élimination',
+  'inf.recap.title': 'Situation reprise du calculateur',
+  'inf.recap.text': 'J2 a la carte {card}, J1 a joué « {action} », profil de J1 : {profile}.',
+  'inf.recap.query':
+    'Question : quelle est la probabilité de chaque carte de J1, sachant ces deux observations ?',
+  'inf.recap.change': 'Modifier dans le calculateur',
+
+  'ctl.prev': 'Étape précédente',
+  'ctl.next': 'Étape suivante',
+  'ctl.reset': 'Réinitialiser l’animation',
+  'ctl.step': 'Étape {k} sur {n}',
+  'ctl.at.start': 'Début : il n’y a pas d’étape précédente.',
+  'ctl.at.end': 'Fin : il n’y a pas d’étape suivante.',
+
+  've.title': 'Élimination de variables',
+  've.intro':
+    'On part des cinq CPD, vues comme des facteurs (des tables de nombres). On fixe l’évidence, puis on élimine une à une les variables ni observées ni demandées : {vars}. Il ne reste que C1, la carte cherchée.',
+
+  // Légendes des étapes de l’élimination de variables.
+  've.s.start.t': 'Le réseau au départ',
+  've.s.start.c':
+    'Cinq facteurs, un par variable : chacun est la CPD de sa variable. Aucune variable n’est encore observée.',
+  've.s.evidence.t': 'Fixer l’évidence',
+  've.s.evidence.c':
+    'On fixe C2 = {c2} et A1 = {a1}. Les facteurs qui mentionnent ces variables se restreignent : ils ont moins de cases et ne sont plus des CPD.',
+  've.s.gather.t': 'Multiplier (éliminer {v})',
+  've.s.gather.c':
+    'Éliminer {v}, première partie : on multiplie les {count} facteurs qui contiennent {v}. Le produit {name} porte sur {scope}.',
+  've.s.gather.one':
+    'Éliminer {v}, première partie : un seul facteur contient {v}, le produit est ce facteur lui-même ({name}, sur {scope}).',
+  've.s.sum.t': 'Sommer (éliminer {v})',
+  've.s.sum.c':
+    'Éliminer {v}, seconde partie : on somme sur les valeurs de {v}. Le facteur {name} porte sur {scope}, et {v} a disparu.',
+  've.s.combine.t': 'Combiner les facteurs restants',
+  've.s.combine.c':
+    'Il ne reste que C1. On multiplie les facteurs restants : on obtient une masse par carte de J1, non normalisée.',
+  've.s.normalise.t': 'Normaliser',
+  've.s.normalise.c':
+    'On divise chaque masse par leur total Z : c’est le posterior. Il est identique à celui de la table de Bayes du calculateur.',
+  've.s.impossible.t': 'Normalisation refusée',
+  've.s.impossible.c':
+    'Le total Z vaut 0 : l’observation est impossible. On ne divise pas, et il n’y a pas de posterior.',
 }
 
 export type MessageKey = keyof typeof fr
