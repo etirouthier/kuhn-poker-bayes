@@ -13,7 +13,16 @@ from typing import Callable, Optional
 
 from kuhn_bayes.decision import action_values, bayes_table, best_response, best_response_value, exploitation, game_value
 from kuhn_bayes.estimate import em, naive, posterior_c1
-from kuhn_bayes.inference import clique_tables, elimination_tables, evidence_masses
+from kuhn_bayes.inference import (
+    JOINT_LEVELS,
+    NATURAL_BASE,
+    clique_tables,
+    elimination_tables,
+    evidence_masses,
+    joint_levels,
+    natural_frequencies,
+    round_half_up,
+)
 from kuhn_bayes.model import (
     CARDS,
     NASH_P2,
@@ -328,6 +337,90 @@ def build_elimination() -> dict:
     }
 
 
+def _joint_level(level: dict) -> dict:
+    """One level of the joint law as exact strings (null for the cells of an impossible level)."""
+    return {
+        "cells": {c1: {k: None if x is None else frac(x) for k, x in row.items()} for c1, row in level["cells"].items()},
+        "kinds": level["kinds"],
+        "impossible": level["impossible"],
+    }
+
+
+def _count(count: dict) -> dict:
+    return {"exact": frac(count["exact"]), "rounded": count["rounded"], "approx": count["approx"]}
+
+
+def _joint_situation(profile: str, p1: P1Strategy, c2: str, a1: str) -> dict:
+    """Three levels of the joint law and the natural frequencies of one calculator situation, checked first."""
+    where = f"{profile} / {c2} / {a1}"
+    levels = joint_levels(p1, c2, a1, NASH_P2)
+    freq = natural_frequencies(p1, c2, a1, NASH_P2)
+
+    # J2's strategy never enters: the sum of its CPD over A2 is 1 whatever its values.
+    if joint_levels(p1, c2, a1, UNIFORM_P2) != levels or natural_frequencies(p1, c2, a1, UNIFORM_P2) != freq:
+        raise SystemExit(f"{where}: la loi jointe ou les effectifs dependent de la strategie de J2")
+
+    for name in JOINT_LEVELS:
+        level = levels[name]
+        cells = [x for row in level["cells"].values() for x in row.values()]
+        if level["impossible"]:
+            if any(x is not None for x in cells):
+                raise SystemExit(f"{where} / {name}: un niveau impossible porte des cases")
+        elif sum(cells, Fraction(0)) != 1:
+            raise SystemExit(f"{where} / {name}: les cases somment a {sum(cells, Fraction(0))}, pas 1")
+
+    table = bayes_table(p1, c2, a1)
+    last = levels["all"]
+    if (table is None) != last["impossible"] or (table is None) != (freq["posterior"] is None):
+        raise SystemExit(f"{where}: table de Bayes et loi jointe ne sont pas impossibles ensemble")
+    if table is not None and freq["posterior"] is not None:
+        for row in table.rows:
+            total = sum(last["cells"][row.card].values(), Fraction(0))
+            if total != row.posterior or freq["posterior"][row.card] != row.posterior:
+                raise SystemExit(f"{where}: total de la ligne {row.card} different du posterior de la table de Bayes")
+
+    counts = [freq["c2"], *freq["c1"].values(), *freq["a1"].values()]
+    for count in counts:
+        if count["rounded"] != round_half_up(count["exact"]):
+            raise SystemExit(f"{where}: effectif {count['exact']} arrondi a {count['rounded']}, pas au demi superieur")
+        if count["approx"] != (count["exact"].denominator != 1):
+            raise SystemExit(f"{where}: drapeau approche faux pour l'effectif {count['exact']}")
+
+    return {
+        "profile": profile,
+        "c2": c2,
+        "a1": a1,
+        "levels": {name: _joint_level(levels[name]) for name in JOINT_LEVELS},
+        "frequencies": {
+            "c2": _count(freq["c2"]),
+            "c1": {c: _count(x) for c, x in freq["c1"].items()},
+            "a1": {c: _count(x) for c, x in freq["a1"].items()},
+            "posterior": None if freq["posterior"] is None else {c: frac(freq["posterior"][c]) for c in CARDS},
+        },
+    }
+
+
+def build_joint() -> dict:
+    """Joint law of (C1, C2) at three levels and natural frequencies, for the 66 situations of the calculator."""
+    profiles = []
+    situations = []
+    for name, p1 in CALCULATOR_PROFILES:
+        profiles.append({"name": name, "p1": {"bet": _cpd(p1.bet), "call": _cpd(p1.call)}})
+        for c2 in CARDS:
+            for a1 in ("mise", "check"):
+                situations.append(_joint_situation(name, p1, c2, a1))
+    if len(situations) != 66:
+        raise SystemExit(f"{len(situations)} situations au lieu de 66")
+    return {
+        "schema": SCHEMA,
+        "generator": GENERATOR,
+        "natural_base": NATURAL_BASE,
+        "j2_independent": True,  # checked above against a second J2, for every situation
+        "profiles": profiles,
+        "situations": situations,
+    }
+
+
 def _floats(params) -> dict[str, float]:
     """Float CPD by card. json.dumps writes the shortest round-trip repr, stable under Python 3.11 (Pitfall 8)."""
     return {c: float(params[c]) for c in CARDS}
@@ -468,6 +561,7 @@ BUILDERS: dict[str, Callable[[], dict]] = {
     "elimination.json": build_elimination,
     "estep.json": build_estep,
     "estimators.json": build_estimators,
+    "joint.json": build_joint,
     "outcomes.json": build_outcomes,
     "payoffs.json": build_payoffs,
 }

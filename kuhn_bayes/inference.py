@@ -23,7 +23,7 @@ from fractions import Fraction
 from itertools import product
 from typing import Callable, Optional
 
-from .model import CARDS, TREE, Decision, P1Strategy, P2Strategy, Prob, outcomes, slot_probability
+from .model import CARDS, NASH_P2, TREE, Decision, P1Strategy, P2Strategy, Prob, outcomes, slot_probability
 
 
 @dataclass(frozen=True)
@@ -48,6 +48,106 @@ def evidence_masses(p1: P1Strategy, p2: P2Strategy, c2: str, a1: str) -> Evidenc
     if z == 0:
         return EvidenceMasses(masses, z, None)  # D-15: no division, no substituted law
     return EvidenceMasses(masses, z, {c: masses[c] / z for c in CARDS})
+
+
+# --- joint law of (C1, C2) and natural frequencies -------------------------------------------------------------
+# The two views of the same posterior shown to the learner. Neither reads J2's strategy: the sum of J2's CPD over
+# A2 is 1 whatever its values, so `p2` is only a parameter to let the exporter prove it.
+
+JOINT_LEVELS = ("none", "a1", "all")  # no evidence, J1's action, J1's action and J2's card
+NATURAL_BASE = 1000  # hands in "out of 1 000 hands"; a constant of the engine, not a user setting
+
+
+def _check_evidence(c2: str, a1: str) -> None:
+    if c2 not in CARDS:
+        raise ValueError(f"c2 must be one of {CARDS}, got {c2!r}")
+    first_actions = [action for action, _ in TREE.branches]
+    if a1 not in first_actions:
+        raise ValueError(f"a1 must be one of {first_actions}, got {a1!r}")
+
+
+def _likelihood(p1: P1Strategy, p2: P2Strategy, c1: str, a1: str) -> Fraction:
+    """P(A1 = a1 | C1 = c1), read off the first node of the game tree."""
+    q = Fraction(slot_probability(TREE.cpd, c1, p1, p2))
+    return q if a1 == TREE.first else 1 - q
+
+
+def round_half_up(x: Fraction) -> int:
+    """Nearest integer, a half going up, in exact integers: never `round()` (banker's: round(2.5) == 2)."""
+    if x < 0:
+        raise ValueError(f"round_half_up expects a count >= 0, got {x}")
+    return (2 * x.numerator + x.denominator) // (2 * x.denominator)
+
+
+def joint_levels(p1: P1Strategy, c2: str, a1: str, p2: P2Strategy = NASH_P2) -> dict[str, dict]:
+    """P(C1, C2) at three levels of evidence: none, J1's action `a1`, then also J2's card `c2`.
+
+    Each level is `{"cells": cells[c1][k], "kinds": kinds[c1][k], "impossible": bool}` with k the card of J2.
+    A cell is the mass of the level divided by the total mass left at that level. A level whose total is 0 is
+    impossible: its cells are None (nothing is divided, no fallback law). The kind of a cell is "same" on the
+    diagonal (both players cannot hold one card), "impossible" off the diagonal of an impossible level, "out" when
+    the evidence discards the cell (mass 0) and "live" otherwise.
+    """
+    _check_evidence(c2, a1)
+    deal = Fraction(1, len(CARDS)) * Fraction(1, len(CARDS) - 1)  # P(C1) * P(C2 | C1) off the diagonal
+
+    def mass(level: str, c1: str, k: str) -> Fraction:
+        if c1 == k:
+            return Fraction(0)
+        if level == "none":
+            return deal
+        if level == "all" and k != c2:
+            return Fraction(0)
+        return deal * _likelihood(p1, p2, c1, a1)
+
+    levels: dict[str, dict] = {}
+    for level in JOINT_LEVELS:
+        masses = {c1: {k: mass(level, c1, k) for k in CARDS} for c1 in CARDS}
+        total = sum((x for row in masses.values() for x in row.values()), Fraction(0))
+        impossible = total == 0
+        cells = {c1: {k: None if impossible else masses[c1][k] / total for k in CARDS} for c1 in CARDS}
+        kinds = {
+            c1: {
+                k: "same" if c1 == k else "impossible" if impossible else "out" if masses[c1][k] == 0 else "live"
+                for k in CARDS
+            }
+            for c1 in CARDS
+        }
+        levels[level] = {"cells": cells, "kinds": kinds, "impossible": impossible}
+    return levels
+
+
+def natural_frequencies(
+    p1: P1Strategy, c2: str, a1: str, p2: P2Strategy = NASH_P2, n: int = NATURAL_BASE
+) -> dict:
+    """Exact counts out of `n` hands, their half-up rounding and whether the rounding is approximate.
+
+    - `c2`: hands where J2 holds `c2`; `c1[card]`: those where J1 also holds `card`; `a1[card]`: those where J1
+      then plays `a1`. A count is `{"exact": Fraction, "rounded": int, "approx": bool}`, approx being true if and
+      only if the exact count is not an integer.
+    - `posterior`: P(C1 | C2, A1) as an exact Fraction per card, or None for an impossible observation. It is the
+      exact posterior, never rebuilt from the rounded counts (28 / (28 + 83) is not 1/4).
+    """
+    _check_evidence(c2, a1)
+    if n < 1:
+        raise ValueError(f"n must be >= 1, got {n}")
+    candidates = [c for c in CARDS if c != c2]
+    deal = Fraction(1, len(CARDS)) * Fraction(1, len(CARDS) - 1)
+
+    def count(probability: Fraction) -> dict:
+        exact = Fraction(n) * probability
+        return {"exact": exact, "rounded": round_half_up(exact), "approx": exact.denominator != 1}
+
+    last =joint_levels(p1, c2, a1, p2)["all"]
+    posterior = (
+        None if last["impossible"] else {c1: sum(last["cells"][c1].values(), Fraction(0)) for c1 in CARDS}
+    )
+    return {
+        "c2": count(Fraction(1, len(CARDS))),
+        "c1": {c1: count(deal) for c1 in candidates},
+        "a1": {c1: count(deal * _likelihood(p1, p2, c1, a1)) for c1 in candidates},
+        "posterior": posterior,
+    }
 
 
 # --- independent reference: dictionary factors built from the game tree --------------------------------------
