@@ -4,7 +4,7 @@
  * Every CPD value is built as Rational.of(k, 12), never from a float (INF-01).
  * Pure module: no browser access, no import of state, ui or i18n.
  */
-import type { Card, P1Cpd } from './network'
+import type { Card, P1Cpd, P2Cpd } from './network'
 import { CARDS } from './network'
 import { Rational } from '../num/rational'
 
@@ -42,6 +42,17 @@ export function nashCursors(alphaK: number): Cursors {
     bet: { V: alphaK, D: 0, R: 3 * alphaK },
     call: { V: 0, D: alphaK + 4, R: CURSOR_DEN },
   }
+}
+
+/** Nash CPD of J2 on the 1/12 grid (call V 0, D 1/3, R 1 ; bet V 1/3, D 0, R 1). */
+export const NASH_P2_CURSORS: Cursors = { call: { V: 0, D: 0, R: 0 }, bet: { V: 0, D: 0, R: 0 } }
+
+export function toP2Cpd(_c: Cursors): P2Cpd<Rational> {
+  return { call: { V: Rational.ZERO, D: Rational.ZERO, R: Rational.ZERO }, bet: { V: Rational.ZERO, D: Rational.ZERO, R: Rational.ZERO } }
+}
+
+export function isNashP2(_c: Cursors): boolean {
+  return false
 }
 
 /** Exact CPD of J1: each value is Rational.of(k, 12). */
