@@ -137,6 +137,48 @@ class FixtureTests(unittest.TestCase):
                     write_all(Path(tmp))
             self.assertEqual(list(Path(tmp).iterdir()), [])  # nothing is written
 
+    def test_elimination_cases_carry_the_six_clique_tables(self):
+        elim = json.loads(render_all()["elimination.json"])
+        sizes = {"psi_1": 72, "psi_2": 72, "mu_1_2": 24, "mu_2_1": 24, "beta_1": 72, "beta_2": 72}
+        for case in elim["cases"]:
+            self.assertEqual(sorted(case["cliques"]), sorted(sizes), case["name"])
+            for key, size in sizes.items():
+                self.assertEqual(len(case["cliques"][key]["cells"]), size, f"{case['name']} / {key}")
+
+    def test_elimination_export_stops_when_the_clique_tree_disagrees_with_the_enumeration(self):
+        from fractions import Fraction
+
+        from scripts import export_fixtures
+
+        real = export_fixtures.clique_tables
+
+        def wrong_z(p1, p2, c2, a1):
+            tables = real(p1, p2, c2, a1)
+            tables["z"] = tables["z"] + Fraction(1, 1000)
+            return tables
+
+        with tempfile.TemporaryDirectory() as tmp:
+            with mock.patch.object(export_fixtures, "clique_tables", wrong_z):
+                with self.assertRaises(SystemExit):
+                    write_all(Path(tmp))
+            self.assertEqual(list(Path(tmp).iterdir()), [])  # nothing is written
+
+    def test_elimination_export_stops_when_the_beliefs_disagree_on_the_separator(self):
+        from scripts import export_fixtures
+
+        real = export_fixtures.clique_tables
+
+        def incoherent(p1, p2, c2, a1):
+            tables = real(p1, p2, c2, a1)
+            tables["sep_2"] = {"vars": tables["sep_2"]["vars"], "cells": ["0"] * len(tables["sep_2"]["cells"])}
+            return tables
+
+        with tempfile.TemporaryDirectory() as tmp:
+            with mock.patch.object(export_fixtures, "clique_tables", incoherent):
+                with self.assertRaises(SystemExit):
+                    write_all(Path(tmp))
+            self.assertEqual(list(Path(tmp).iterdir()), [])
+
     def test_outcomes_cover_ten_cases(self):
         cases = json.loads(render_all()["outcomes.json"])["cases"]
         self.assertEqual(len(cases), 10)
