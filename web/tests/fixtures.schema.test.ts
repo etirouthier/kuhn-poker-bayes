@@ -5,7 +5,7 @@ import { Rational } from '../src/core/num/rational'
 
 // Contrat commun de toutes les fixtures exportees par scripts/export_fixtures.py (WEB-03, D-19).
 const DIR = fileURLToPath(new URL('./fixtures/', import.meta.url))
-const EXPECTED_FILES = ['calculator.json', 'datasets.json', 'elimination.json', 'estep.json', 'estimators.json', 'joint.json', 'outcomes.json', 'payoffs.json']
+const EXPECTED_FILES = ['calculator.json', 'datasets.json', 'elimination.json', 'estep.json', 'estimators.json', 'joint.json', 'outcomes.json', 'outside.json', 'payoffs.json']
 const FORBIDDEN_KEYS = ['timestamp', 'date', 'commit', 'python']
 const FRACTION_LIKE = /^-?\d+(\/\d+)?$/
 

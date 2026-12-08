@@ -31,11 +31,13 @@ from kuhn_bayes.model import (
     P1Strategy,
     P2Strategy,
     hidden_probability,
+    leaves,
     nash_p1,
     outcomes,
     payoff,
     simulate,
 )
+from kuhn_bayes.outside import outside_view
 
 ROOT = Path(__file__).resolve().parent.parent
 FIXTURE_DIR = ROOT / "web" / "tests" / "fixtures"
@@ -421,6 +423,84 @@ def build_joint() -> dict:
     }
 
 
+# Three J2 strategies for the outside point of view. "toujours_suit" calls every bet, so "mise, couche" has Z = 0
+# (D-15); it checks-and-bets one time in two since "toujours suit" says nothing about its bets.
+ALWAYS_CALLS_P2 = P2Strategy(
+    call={c: Fraction(1) for c in CARDS},
+    bet={c: Fraction(1, 2) for c in CARDS},
+)
+OUTSIDE_P2: dict[str, P2Strategy] = {"nash": NASH_P2, "uniforme": UNIFORM_P2, "toujours_suit": ALWAYS_CALLS_P2}
+
+
+def _outside_paths() -> tuple[tuple[str, ...], ...]:
+    """The five complete paths of the tree, then every partial path that still has a third move (check, mise)."""
+    complete = tuple(path for path, _ in leaves())
+    partial: list[tuple[str, ...]] = []
+    for path in complete:
+        if len(path) == 3 and path[:2] not in partial:
+            partial.append(path[:2])
+    return (*complete, *partial)
+
+
+def _outside_case(profile: str, p1: P1Strategy, j2: str, path: tuple[str, ...]) -> dict:
+    view = outside_view(p1, OUTSIDE_P2[j2], *path)
+    where = f"{profile} / {j2} / {'-'.join(path)}"
+    if sum((r.mass for r in view.rows), Fraction(0)) != view.z:
+        raise SystemExit(f"{where}: les masses des lignes ne somment pas a z")
+    if (view.p_win is None) != (view.z == 0):
+        raise SystemExit(f"{where}: p_win None si et seulement si z == 0 : p_win = {view.p_win}, z = {view.z}")
+    if view.p_win is not None and not 0 <= view.p_win <= 1:
+        raise SystemExit(f"{where}: p_win = {view.p_win} hors de [0, 1]")
+    return {
+        "profile": profile,
+        "p2": j2,
+        "a1": path[0],
+        "a2": path[1],
+        "a3": path[2] if len(path) > 2 else None,
+        "rows": [{"c1": r.c1, "c2": r.c2, "a3": r.a3, "mass": frac(r.mass), "winner": r.winner} for r in view.rows],
+        "win_mass": frac(view.win_mass),
+        "z": frac(view.z),
+        "p_win": None if view.p_win is None else frac(view.p_win),
+    }
+
+
+def build_outside() -> dict:
+    """P(J2 wins | observed actions) for 11 profiles x 6 paths x 3 J2 strategies, with its rows, Z and masses."""
+    paths = _outside_paths()
+    cases = []
+    for name, p1 in CALCULATOR_PROFILES:
+        for j2, p2 in OUTSIDE_P2.items():
+            where = f"{name} / {j2}"
+            batch = [_outside_case(name, p1, j2, path) for path in paths]
+            complete = [c for c in batch if c["a3"] is not None or (c["a1"], c["a2"]) != ("check", "mise")]
+            if len(complete) != 5:
+                raise SystemExit(f"{where}: {len(complete)} chemins complets au lieu de 5")
+            if sum(Fraction(c["z"]) for c in complete) != 1:
+                raise SystemExit(f"{where}: les z des chemins complets ne somment pas a 1")
+            partial = next(c for c in batch if c["a3"] is None and (c["a1"], c["a2"]) == ("check", "mise"))
+            branches = [c for c in batch if (c["a1"], c["a2"]) == ("check", "mise") and c["a3"] is not None]
+            if Fraction(partial["z"]) != sum(Fraction(c["z"]) for c in branches):
+                raise SystemExit(f"{where}: z de check-mise different de la somme de ses deux branches")
+            cases.extend(batch)
+    if len(cases) != 198:
+        raise SystemExit(f"{len(cases)} cas au lieu de 198")
+    nash_cases = [c for c in cases if c["profile"] == "nash_alpha_1_6" and c["p2"] == "nash"]
+    prior = sum(
+        (Fraction(c["win_mass"]) for c in nash_cases if c["a3"] is not None or (c["a1"], c["a2"]) != ("check", "mise")),
+        Fraction(0),
+    )
+    if prior != Fraction(55, 108):
+        raise SystemExit(f"probabilite a priori que J2 gagne : {prior}, 55/108 attendu")
+    return {
+        "schema": SCHEMA,
+        "generator": GENERATOR,
+        "profiles": [{"name": name, "p1": {"bet": _cpd(p1.bet), "call": _cpd(p1.call)}} for name, p1 in CALCULATOR_PROFILES],
+        "p2": {name: {"call": _cpd(p2.call), "bet": _cpd(p2.bet)} for name, p2 in OUTSIDE_P2.items()},
+        "prior_nash": frac(prior),
+        "cases": cases,
+    }
+
+
 def _floats(params) -> dict[str, float]:
     """Float CPD by card. json.dumps writes the shortest round-trip repr, stable under Python 3.11 (Pitfall 8)."""
     return {c: float(params[c]) for c in CARDS}
@@ -563,6 +643,7 @@ BUILDERS: dict[str, Callable[[], dict]] = {
     "estimators.json": build_estimators,
     "joint.json": build_joint,
     "outcomes.json": build_outcomes,
+    "outside.json": build_outside,
     "payoffs.json": build_payoffs,
 }
 
