@@ -322,7 +322,7 @@ Page unique, aucun routeur, ancres natives. Ordre vertical fixe : bandeau fixe �
   3. **Siège de J2** : étiquette « J2 » et les trois **cartes-boutons** `c2-V`, `c2-D`, `c2-R` : face `--surface`, bordure 1 px `--border-strong`, rayon 8 px, glyphe `card.X.short` (Display 28/600) centré, nom `card.X.name` (Label 14/400) dessous, `aria-label` = nom complet, `aria-pressed`, groupe nommé par `calc.pick.card`. Écart de 16 px.
 - **Sélection** (cartes et jetons) : bordure 3 px `--accent`, fond `--accent-soft`, coche SVG 16 px dans le coin haut-droit, libellé en 600. Survol : fond `--panel`. Pas d'état désactivé : toutes les cartes et actions sont toujours choisissables.
 - **Phrase de situation** (`calc.situation`) sous le tapis, 16/400 ; puis le rappel de décision (`calc.decision.mise` ou `calc.decision.check`) en 14/400 `--text-muted`.
-- Clavier : ordre de tabulation = ordre de lecture (J2 cartes, puis jetons de J1) ; Espace et Entrée activent ; la sélection est un bouton à bascule, pas de flèches requises.
+- Clavier : ordre de tabulation = ordre de lecture (siège de J1, jetons de J1, puis cartes de J2 ; tranché par Étienne le 2026-12-08) ; Espace et Entrée activent ; la sélection est un bouton à bascule, pas de flèches requises.
 
 ### BayesTable (D-05) [plan 01-06]
 
