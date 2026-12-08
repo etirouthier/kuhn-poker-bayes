@@ -1,0 +1,10319 @@
+{
+ "generator": "scripts/export_fixtures.py",
+ "j2_independent": true,
+ "natural_base": 1000,
+ "profiles": [
+  {
+   "name": "nash_alpha_0",
+   "p1": {
+    "bet": {
+     "D": "0",
+     "R": "0",
+     "V": "0"
+    },
+    "call": {
+     "D": "1/3",
+     "R": "1",
+     "V": "0"
+    }
+   }
+  },
+  {
+   "name": "nash_alpha_1_12",
+   "p1": {
+    "bet": {
+     "D": "0",
+     "R": "1/4",
+     "V": "1/12"
+    },
+    "call": {
+     "D": "5/12",
+     "R": "1",
+     "V": "0"
+    }
+   }
+  },
+  {
+   "name": "nash_alpha_1_6",
+   "p1": {
+    "bet": {
+     "D": "0",
+     "R": "1/2",
+     "V": "1/6"
+    },
+    "call": {
+     "D": "1/2",
+     "R": "1",
+     "V": "0"
+    }
+   }
+  },
+  {
+   "name": "nash_alpha_1_4",
+   "p1": {
+    "bet": {
+     "D": "0",
+     "R": "3/4",
+     "V": "1/4"
+    },
+    "call": {
+     "D": "7/12",
+     "R": "1",
+     "V": "0"
+    }
+   }
+  },
+  {
+   "name": "nash_alpha_1_3",
+   "p1": {
+    "bet": {
+     "D": "0",
+     "R": "1",
+     "V": "1/3"
+    },
+    "call": {
+     "D": "2/3",
+     "R": "1",
+     "V": "0"
+    }
+   }
+  },
+  {
+   "name": "bluffeur",
+   "p1": {
+    "bet": {
+     "D": "0",
+     "R": "1/2",
+     "V": "1/2"
+    },
+    "call": {
+     "D": "1/2",
+     "R": "1",
+     "V": "0"
+    }
+   }
+  },
+  {
+   "name": "passif",
+   "p1": {
+    "bet": {
+     "D": "0",
+     "R": "1/6",
+     "V": "1/12"
+    },
+    "call": {
+     "D": "1/2",
+     "R": "1",
+     "V": "0"
+    }
+   }
+  },
+  {
+   "name": "trop_prudent",
+   "p1": {
+    "bet": {
+     "D": "0",
+     "R": "1/2",
+     "V": "1/6"
+    },
+    "call": {
+     "D": "1/6",
+     "R": "1",
+     "V": "0"
+    }
+   }
+  },
+  {
+   "name": "collant",
+   "p1": {
+    "bet": {
+     "D": "0",
+     "R": "1/2",
+     "V": "1/6"
+    },
+    "call": {
+     "D": "1",
+     "R": "1",
+     "V": "1/3"
+    }
+   }
+  },
+  {
+   "name": "libre_mise_impossible",
+   "p1": {
+    "bet": {
+     "D": "0",
+     "R": "1/4",
+     "V": "0"
+    },
+    "call": {
+     "D": "1/2",
+     "R": "1",
+     "V": "0"
+    }
+   }
+  },
+  {
+   "name": "libre_check_impossible",
+   "p1": {
+    "bet": {
+     "D": "1",
+     "R": "1",
+     "V": "1/6"
+    },
+    "call": {
+     "D": "1/2",
+     "R": "1",
+     "V": "0"
+    }
+   }
+  }
+ ],
+ "schema": 1,
+ "situations": [
+  {
+   "a1": "mise",
+   "c2": "V",
+   "frequencies": {
+    "a1": {
+     "D": {
+      "approx": false,
+      "exact": "0",
+      "rounded": 0
+     },
+     "R": {
+      "approx": false,
+      "exact": "0",
+      "rounded": 0
+     }
+    },
+    "c1": {
+     "D": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     },
+     "R": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     }
+    },
+    "c2": {
+     "approx": true,
+     "exact": "1000/3",
+     "rounded": 333
+    },
+    "posterior": null
+   },
+   "levels": {
+    "a1": {
+     "cells": {
+      "D": {
+       "D": null,
+       "R": null,
+       "V": null
+      },
+      "R": {
+       "D": null,
+       "R": null,
+       "V": null
+      },
+      "V": {
+       "D": null,
+       "R": null,
+       "V": null
+      }
+     },
+     "impossible": true,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "impossible",
+       "V": "impossible"
+      },
+      "R": {
+       "D": "impossible",
+       "R": "same",
+       "V": "impossible"
+      },
+      "V": {
+       "D": "impossible",
+       "R": "impossible",
+       "V": "same"
+      }
+     }
+    },
+    "all": {
+     "cells": {
+      "D": {
+       "D": null,
+       "R": null,
+       "V": null
+      },
+      "R": {
+       "D": null,
+       "R": null,
+       "V": null
+      },
+      "V": {
+       "D": null,
+       "R": null,
+       "V": null
+      }
+     },
+     "impossible": true,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "impossible",
+       "V": "impossible"
+      },
+      "R": {
+       "D": "impossible",
+       "R": "same",
+       "V": "impossible"
+      },
+      "V": {
+       "D": "impossible",
+       "R": "impossible",
+       "V": "same"
+      }
+     }
+    },
+    "none": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "1/6",
+       "V": "1/6"
+      },
+      "R": {
+       "D": "1/6",
+       "R": "0",
+       "V": "1/6"
+      },
+      "V": {
+       "D": "1/6",
+       "R": "1/6",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "live",
+       "V": "live"
+      },
+      "R": {
+       "D": "live",
+       "R": "same",
+       "V": "live"
+      },
+      "V": {
+       "D": "live",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    }
+   },
+   "profile": "nash_alpha_0"
+  },
+  {
+   "a1": "check",
+   "c2": "V",
+   "frequencies": {
+    "a1": {
+     "D": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     },
+     "R": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     }
+    },
+    "c1": {
+     "D": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     },
+     "R": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     }
+    },
+    "c2": {
+     "approx": true,
+     "exact": "1000/3",
+     "rounded": 333
+    },
+    "posterior": {
+     "D": "1/2",
+     "R": "1/2",
+     "V": "0"
+    }
+   },
+   "levels": {
+    "a1": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "1/6",
+       "V": "1/6"
+      },
+      "R": {
+       "D": "1/6",
+       "R": "0",
+       "V": "1/6"
+      },
+      "V": {
+       "D": "1/6",
+       "R": "1/6",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "live",
+       "V": "live"
+      },
+      "R": {
+       "D": "live",
+       "R": "same",
+       "V": "live"
+      },
+      "V": {
+       "D": "live",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    },
+    "all": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "0",
+       "V": "1/2"
+      },
+      "R": {
+       "D": "0",
+       "R": "0",
+       "V": "1/2"
+      },
+      "V": {
+       "D": "0",
+       "R": "0",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "out",
+       "V": "live"
+      },
+      "R": {
+       "D": "out",
+       "R": "same",
+       "V": "live"
+      },
+      "V": {
+       "D": "out",
+       "R": "out",
+       "V": "same"
+      }
+     }
+    },
+    "none": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "1/6",
+       "V": "1/6"
+      },
+      "R": {
+       "D": "1/6",
+       "R": "0",
+       "V": "1/6"
+      },
+      "V": {
+       "D": "1/6",
+       "R": "1/6",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "live",
+       "V": "live"
+      },
+      "R": {
+       "D": "live",
+       "R": "same",
+       "V": "live"
+      },
+      "V": {
+       "D": "live",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    }
+   },
+   "profile": "nash_alpha_0"
+  },
+  {
+   "a1": "mise",
+   "c2": "D",
+   "frequencies": {
+    "a1": {
+     "R": {
+      "approx": false,
+      "exact": "0",
+      "rounded": 0
+     },
+     "V": {
+      "approx": false,
+      "exact": "0",
+      "rounded": 0
+     }
+    },
+    "c1": {
+     "R": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     },
+     "V": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     }
+    },
+    "c2": {
+     "approx": true,
+     "exact": "1000/3",
+     "rounded": 333
+    },
+    "posterior": null
+   },
+   "levels": {
+    "a1": {
+     "cells": {
+      "D": {
+       "D": null,
+       "R": null,
+       "V": null
+      },
+      "R": {
+       "D": null,
+       "R": null,
+       "V": null
+      },
+      "V": {
+       "D": null,
+       "R": null,
+       "V": null
+      }
+     },
+     "impossible": true,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "impossible",
+       "V": "impossible"
+      },
+      "R": {
+       "D": "impossible",
+       "R": "same",
+       "V": "impossible"
+      },
+      "V": {
+       "D": "impossible",
+       "R": "impossible",
+       "V": "same"
+      }
+     }
+    },
+    "all": {
+     "cells": {
+      "D": {
+       "D": null,
+       "R": null,
+       "V": null
+      },
+      "R": {
+       "D": null,
+       "R": null,
+       "V": null
+      },
+      "V": {
+       "D": null,
+       "R": null,
+       "V": null
+      }
+     },
+     "impossible": true,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "impossible",
+       "V": "impossible"
+      },
+      "R": {
+       "D": "impossible",
+       "R": "same",
+       "V": "impossible"
+      },
+      "V": {
+       "D": "impossible",
+       "R": "impossible",
+       "V": "same"
+      }
+     }
+    },
+    "none": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "1/6",
+       "V": "1/6"
+      },
+      "R": {
+       "D": "1/6",
+       "R": "0",
+       "V": "1/6"
+      },
+      "V": {
+       "D": "1/6",
+       "R": "1/6",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "live",
+       "V": "live"
+      },
+      "R": {
+       "D": "live",
+       "R": "same",
+       "V": "live"
+      },
+      "V": {
+       "D": "live",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    }
+   },
+   "profile": "nash_alpha_0"
+  },
+  {
+   "a1": "check",
+   "c2": "D",
+   "frequencies": {
+    "a1": {
+     "R": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     },
+     "V": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     }
+    },
+    "c1": {
+     "R": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     },
+     "V": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     }
+    },
+    "c2": {
+     "approx": true,
+     "exact": "1000/3",
+     "rounded": 333
+    },
+    "posterior": {
+     "D": "0",
+     "R": "1/2",
+     "V": "1/2"
+    }
+   },
+   "levels": {
+    "a1": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "1/6",
+       "V": "1/6"
+      },
+      "R": {
+       "D": "1/6",
+       "R": "0",
+       "V": "1/6"
+      },
+      "V": {
+       "D": "1/6",
+       "R": "1/6",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "live",
+       "V": "live"
+      },
+      "R": {
+       "D": "live",
+       "R": "same",
+       "V": "live"
+      },
+      "V": {
+       "D": "live",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    },
+    "all": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "0",
+       "V": "0"
+      },
+      "R": {
+       "D": "1/2",
+       "R": "0",
+       "V": "0"
+      },
+      "V": {
+       "D": "1/2",
+       "R": "0",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "out",
+       "V": "out"
+      },
+      "R": {
+       "D": "live",
+       "R": "same",
+       "V": "out"
+      },
+      "V": {
+       "D": "live",
+       "R": "out",
+       "V": "same"
+      }
+     }
+    },
+    "none": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "1/6",
+       "V": "1/6"
+      },
+      "R": {
+       "D": "1/6",
+       "R": "0",
+       "V": "1/6"
+      },
+      "V": {
+       "D": "1/6",
+       "R": "1/6",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "live",
+       "V": "live"
+      },
+      "R": {
+       "D": "live",
+       "R": "same",
+       "V": "live"
+      },
+      "V": {
+       "D": "live",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    }
+   },
+   "profile": "nash_alpha_0"
+  },
+  {
+   "a1": "mise",
+   "c2": "R",
+   "frequencies": {
+    "a1": {
+     "D": {
+      "approx": false,
+      "exact": "0",
+      "rounded": 0
+     },
+     "V": {
+      "approx": false,
+      "exact": "0",
+      "rounded": 0
+     }
+    },
+    "c1": {
+     "D": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     },
+     "V": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     }
+    },
+    "c2": {
+     "approx": true,
+     "exact": "1000/3",
+     "rounded": 333
+    },
+    "posterior": null
+   },
+   "levels": {
+    "a1": {
+     "cells": {
+      "D": {
+       "D": null,
+       "R": null,
+       "V": null
+      },
+      "R": {
+       "D": null,
+       "R": null,
+       "V": null
+      },
+      "V": {
+       "D": null,
+       "R": null,
+       "V": null
+      }
+     },
+     "impossible": true,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "impossible",
+       "V": "impossible"
+      },
+      "R": {
+       "D": "impossible",
+       "R": "same",
+       "V": "impossible"
+      },
+      "V": {
+       "D": "impossible",
+       "R": "impossible",
+       "V": "same"
+      }
+     }
+    },
+    "all": {
+     "cells": {
+      "D": {
+       "D": null,
+       "R": null,
+       "V": null
+      },
+      "R": {
+       "D": null,
+       "R": null,
+       "V": null
+      },
+      "V": {
+       "D": null,
+       "R": null,
+       "V": null
+      }
+     },
+     "impossible": true,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "impossible",
+       "V": "impossible"
+      },
+      "R": {
+       "D": "impossible",
+       "R": "same",
+       "V": "impossible"
+      },
+      "V": {
+       "D": "impossible",
+       "R": "impossible",
+       "V": "same"
+      }
+     }
+    },
+    "none": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "1/6",
+       "V": "1/6"
+      },
+      "R": {
+       "D": "1/6",
+       "R": "0",
+       "V": "1/6"
+      },
+      "V": {
+       "D": "1/6",
+       "R": "1/6",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "live",
+       "V": "live"
+      },
+      "R": {
+       "D": "live",
+       "R": "same",
+       "V": "live"
+      },
+      "V": {
+       "D": "live",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    }
+   },
+   "profile": "nash_alpha_0"
+  },
+  {
+   "a1": "check",
+   "c2": "R",
+   "frequencies": {
+    "a1": {
+     "D": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     },
+     "V": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     }
+    },
+    "c1": {
+     "D": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     },
+     "V": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     }
+    },
+    "c2": {
+     "approx": true,
+     "exact": "1000/3",
+     "rounded": 333
+    },
+    "posterior": {
+     "D": "1/2",
+     "R": "0",
+     "V": "1/2"
+    }
+   },
+   "levels": {
+    "a1": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "1/6",
+       "V": "1/6"
+      },
+      "R": {
+       "D": "1/6",
+       "R": "0",
+       "V": "1/6"
+      },
+      "V": {
+       "D": "1/6",
+       "R": "1/6",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "live",
+       "V": "live"
+      },
+      "R": {
+       "D": "live",
+       "R": "same",
+       "V": "live"
+      },
+      "V": {
+       "D": "live",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    },
+    "all": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "1/2",
+       "V": "0"
+      },
+      "R": {
+       "D": "0",
+       "R": "0",
+       "V": "0"
+      },
+      "V": {
+       "D": "0",
+       "R": "1/2",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "live",
+       "V": "out"
+      },
+      "R": {
+       "D": "out",
+       "R": "same",
+       "V": "out"
+      },
+      "V": {
+       "D": "out",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    },
+    "none": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "1/6",
+       "V": "1/6"
+      },
+      "R": {
+       "D": "1/6",
+       "R": "0",
+       "V": "1/6"
+      },
+      "V": {
+       "D": "1/6",
+       "R": "1/6",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "live",
+       "V": "live"
+      },
+      "R": {
+       "D": "live",
+       "R": "same",
+       "V": "live"
+      },
+      "V": {
+       "D": "live",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    }
+   },
+   "profile": "nash_alpha_0"
+  },
+  {
+   "a1": "mise",
+   "c2": "V",
+   "frequencies": {
+    "a1": {
+     "D": {
+      "approx": false,
+      "exact": "0",
+      "rounded": 0
+     },
+     "R": {
+      "approx": true,
+      "exact": "125/3",
+      "rounded": 42
+     }
+    },
+    "c1": {
+     "D": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     },
+     "R": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     }
+    },
+    "c2": {
+     "approx": true,
+     "exact": "1000/3",
+     "rounded": 333
+    },
+    "posterior": {
+     "D": "0",
+     "R": "1",
+     "V": "0"
+    }
+   },
+   "levels": {
+    "a1": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "0",
+       "V": "0"
+      },
+      "R": {
+       "D": "3/8",
+       "R": "0",
+       "V": "3/8"
+      },
+      "V": {
+       "D": "1/8",
+       "R": "1/8",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "out",
+       "V": "out"
+      },
+      "R": {
+       "D": "live",
+       "R": "same",
+       "V": "live"
+      },
+      "V": {
+       "D": "live",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    },
+    "all": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "0",
+       "V": "0"
+      },
+      "R": {
+       "D": "0",
+       "R": "0",
+       "V": "1"
+      },
+      "V": {
+       "D": "0",
+       "R": "0",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "out",
+       "V": "out"
+      },
+      "R": {
+       "D": "out",
+       "R": "same",
+       "V": "live"
+      },
+      "V": {
+       "D": "out",
+       "R": "out",
+       "V": "same"
+      }
+     }
+    },
+    "none": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "1/6",
+       "V": "1/6"
+      },
+      "R": {
+       "D": "1/6",
+       "R": "0",
+       "V": "1/6"
+      },
+      "V": {
+       "D": "1/6",
+       "R": "1/6",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "live",
+       "V": "live"
+      },
+      "R": {
+       "D": "live",
+       "R": "same",
+       "V": "live"
+      },
+      "V": {
+       "D": "live",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    }
+   },
+   "profile": "nash_alpha_1_12"
+  },
+  {
+   "a1": "check",
+   "c2": "V",
+   "frequencies": {
+    "a1": {
+     "D": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     },
+     "R": {
+      "approx": false,
+      "exact": "125",
+      "rounded": 125
+     }
+    },
+    "c1": {
+     "D": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     },
+     "R": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     }
+    },
+    "c2": {
+     "approx": true,
+     "exact": "1000/3",
+     "rounded": 333
+    },
+    "posterior": {
+     "D": "4/7",
+     "R": "3/7",
+     "V": "0"
+    }
+   },
+   "levels": {
+    "a1": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "3/16",
+       "V": "3/16"
+      },
+      "R": {
+       "D": "9/64",
+       "R": "0",
+       "V": "9/64"
+      },
+      "V": {
+       "D": "11/64",
+       "R": "11/64",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "live",
+       "V": "live"
+      },
+      "R": {
+       "D": "live",
+       "R": "same",
+       "V": "live"
+      },
+      "V": {
+       "D": "live",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    },
+    "all": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "0",
+       "V": "4/7"
+      },
+      "R": {
+       "D": "0",
+       "R": "0",
+       "V": "3/7"
+      },
+      "V": {
+       "D": "0",
+       "R": "0",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "out",
+       "V": "live"
+      },
+      "R": {
+       "D": "out",
+       "R": "same",
+       "V": "live"
+      },
+      "V": {
+       "D": "out",
+       "R": "out",
+       "V": "same"
+      }
+     }
+    },
+    "none": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "1/6",
+       "V": "1/6"
+      },
+      "R": {
+       "D": "1/6",
+       "R": "0",
+       "V": "1/6"
+      },
+      "V": {
+       "D": "1/6",
+       "R": "1/6",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "live",
+       "V": "live"
+      },
+      "R": {
+       "D": "live",
+       "R": "same",
+       "V": "live"
+      },
+      "V": {
+       "D": "live",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    }
+   },
+   "profile": "nash_alpha_1_12"
+  },
+  {
+   "a1": "mise",
+   "c2": "D",
+   "frequencies": {
+    "a1": {
+     "R": {
+      "approx": true,
+      "exact": "125/3",
+      "rounded": 42
+     },
+     "V": {
+      "approx": true,
+      "exact": "125/9",
+      "rounded": 14
+     }
+    },
+    "c1": {
+     "R": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     },
+     "V": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     }
+    },
+    "c2": {
+     "approx": true,
+     "exact": "1000/3",
+     "rounded": 333
+    },
+    "posterior": {
+     "D": "0",
+     "R": "3/4",
+     "V": "1/4"
+    }
+   },
+   "levels": {
+    "a1": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "0",
+       "V": "0"
+      },
+      "R": {
+       "D": "3/8",
+       "R": "0",
+       "V": "3/8"
+      },
+      "V": {
+       "D": "1/8",
+       "R": "1/8",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "out",
+       "V": "out"
+      },
+      "R": {
+       "D": "live",
+       "R": "same",
+       "V": "live"
+      },
+      "V": {
+       "D": "live",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    },
+    "all": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "0",
+       "V": "0"
+      },
+      "R": {
+       "D": "3/4",
+       "R": "0",
+       "V": "0"
+      },
+      "V": {
+       "D": "1/4",
+       "R": "0",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "out",
+       "V": "out"
+      },
+      "R": {
+       "D": "live",
+       "R": "same",
+       "V": "out"
+      },
+      "V": {
+       "D": "live",
+       "R": "out",
+       "V": "same"
+      }
+     }
+    },
+    "none": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "1/6",
+       "V": "1/6"
+      },
+      "R": {
+       "D": "1/6",
+       "R": "0",
+       "V": "1/6"
+      },
+      "V": {
+       "D": "1/6",
+       "R": "1/6",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "live",
+       "V": "live"
+      },
+      "R": {
+       "D": "live",
+       "R": "same",
+       "V": "live"
+      },
+      "V": {
+       "D": "live",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    }
+   },
+   "profile": "nash_alpha_1_12"
+  },
+  {
+   "a1": "check",
+   "c2": "D",
+   "frequencies": {
+    "a1": {
+     "R": {
+      "approx": false,
+      "exact": "125",
+      "rounded": 125
+     },
+     "V": {
+      "approx": true,
+      "exact": "1375/9",
+      "rounded": 153
+     }
+    },
+    "c1": {
+     "R": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     },
+     "V": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     }
+    },
+    "c2": {
+     "approx": true,
+     "exact": "1000/3",
+     "rounded": 333
+    },
+    "posterior": {
+     "D": "0",
+     "R": "9/20",
+     "V": "11/20"
+    }
+   },
+   "levels": {
+    "a1": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "3/16",
+       "V": "3/16"
+      },
+      "R": {
+       "D": "9/64",
+       "R": "0",
+       "V": "9/64"
+      },
+      "V": {
+       "D": "11/64",
+       "R": "11/64",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "live",
+       "V": "live"
+      },
+      "R": {
+       "D": "live",
+       "R": "same",
+       "V": "live"
+      },
+      "V": {
+       "D": "live",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    },
+    "all": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "0",
+       "V": "0"
+      },
+      "R": {
+       "D": "9/20",
+       "R": "0",
+       "V": "0"
+      },
+      "V": {
+       "D": "11/20",
+       "R": "0",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "out",
+       "V": "out"
+      },
+      "R": {
+       "D": "live",
+       "R": "same",
+       "V": "out"
+      },
+      "V": {
+       "D": "live",
+       "R": "out",
+       "V": "same"
+      }
+     }
+    },
+    "none": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "1/6",
+       "V": "1/6"
+      },
+      "R": {
+       "D": "1/6",
+       "R": "0",
+       "V": "1/6"
+      },
+      "V": {
+       "D": "1/6",
+       "R": "1/6",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "live",
+       "V": "live"
+      },
+      "R": {
+       "D": "live",
+       "R": "same",
+       "V": "live"
+      },
+      "V": {
+       "D": "live",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    }
+   },
+   "profile": "nash_alpha_1_12"
+  },
+  {
+   "a1": "mise",
+   "c2": "R",
+   "frequencies": {
+    "a1": {
+     "D": {
+      "approx": false,
+      "exact": "0",
+      "rounded": 0
+     },
+     "V": {
+      "approx": true,
+      "exact": "125/9",
+      "rounded": 14
+     }
+    },
+    "c1": {
+     "D": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     },
+     "V": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     }
+    },
+    "c2": {
+     "approx": true,
+     "exact": "1000/3",
+     "rounded": 333
+    },
+    "posterior": {
+     "D": "0",
+     "R": "0",
+     "V": "1"
+    }
+   },
+   "levels": {
+    "a1": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "0",
+       "V": "0"
+      },
+      "R": {
+       "D": "3/8",
+       "R": "0",
+       "V": "3/8"
+      },
+      "V": {
+       "D": "1/8",
+       "R": "1/8",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "out",
+       "V": "out"
+      },
+      "R": {
+       "D": "live",
+       "R": "same",
+       "V": "live"
+      },
+      "V": {
+       "D": "live",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    },
+    "all": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "0",
+       "V": "0"
+      },
+      "R": {
+       "D": "0",
+       "R": "0",
+       "V": "0"
+      },
+      "V": {
+       "D": "0",
+       "R": "1",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "out",
+       "V": "out"
+      },
+      "R": {
+       "D": "out",
+       "R": "same",
+       "V": "out"
+      },
+      "V": {
+       "D": "out",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    },
+    "none": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "1/6",
+       "V": "1/6"
+      },
+      "R": {
+       "D": "1/6",
+       "R": "0",
+       "V": "1/6"
+      },
+      "V": {
+       "D": "1/6",
+       "R": "1/6",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "live",
+       "V": "live"
+      },
+      "R": {
+       "D": "live",
+       "R": "same",
+       "V": "live"
+      },
+      "V": {
+       "D": "live",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    }
+   },
+   "profile": "nash_alpha_1_12"
+  },
+  {
+   "a1": "check",
+   "c2": "R",
+   "frequencies": {
+    "a1": {
+     "D": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     },
+     "V": {
+      "approx": true,
+      "exact": "1375/9",
+      "rounded": 153
+     }
+    },
+    "c1": {
+     "D": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     },
+     "V": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     }
+    },
+    "c2": {
+     "approx": true,
+     "exact": "1000/3",
+     "rounded": 333
+    },
+    "posterior": {
+     "D": "12/23",
+     "R": "0",
+     "V": "11/23"
+    }
+   },
+   "levels": {
+    "a1": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "3/16",
+       "V": "3/16"
+      },
+      "R": {
+       "D": "9/64",
+       "R": "0",
+       "V": "9/64"
+      },
+      "V": {
+       "D": "11/64",
+       "R": "11/64",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "live",
+       "V": "live"
+      },
+      "R": {
+       "D": "live",
+       "R": "same",
+       "V": "live"
+      },
+      "V": {
+       "D": "live",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    },
+    "all": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "12/23",
+       "V": "0"
+      },
+      "R": {
+       "D": "0",
+       "R": "0",
+       "V": "0"
+      },
+      "V": {
+       "D": "0",
+       "R": "11/23",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "live",
+       "V": "out"
+      },
+      "R": {
+       "D": "out",
+       "R": "same",
+       "V": "out"
+      },
+      "V": {
+       "D": "out",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    },
+    "none": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "1/6",
+       "V": "1/6"
+      },
+      "R": {
+       "D": "1/6",
+       "R": "0",
+       "V": "1/6"
+      },
+      "V": {
+       "D": "1/6",
+       "R": "1/6",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "live",
+       "V": "live"
+      },
+      "R": {
+       "D": "live",
+       "R": "same",
+       "V": "live"
+      },
+      "V": {
+       "D": "live",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    }
+   },
+   "profile": "nash_alpha_1_12"
+  },
+  {
+   "a1": "mise",
+   "c2": "V",
+   "frequencies": {
+    "a1": {
+     "D": {
+      "approx": false,
+      "exact": "0",
+      "rounded": 0
+     },
+     "R": {
+      "approx": true,
+      "exact": "250/3",
+      "rounded": 83
+     }
+    },
+    "c1": {
+     "D": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     },
+     "R": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     }
+    },
+    "c2": {
+     "approx": true,
+     "exact": "1000/3",
+     "rounded": 333
+    },
+    "posterior": {
+     "D": "0",
+     "R": "1",
+     "V": "0"
+    }
+   },
+   "levels": {
+    "a1": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "0",
+       "V": "0"
+      },
+      "R": {
+       "D": "3/8",
+       "R": "0",
+       "V": "3/8"
+      },
+      "V": {
+       "D": "1/8",
+       "R": "1/8",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "out",
+       "V": "out"
+      },
+      "R": {
+       "D": "live",
+       "R": "same",
+       "V": "live"
+      },
+      "V": {
+       "D": "live",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    },
+    "all": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "0",
+       "V": "0"
+      },
+      "R": {
+       "D": "0",
+       "R": "0",
+       "V": "1"
+      },
+      "V": {
+       "D": "0",
+       "R": "0",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "out",
+       "V": "out"
+      },
+      "R": {
+       "D": "out",
+       "R": "same",
+       "V": "live"
+      },
+      "V": {
+       "D": "out",
+       "R": "out",
+       "V": "same"
+      }
+     }
+    },
+    "none": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "1/6",
+       "V": "1/6"
+      },
+      "R": {
+       "D": "1/6",
+       "R": "0",
+       "V": "1/6"
+      },
+      "V": {
+       "D": "1/6",
+       "R": "1/6",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "live",
+       "V": "live"
+      },
+      "R": {
+       "D": "live",
+       "R": "same",
+       "V": "live"
+      },
+      "V": {
+       "D": "live",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    }
+   },
+   "profile": "nash_alpha_1_6"
+  },
+  {
+   "a1": "check",
+   "c2": "V",
+   "frequencies": {
+    "a1": {
+     "D": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     },
+     "R": {
+      "approx": true,
+      "exact": "250/3",
+      "rounded": 83
+     }
+    },
+    "c1": {
+     "D": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     },
+     "R": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     }
+    },
+    "c2": {
+     "approx": true,
+     "exact": "1000/3",
+     "rounded": 333
+    },
+    "posterior": {
+     "D": "2/3",
+     "R": "1/3",
+     "V": "0"
+    }
+   },
+   "levels": {
+    "a1": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "3/14",
+       "V": "3/14"
+      },
+      "R": {
+       "D": "3/28",
+       "R": "0",
+       "V": "3/28"
+      },
+      "V": {
+       "D": "5/28",
+       "R": "5/28",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "live",
+       "V": "live"
+      },
+      "R": {
+       "D": "live",
+       "R": "same",
+       "V": "live"
+      },
+      "V": {
+       "D": "live",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    },
+    "all": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "0",
+       "V": "2/3"
+      },
+      "R": {
+       "D": "0",
+       "R": "0",
+       "V": "1/3"
+      },
+      "V": {
+       "D": "0",
+       "R": "0",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "out",
+       "V": "live"
+      },
+      "R": {
+       "D": "out",
+       "R": "same",
+       "V": "live"
+      },
+      "V": {
+       "D": "out",
+       "R": "out",
+       "V": "same"
+      }
+     }
+    },
+    "none": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "1/6",
+       "V": "1/6"
+      },
+      "R": {
+       "D": "1/6",
+       "R": "0",
+       "V": "1/6"
+      },
+      "V": {
+       "D": "1/6",
+       "R": "1/6",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "live",
+       "V": "live"
+      },
+      "R": {
+       "D": "live",
+       "R": "same",
+       "V": "live"
+      },
+      "V": {
+       "D": "live",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    }
+   },
+   "profile": "nash_alpha_1_6"
+  },
+  {
+   "a1": "mise",
+   "c2": "D",
+   "frequencies": {
+    "a1": {
+     "R": {
+      "approx": true,
+      "exact": "250/3",
+      "rounded": 83
+     },
+     "V": {
+      "approx": true,
+      "exact": "250/9",
+      "rounded": 28
+     }
+    },
+    "c1": {
+     "R": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     },
+     "V": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     }
+    },
+    "c2": {
+     "approx": true,
+     "exact": "1000/3",
+     "rounded": 333
+    },
+    "posterior": {
+     "D": "0",
+     "R": "3/4",
+     "V": "1/4"
+    }
+   },
+   "levels": {
+    "a1": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "0",
+       "V": "0"
+      },
+      "R": {
+       "D": "3/8",
+       "R": "0",
+       "V": "3/8"
+      },
+      "V": {
+       "D": "1/8",
+       "R": "1/8",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "out",
+       "V": "out"
+      },
+      "R": {
+       "D": "live",
+       "R": "same",
+       "V": "live"
+      },
+      "V": {
+       "D": "live",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    },
+    "all": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "0",
+       "V": "0"
+      },
+      "R": {
+       "D": "3/4",
+       "R": "0",
+       "V": "0"
+      },
+      "V": {
+       "D": "1/4",
+       "R": "0",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "out",
+       "V": "out"
+      },
+      "R": {
+       "D": "live",
+       "R": "same",
+       "V": "out"
+      },
+      "V": {
+       "D": "live",
+       "R": "out",
+       "V": "same"
+      }
+     }
+    },
+    "none": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "1/6",
+       "V": "1/6"
+      },
+      "R": {
+       "D": "1/6",
+       "R": "0",
+       "V": "1/6"
+      },
+      "V": {
+       "D": "1/6",
+       "R": "1/6",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "live",
+       "V": "live"
+      },
+      "R": {
+       "D": "live",
+       "R": "same",
+       "V": "live"
+      },
+      "V": {
+       "D": "live",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    }
+   },
+   "profile": "nash_alpha_1_6"
+  },
+  {
+   "a1": "check",
+   "c2": "D",
+   "frequencies": {
+    "a1": {
+     "R": {
+      "approx": true,
+      "exact": "250/3",
+      "rounded": 83
+     },
+     "V": {
+      "approx": true,
+      "exact": "1250/9",
+      "rounded": 139
+     }
+    },
+    "c1": {
+     "R": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     },
+     "V": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     }
+    },
+    "c2": {
+     "approx": true,
+     "exact": "1000/3",
+     "rounded": 333
+    },
+    "posterior": {
+     "D": "0",
+     "R": "3/8",
+     "V": "5/8"
+    }
+   },
+   "levels": {
+    "a1": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "3/14",
+       "V": "3/14"
+      },
+      "R": {
+       "D": "3/28",
+       "R": "0",
+       "V": "3/28"
+      },
+      "V": {
+       "D": "5/28",
+       "R": "5/28",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "live",
+       "V": "live"
+      },
+      "R": {
+       "D": "live",
+       "R": "same",
+       "V": "live"
+      },
+      "V": {
+       "D": "live",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    },
+    "all": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "0",
+       "V": "0"
+      },
+      "R": {
+       "D": "3/8",
+       "R": "0",
+       "V": "0"
+      },
+      "V": {
+       "D": "5/8",
+       "R": "0",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "out",
+       "V": "out"
+      },
+      "R": {
+       "D": "live",
+       "R": "same",
+       "V": "out"
+      },
+      "V": {
+       "D": "live",
+       "R": "out",
+       "V": "same"
+      }
+     }
+    },
+    "none": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "1/6",
+       "V": "1/6"
+      },
+      "R": {
+       "D": "1/6",
+       "R": "0",
+       "V": "1/6"
+      },
+      "V": {
+       "D": "1/6",
+       "R": "1/6",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "live",
+       "V": "live"
+      },
+      "R": {
+       "D": "live",
+       "R": "same",
+       "V": "live"
+      },
+      "V": {
+       "D": "live",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    }
+   },
+   "profile": "nash_alpha_1_6"
+  },
+  {
+   "a1": "mise",
+   "c2": "R",
+   "frequencies": {
+    "a1": {
+     "D": {
+      "approx": false,
+      "exact": "0",
+      "rounded": 0
+     },
+     "V": {
+      "approx": true,
+      "exact": "250/9",
+      "rounded": 28
+     }
+    },
+    "c1": {
+     "D": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     },
+     "V": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     }
+    },
+    "c2": {
+     "approx": true,
+     "exact": "1000/3",
+     "rounded": 333
+    },
+    "posterior": {
+     "D": "0",
+     "R": "0",
+     "V": "1"
+    }
+   },
+   "levels": {
+    "a1": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "0",
+       "V": "0"
+      },
+      "R": {
+       "D": "3/8",
+       "R": "0",
+       "V": "3/8"
+      },
+      "V": {
+       "D": "1/8",
+       "R": "1/8",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "out",
+       "V": "out"
+      },
+      "R": {
+       "D": "live",
+       "R": "same",
+       "V": "live"
+      },
+      "V": {
+       "D": "live",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    },
+    "all": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "0",
+       "V": "0"
+      },
+      "R": {
+       "D": "0",
+       "R": "0",
+       "V": "0"
+      },
+      "V": {
+       "D": "0",
+       "R": "1",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "out",
+       "V": "out"
+      },
+      "R": {
+       "D": "out",
+       "R": "same",
+       "V": "out"
+      },
+      "V": {
+       "D": "out",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    },
+    "none": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "1/6",
+       "V": "1/6"
+      },
+      "R": {
+       "D": "1/6",
+       "R": "0",
+       "V": "1/6"
+      },
+      "V": {
+       "D": "1/6",
+       "R": "1/6",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "live",
+       "V": "live"
+      },
+      "R": {
+       "D": "live",
+       "R": "same",
+       "V": "live"
+      },
+      "V": {
+       "D": "live",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    }
+   },
+   "profile": "nash_alpha_1_6"
+  },
+  {
+   "a1": "check",
+   "c2": "R",
+   "frequencies": {
+    "a1": {
+     "D": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     },
+     "V": {
+      "approx": true,
+      "exact": "1250/9",
+      "rounded": 139
+     }
+    },
+    "c1": {
+     "D": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     },
+     "V": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     }
+    },
+    "c2": {
+     "approx": true,
+     "exact": "1000/3",
+     "rounded": 333
+    },
+    "posterior": {
+     "D": "6/11",
+     "R": "0",
+     "V": "5/11"
+    }
+   },
+   "levels": {
+    "a1": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "3/14",
+       "V": "3/14"
+      },
+      "R": {
+       "D": "3/28",
+       "R": "0",
+       "V": "3/28"
+      },
+      "V": {
+       "D": "5/28",
+       "R": "5/28",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "live",
+       "V": "live"
+      },
+      "R": {
+       "D": "live",
+       "R": "same",
+       "V": "live"
+      },
+      "V": {
+       "D": "live",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    },
+    "all": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "6/11",
+       "V": "0"
+      },
+      "R": {
+       "D": "0",
+       "R": "0",
+       "V": "0"
+      },
+      "V": {
+       "D": "0",
+       "R": "5/11",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "live",
+       "V": "out"
+      },
+      "R": {
+       "D": "out",
+       "R": "same",
+       "V": "out"
+      },
+      "V": {
+       "D": "out",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    },
+    "none": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "1/6",
+       "V": "1/6"
+      },
+      "R": {
+       "D": "1/6",
+       "R": "0",
+       "V": "1/6"
+      },
+      "V": {
+       "D": "1/6",
+       "R": "1/6",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "live",
+       "V": "live"
+      },
+      "R": {
+       "D": "live",
+       "R": "same",
+       "V": "live"
+      },
+      "V": {
+       "D": "live",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    }
+   },
+   "profile": "nash_alpha_1_6"
+  },
+  {
+   "a1": "mise",
+   "c2": "V",
+   "frequencies": {
+    "a1": {
+     "D": {
+      "approx": false,
+      "exact": "0",
+      "rounded": 0
+     },
+     "R": {
+      "approx": false,
+      "exact": "125",
+      "rounded": 125
+     }
+    },
+    "c1": {
+     "D": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     },
+     "R": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     }
+    },
+    "c2": {
+     "approx": true,
+     "exact": "1000/3",
+     "rounded": 333
+    },
+    "posterior": {
+     "D": "0",
+     "R": "1",
+     "V": "0"
+    }
+   },
+   "levels": {
+    "a1": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "0",
+       "V": "0"
+      },
+      "R": {
+       "D": "3/8",
+       "R": "0",
+       "V": "3/8"
+      },
+      "V": {
+       "D": "1/8",
+       "R": "1/8",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "out",
+       "V": "out"
+      },
+      "R": {
+       "D": "live",
+       "R": "same",
+       "V": "live"
+      },
+      "V": {
+       "D": "live",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    },
+    "all": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "0",
+       "V": "0"
+      },
+      "R": {
+       "D": "0",
+       "R": "0",
+       "V": "1"
+      },
+      "V": {
+       "D": "0",
+       "R": "0",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "out",
+       "V": "out"
+      },
+      "R": {
+       "D": "out",
+       "R": "same",
+       "V": "live"
+      },
+      "V": {
+       "D": "out",
+       "R": "out",
+       "V": "same"
+      }
+     }
+    },
+    "none": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "1/6",
+       "V": "1/6"
+      },
+      "R": {
+       "D": "1/6",
+       "R": "0",
+       "V": "1/6"
+      },
+      "V": {
+       "D": "1/6",
+       "R": "1/6",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "live",
+       "V": "live"
+      },
+      "R": {
+       "D": "live",
+       "R": "same",
+       "V": "live"
+      },
+      "V": {
+       "D": "live",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    }
+   },
+   "profile": "nash_alpha_1_4"
+  },
+  {
+   "a1": "check",
+   "c2": "V",
+   "frequencies": {
+    "a1": {
+     "D": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     },
+     "R": {
+      "approx": true,
+      "exact": "125/3",
+      "rounded": 42
+     }
+    },
+    "c1": {
+     "D": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     },
+     "R": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     }
+    },
+    "c2": {
+     "approx": true,
+     "exact": "1000/3",
+     "rounded": 333
+    },
+    "posterior": {
+     "D": "4/5",
+     "R": "1/5",
+     "V": "0"
+    }
+   },
+   "levels": {
+    "a1": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "1/4",
+       "V": "1/4"
+      },
+      "R": {
+       "D": "1/16",
+       "R": "0",
+       "V": "1/16"
+      },
+      "V": {
+       "D": "3/16",
+       "R": "3/16",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "live",
+       "V": "live"
+      },
+      "R": {
+       "D": "live",
+       "R": "same",
+       "V": "live"
+      },
+      "V": {
+       "D": "live",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    },
+    "all": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "0",
+       "V": "4/5"
+      },
+      "R": {
+       "D": "0",
+       "R": "0",
+       "V": "1/5"
+      },
+      "V": {
+       "D": "0",
+       "R": "0",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "out",
+       "V": "live"
+      },
+      "R": {
+       "D": "out",
+       "R": "same",
+       "V": "live"
+      },
+      "V": {
+       "D": "out",
+       "R": "out",
+       "V": "same"
+      }
+     }
+    },
+    "none": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "1/6",
+       "V": "1/6"
+      },
+      "R": {
+       "D": "1/6",
+       "R": "0",
+       "V": "1/6"
+      },
+      "V": {
+       "D": "1/6",
+       "R": "1/6",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "live",
+       "V": "live"
+      },
+      "R": {
+       "D": "live",
+       "R": "same",
+       "V": "live"
+      },
+      "V": {
+       "D": "live",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    }
+   },
+   "profile": "nash_alpha_1_4"
+  },
+  {
+   "a1": "mise",
+   "c2": "D",
+   "frequencies": {
+    "a1": {
+     "R": {
+      "approx": false,
+      "exact": "125",
+      "rounded": 125
+     },
+     "V": {
+      "approx": true,
+      "exact": "125/3",
+      "rounded": 42
+     }
+    },
+    "c1": {
+     "R": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     },
+     "V": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     }
+    },
+    "c2": {
+     "approx": true,
+     "exact": "1000/3",
+     "rounded": 333
+    },
+    "posterior": {
+     "D": "0",
+     "R": "3/4",
+     "V": "1/4"
+    }
+   },
+   "levels": {
+    "a1": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "0",
+       "V": "0"
+      },
+      "R": {
+       "D": "3/8",
+       "R": "0",
+       "V": "3/8"
+      },
+      "V": {
+       "D": "1/8",
+       "R": "1/8",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "out",
+       "V": "out"
+      },
+      "R": {
+       "D": "live",
+       "R": "same",
+       "V": "live"
+      },
+      "V": {
+       "D": "live",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    },
+    "all": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "0",
+       "V": "0"
+      },
+      "R": {
+       "D": "3/4",
+       "R": "0",
+       "V": "0"
+      },
+      "V": {
+       "D": "1/4",
+       "R": "0",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "out",
+       "V": "out"
+      },
+      "R": {
+       "D": "live",
+       "R": "same",
+       "V": "out"
+      },
+      "V": {
+       "D": "live",
+       "R": "out",
+       "V": "same"
+      }
+     }
+    },
+    "none": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "1/6",
+       "V": "1/6"
+      },
+      "R": {
+       "D": "1/6",
+       "R": "0",
+       "V": "1/6"
+      },
+      "V": {
+       "D": "1/6",
+       "R": "1/6",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "live",
+       "V": "live"
+      },
+      "R": {
+       "D": "live",
+       "R": "same",
+       "V": "live"
+      },
+      "V": {
+       "D": "live",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    }
+   },
+   "profile": "nash_alpha_1_4"
+  },
+  {
+   "a1": "check",
+   "c2": "D",
+   "frequencies": {
+    "a1": {
+     "R": {
+      "approx": true,
+      "exact": "125/3",
+      "rounded": 42
+     },
+     "V": {
+      "approx": false,
+      "exact": "125",
+      "rounded": 125
+     }
+    },
+    "c1": {
+     "R": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     },
+     "V": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     }
+    },
+    "c2": {
+     "approx": true,
+     "exact": "1000/3",
+     "rounded": 333
+    },
+    "posterior": {
+     "D": "0",
+     "R": "1/4",
+     "V": "3/4"
+    }
+   },
+   "levels": {
+    "a1": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "1/4",
+       "V": "1/4"
+      },
+      "R": {
+       "D": "1/16",
+       "R": "0",
+       "V": "1/16"
+      },
+      "V": {
+       "D": "3/16",
+       "R": "3/16",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "live",
+       "V": "live"
+      },
+      "R": {
+       "D": "live",
+       "R": "same",
+       "V": "live"
+      },
+      "V": {
+       "D": "live",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    },
+    "all": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "0",
+       "V": "0"
+      },
+      "R": {
+       "D": "1/4",
+       "R": "0",
+       "V": "0"
+      },
+      "V": {
+       "D": "3/4",
+       "R": "0",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "out",
+       "V": "out"
+      },
+      "R": {
+       "D": "live",
+       "R": "same",
+       "V": "out"
+      },
+      "V": {
+       "D": "live",
+       "R": "out",
+       "V": "same"
+      }
+     }
+    },
+    "none": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "1/6",
+       "V": "1/6"
+      },
+      "R": {
+       "D": "1/6",
+       "R": "0",
+       "V": "1/6"
+      },
+      "V": {
+       "D": "1/6",
+       "R": "1/6",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "live",
+       "V": "live"
+      },
+      "R": {
+       "D": "live",
+       "R": "same",
+       "V": "live"
+      },
+      "V": {
+       "D": "live",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    }
+   },
+   "profile": "nash_alpha_1_4"
+  },
+  {
+   "a1": "mise",
+   "c2": "R",
+   "frequencies": {
+    "a1": {
+     "D": {
+      "approx": false,
+      "exact": "0",
+      "rounded": 0
+     },
+     "V": {
+      "approx": true,
+      "exact": "125/3",
+      "rounded": 42
+     }
+    },
+    "c1": {
+     "D": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     },
+     "V": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     }
+    },
+    "c2": {
+     "approx": true,
+     "exact": "1000/3",
+     "rounded": 333
+    },
+    "posterior": {
+     "D": "0",
+     "R": "0",
+     "V": "1"
+    }
+   },
+   "levels": {
+    "a1": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "0",
+       "V": "0"
+      },
+      "R": {
+       "D": "3/8",
+       "R": "0",
+       "V": "3/8"
+      },
+      "V": {
+       "D": "1/8",
+       "R": "1/8",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "out",
+       "V": "out"
+      },
+      "R": {
+       "D": "live",
+       "R": "same",
+       "V": "live"
+      },
+      "V": {
+       "D": "live",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    },
+    "all": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "0",
+       "V": "0"
+      },
+      "R": {
+       "D": "0",
+       "R": "0",
+       "V": "0"
+      },
+      "V": {
+       "D": "0",
+       "R": "1",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "out",
+       "V": "out"
+      },
+      "R": {
+       "D": "out",
+       "R": "same",
+       "V": "out"
+      },
+      "V": {
+       "D": "out",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    },
+    "none": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "1/6",
+       "V": "1/6"
+      },
+      "R": {
+       "D": "1/6",
+       "R": "0",
+       "V": "1/6"
+      },
+      "V": {
+       "D": "1/6",
+       "R": "1/6",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "live",
+       "V": "live"
+      },
+      "R": {
+       "D": "live",
+       "R": "same",
+       "V": "live"
+      },
+      "V": {
+       "D": "live",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    }
+   },
+   "profile": "nash_alpha_1_4"
+  },
+  {
+   "a1": "check",
+   "c2": "R",
+   "frequencies": {
+    "a1": {
+     "D": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     },
+     "V": {
+      "approx": false,
+      "exact": "125",
+      "rounded": 125
+     }
+    },
+    "c1": {
+     "D": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     },
+     "V": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     }
+    },
+    "c2": {
+     "approx": true,
+     "exact": "1000/3",
+     "rounded": 333
+    },
+    "posterior": {
+     "D": "4/7",
+     "R": "0",
+     "V": "3/7"
+    }
+   },
+   "levels": {
+    "a1": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "1/4",
+       "V": "1/4"
+      },
+      "R": {
+       "D": "1/16",
+       "R": "0",
+       "V": "1/16"
+      },
+      "V": {
+       "D": "3/16",
+       "R": "3/16",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "live",
+       "V": "live"
+      },
+      "R": {
+       "D": "live",
+       "R": "same",
+       "V": "live"
+      },
+      "V": {
+       "D": "live",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    },
+    "all": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "4/7",
+       "V": "0"
+      },
+      "R": {
+       "D": "0",
+       "R": "0",
+       "V": "0"
+      },
+      "V": {
+       "D": "0",
+       "R": "3/7",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "live",
+       "V": "out"
+      },
+      "R": {
+       "D": "out",
+       "R": "same",
+       "V": "out"
+      },
+      "V": {
+       "D": "out",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    },
+    "none": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "1/6",
+       "V": "1/6"
+      },
+      "R": {
+       "D": "1/6",
+       "R": "0",
+       "V": "1/6"
+      },
+      "V": {
+       "D": "1/6",
+       "R": "1/6",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "live",
+       "V": "live"
+      },
+      "R": {
+       "D": "live",
+       "R": "same",
+       "V": "live"
+      },
+      "V": {
+       "D": "live",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    }
+   },
+   "profile": "nash_alpha_1_4"
+  },
+  {
+   "a1": "mise",
+   "c2": "V",
+   "frequencies": {
+    "a1": {
+     "D": {
+      "approx": false,
+      "exact": "0",
+      "rounded": 0
+     },
+     "R": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     }
+    },
+    "c1": {
+     "D": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     },
+     "R": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     }
+    },
+    "c2": {
+     "approx": true,
+     "exact": "1000/3",
+     "rounded": 333
+    },
+    "posterior": {
+     "D": "0",
+     "R": "1",
+     "V": "0"
+    }
+   },
+   "levels": {
+    "a1": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "0",
+       "V": "0"
+      },
+      "R": {
+       "D": "3/8",
+       "R": "0",
+       "V": "3/8"
+      },
+      "V": {
+       "D": "1/8",
+       "R": "1/8",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "out",
+       "V": "out"
+      },
+      "R": {
+       "D": "live",
+       "R": "same",
+       "V": "live"
+      },
+      "V": {
+       "D": "live",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    },
+    "all": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "0",
+       "V": "0"
+      },
+      "R": {
+       "D": "0",
+       "R": "0",
+       "V": "1"
+      },
+      "V": {
+       "D": "0",
+       "R": "0",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "out",
+       "V": "out"
+      },
+      "R": {
+       "D": "out",
+       "R": "same",
+       "V": "live"
+      },
+      "V": {
+       "D": "out",
+       "R": "out",
+       "V": "same"
+      }
+     }
+    },
+    "none": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "1/6",
+       "V": "1/6"
+      },
+      "R": {
+       "D": "1/6",
+       "R": "0",
+       "V": "1/6"
+      },
+      "V": {
+       "D": "1/6",
+       "R": "1/6",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "live",
+       "V": "live"
+      },
+      "R": {
+       "D": "live",
+       "R": "same",
+       "V": "live"
+      },
+      "V": {
+       "D": "live",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    }
+   },
+   "profile": "nash_alpha_1_3"
+  },
+  {
+   "a1": "check",
+   "c2": "V",
+   "frequencies": {
+    "a1": {
+     "D": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     },
+     "R": {
+      "approx": false,
+      "exact": "0",
+      "rounded": 0
+     }
+    },
+    "c1": {
+     "D": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     },
+     "R": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     }
+    },
+    "c2": {
+     "approx": true,
+     "exact": "1000/3",
+     "rounded": 333
+    },
+    "posterior": {
+     "D": "1",
+     "R": "0",
+     "V": "0"
+    }
+   },
+   "levels": {
+    "a1": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "3/10",
+       "V": "3/10"
+      },
+      "R": {
+       "D": "0",
+       "R": "0",
+       "V": "0"
+      },
+      "V": {
+       "D": "1/5",
+       "R": "1/5",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "live",
+       "V": "live"
+      },
+      "R": {
+       "D": "out",
+       "R": "same",
+       "V": "out"
+      },
+      "V": {
+       "D": "live",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    },
+    "all": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "0",
+       "V": "1"
+      },
+      "R": {
+       "D": "0",
+       "R": "0",
+       "V": "0"
+      },
+      "V": {
+       "D": "0",
+       "R": "0",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "out",
+       "V": "live"
+      },
+      "R": {
+       "D": "out",
+       "R": "same",
+       "V": "out"
+      },
+      "V": {
+       "D": "out",
+       "R": "out",
+       "V": "same"
+      }
+     }
+    },
+    "none": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "1/6",
+       "V": "1/6"
+      },
+      "R": {
+       "D": "1/6",
+       "R": "0",
+       "V": "1/6"
+      },
+      "V": {
+       "D": "1/6",
+       "R": "1/6",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "live",
+       "V": "live"
+      },
+      "R": {
+       "D": "live",
+       "R": "same",
+       "V": "live"
+      },
+      "V": {
+       "D": "live",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    }
+   },
+   "profile": "nash_alpha_1_3"
+  },
+  {
+   "a1": "mise",
+   "c2": "D",
+   "frequencies": {
+    "a1": {
+     "R": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     },
+     "V": {
+      "approx": true,
+      "exact": "500/9",
+      "rounded": 56
+     }
+    },
+    "c1": {
+     "R": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     },
+     "V": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     }
+    },
+    "c2": {
+     "approx": true,
+     "exact": "1000/3",
+     "rounded": 333
+    },
+    "posterior": {
+     "D": "0",
+     "R": "3/4",
+     "V": "1/4"
+    }
+   },
+   "levels": {
+    "a1": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "0",
+       "V": "0"
+      },
+      "R": {
+       "D": "3/8",
+       "R": "0",
+       "V": "3/8"
+      },
+      "V": {
+       "D": "1/8",
+       "R": "1/8",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "out",
+       "V": "out"
+      },
+      "R": {
+       "D": "live",
+       "R": "same",
+       "V": "live"
+      },
+      "V": {
+       "D": "live",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    },
+    "all": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "0",
+       "V": "0"
+      },
+      "R": {
+       "D": "3/4",
+       "R": "0",
+       "V": "0"
+      },
+      "V": {
+       "D": "1/4",
+       "R": "0",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "out",
+       "V": "out"
+      },
+      "R": {
+       "D": "live",
+       "R": "same",
+       "V": "out"
+      },
+      "V": {
+       "D": "live",
+       "R": "out",
+       "V": "same"
+      }
+     }
+    },
+    "none": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "1/6",
+       "V": "1/6"
+      },
+      "R": {
+       "D": "1/6",
+       "R": "0",
+       "V": "1/6"
+      },
+      "V": {
+       "D": "1/6",
+       "R": "1/6",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "live",
+       "V": "live"
+      },
+      "R": {
+       "D": "live",
+       "R": "same",
+       "V": "live"
+      },
+      "V": {
+       "D": "live",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    }
+   },
+   "profile": "nash_alpha_1_3"
+  },
+  {
+   "a1": "check",
+   "c2": "D",
+   "frequencies": {
+    "a1": {
+     "R": {
+      "approx": false,
+      "exact": "0",
+      "rounded": 0
+     },
+     "V": {
+      "approx": true,
+      "exact": "1000/9",
+      "rounded": 111
+     }
+    },
+    "c1": {
+     "R": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     },
+     "V": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     }
+    },
+    "c2": {
+     "approx": true,
+     "exact": "1000/3",
+     "rounded": 333
+    },
+    "posterior": {
+     "D": "0",
+     "R": "0",
+     "V": "1"
+    }
+   },
+   "levels": {
+    "a1": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "3/10",
+       "V": "3/10"
+      },
+      "R": {
+       "D": "0",
+       "R": "0",
+       "V": "0"
+      },
+      "V": {
+       "D": "1/5",
+       "R": "1/5",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "live",
+       "V": "live"
+      },
+      "R": {
+       "D": "out",
+       "R": "same",
+       "V": "out"
+      },
+      "V": {
+       "D": "live",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    },
+    "all": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "0",
+       "V": "0"
+      },
+      "R": {
+       "D": "0",
+       "R": "0",
+       "V": "0"
+      },
+      "V": {
+       "D": "1",
+       "R": "0",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "out",
+       "V": "out"
+      },
+      "R": {
+       "D": "out",
+       "R": "same",
+       "V": "out"
+      },
+      "V": {
+       "D": "live",
+       "R": "out",
+       "V": "same"
+      }
+     }
+    },
+    "none": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "1/6",
+       "V": "1/6"
+      },
+      "R": {
+       "D": "1/6",
+       "R": "0",
+       "V": "1/6"
+      },
+      "V": {
+       "D": "1/6",
+       "R": "1/6",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "live",
+       "V": "live"
+      },
+      "R": {
+       "D": "live",
+       "R": "same",
+       "V": "live"
+      },
+      "V": {
+       "D": "live",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    }
+   },
+   "profile": "nash_alpha_1_3"
+  },
+  {
+   "a1": "mise",
+   "c2": "R",
+   "frequencies": {
+    "a1": {
+     "D": {
+      "approx": false,
+      "exact": "0",
+      "rounded": 0
+     },
+     "V": {
+      "approx": true,
+      "exact": "500/9",
+      "rounded": 56
+     }
+    },
+    "c1": {
+     "D": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     },
+     "V": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     }
+    },
+    "c2": {
+     "approx": true,
+     "exact": "1000/3",
+     "rounded": 333
+    },
+    "posterior": {
+     "D": "0",
+     "R": "0",
+     "V": "1"
+    }
+   },
+   "levels": {
+    "a1": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "0",
+       "V": "0"
+      },
+      "R": {
+       "D": "3/8",
+       "R": "0",
+       "V": "3/8"
+      },
+      "V": {
+       "D": "1/8",
+       "R": "1/8",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "out",
+       "V": "out"
+      },
+      "R": {
+       "D": "live",
+       "R": "same",
+       "V": "live"
+      },
+      "V": {
+       "D": "live",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    },
+    "all": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "0",
+       "V": "0"
+      },
+      "R": {
+       "D": "0",
+       "R": "0",
+       "V": "0"
+      },
+      "V": {
+       "D": "0",
+       "R": "1",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "out",
+       "V": "out"
+      },
+      "R": {
+       "D": "out",
+       "R": "same",
+       "V": "out"
+      },
+      "V": {
+       "D": "out",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    },
+    "none": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "1/6",
+       "V": "1/6"
+      },
+      "R": {
+       "D": "1/6",
+       "R": "0",
+       "V": "1/6"
+      },
+      "V": {
+       "D": "1/6",
+       "R": "1/6",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "live",
+       "V": "live"
+      },
+      "R": {
+       "D": "live",
+       "R": "same",
+       "V": "live"
+      },
+      "V": {
+       "D": "live",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    }
+   },
+   "profile": "nash_alpha_1_3"
+  },
+  {
+   "a1": "check",
+   "c2": "R",
+   "frequencies": {
+    "a1": {
+     "D": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     },
+     "V": {
+      "approx": true,
+      "exact": "1000/9",
+      "rounded": 111
+     }
+    },
+    "c1": {
+     "D": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     },
+     "V": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     }
+    },
+    "c2": {
+     "approx": true,
+     "exact": "1000/3",
+     "rounded": 333
+    },
+    "posterior": {
+     "D": "3/5",
+     "R": "0",
+     "V": "2/5"
+    }
+   },
+   "levels": {
+    "a1": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "3/10",
+       "V": "3/10"
+      },
+      "R": {
+       "D": "0",
+       "R": "0",
+       "V": "0"
+      },
+      "V": {
+       "D": "1/5",
+       "R": "1/5",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "live",
+       "V": "live"
+      },
+      "R": {
+       "D": "out",
+       "R": "same",
+       "V": "out"
+      },
+      "V": {
+       "D": "live",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    },
+    "all": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "3/5",
+       "V": "0"
+      },
+      "R": {
+       "D": "0",
+       "R": "0",
+       "V": "0"
+      },
+      "V": {
+       "D": "0",
+       "R": "2/5",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "live",
+       "V": "out"
+      },
+      "R": {
+       "D": "out",
+       "R": "same",
+       "V": "out"
+      },
+      "V": {
+       "D": "out",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    },
+    "none": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "1/6",
+       "V": "1/6"
+      },
+      "R": {
+       "D": "1/6",
+       "R": "0",
+       "V": "1/6"
+      },
+      "V": {
+       "D": "1/6",
+       "R": "1/6",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "live",
+       "V": "live"
+      },
+      "R": {
+       "D": "live",
+       "R": "same",
+       "V": "live"
+      },
+      "V": {
+       "D": "live",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    }
+   },
+   "profile": "nash_alpha_1_3"
+  },
+  {
+   "a1": "mise",
+   "c2": "V",
+   "frequencies": {
+    "a1": {
+     "D": {
+      "approx": false,
+      "exact": "0",
+      "rounded": 0
+     },
+     "R": {
+      "approx": true,
+      "exact": "250/3",
+      "rounded": 83
+     }
+    },
+    "c1": {
+     "D": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     },
+     "R": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     }
+    },
+    "c2": {
+     "approx": true,
+     "exact": "1000/3",
+     "rounded": 333
+    },
+    "posterior": {
+     "D": "0",
+     "R": "1",
+     "V": "0"
+    }
+   },
+   "levels": {
+    "a1": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "0",
+       "V": "0"
+      },
+      "R": {
+       "D": "1/4",
+       "R": "0",
+       "V": "1/4"
+      },
+      "V": {
+       "D": "1/4",
+       "R": "1/4",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "out",
+       "V": "out"
+      },
+      "R": {
+       "D": "live",
+       "R": "same",
+       "V": "live"
+      },
+      "V": {
+       "D": "live",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    },
+    "all": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "0",
+       "V": "0"
+      },
+      "R": {
+       "D": "0",
+       "R": "0",
+       "V": "1"
+      },
+      "V": {
+       "D": "0",
+       "R": "0",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "out",
+       "V": "out"
+      },
+      "R": {
+       "D": "out",
+       "R": "same",
+       "V": "live"
+      },
+      "V": {
+       "D": "out",
+       "R": "out",
+       "V": "same"
+      }
+     }
+    },
+    "none": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "1/6",
+       "V": "1/6"
+      },
+      "R": {
+       "D": "1/6",
+       "R": "0",
+       "V": "1/6"
+      },
+      "V": {
+       "D": "1/6",
+       "R": "1/6",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "live",
+       "V": "live"
+      },
+      "R": {
+       "D": "live",
+       "R": "same",
+       "V": "live"
+      },
+      "V": {
+       "D": "live",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    }
+   },
+   "profile": "bluffeur"
+  },
+  {
+   "a1": "check",
+   "c2": "V",
+   "frequencies": {
+    "a1": {
+     "D": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     },
+     "R": {
+      "approx": true,
+      "exact": "250/3",
+      "rounded": 83
+     }
+    },
+    "c1": {
+     "D": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     },
+     "R": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     }
+    },
+    "c2": {
+     "approx": true,
+     "exact": "1000/3",
+     "rounded": 333
+    },
+    "posterior": {
+     "D": "2/3",
+     "R": "1/3",
+     "V": "0"
+    }
+   },
+   "levels": {
+    "a1": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "1/4",
+       "V": "1/4"
+      },
+      "R": {
+       "D": "1/8",
+       "R": "0",
+       "V": "1/8"
+      },
+      "V": {
+       "D": "1/8",
+       "R": "1/8",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "live",
+       "V": "live"
+      },
+      "R": {
+       "D": "live",
+       "R": "same",
+       "V": "live"
+      },
+      "V": {
+       "D": "live",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    },
+    "all": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "0",
+       "V": "2/3"
+      },
+      "R": {
+       "D": "0",
+       "R": "0",
+       "V": "1/3"
+      },
+      "V": {
+       "D": "0",
+       "R": "0",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "out",
+       "V": "live"
+      },
+      "R": {
+       "D": "out",
+       "R": "same",
+       "V": "live"
+      },
+      "V": {
+       "D": "out",
+       "R": "out",
+       "V": "same"
+      }
+     }
+    },
+    "none": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "1/6",
+       "V": "1/6"
+      },
+      "R": {
+       "D": "1/6",
+       "R": "0",
+       "V": "1/6"
+      },
+      "V": {
+       "D": "1/6",
+       "R": "1/6",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "live",
+       "V": "live"
+      },
+      "R": {
+       "D": "live",
+       "R": "same",
+       "V": "live"
+      },
+      "V": {
+       "D": "live",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    }
+   },
+   "profile": "bluffeur"
+  },
+  {
+   "a1": "mise",
+   "c2": "D",
+   "frequencies": {
+    "a1": {
+     "R": {
+      "approx": true,
+      "exact": "250/3",
+      "rounded": 83
+     },
+     "V": {
+      "approx": true,
+      "exact": "250/3",
+      "rounded": 83
+     }
+    },
+    "c1": {
+     "R": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     },
+     "V": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     }
+    },
+    "c2": {
+     "approx": true,
+     "exact": "1000/3",
+     "rounded": 333
+    },
+    "posterior": {
+     "D": "0",
+     "R": "1/2",
+     "V": "1/2"
+    }
+   },
+   "levels": {
+    "a1": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "0",
+       "V": "0"
+      },
+      "R": {
+       "D": "1/4",
+       "R": "0",
+       "V": "1/4"
+      },
+      "V": {
+       "D": "1/4",
+       "R": "1/4",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "out",
+       "V": "out"
+      },
+      "R": {
+       "D": "live",
+       "R": "same",
+       "V": "live"
+      },
+      "V": {
+       "D": "live",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    },
+    "all": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "0",
+       "V": "0"
+      },
+      "R": {
+       "D": "1/2",
+       "R": "0",
+       "V": "0"
+      },
+      "V": {
+       "D": "1/2",
+       "R": "0",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "out",
+       "V": "out"
+      },
+      "R": {
+       "D": "live",
+       "R": "same",
+       "V": "out"
+      },
+      "V": {
+       "D": "live",
+       "R": "out",
+       "V": "same"
+      }
+     }
+    },
+    "none": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "1/6",
+       "V": "1/6"
+      },
+      "R": {
+       "D": "1/6",
+       "R": "0",
+       "V": "1/6"
+      },
+      "V": {
+       "D": "1/6",
+       "R": "1/6",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "live",
+       "V": "live"
+      },
+      "R": {
+       "D": "live",
+       "R": "same",
+       "V": "live"
+      },
+      "V": {
+       "D": "live",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    }
+   },
+   "profile": "bluffeur"
+  },
+  {
+   "a1": "check",
+   "c2": "D",
+   "frequencies": {
+    "a1": {
+     "R": {
+      "approx": true,
+      "exact": "250/3",
+      "rounded": 83
+     },
+     "V": {
+      "approx": true,
+      "exact": "250/3",
+      "rounded": 83
+     }
+    },
+    "c1": {
+     "R": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     },
+     "V": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     }
+    },
+    "c2": {
+     "approx": true,
+     "exact": "1000/3",
+     "rounded": 333
+    },
+    "posterior": {
+     "D": "0",
+     "R": "1/2",
+     "V": "1/2"
+    }
+   },
+   "levels": {
+    "a1": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "1/4",
+       "V": "1/4"
+      },
+      "R": {
+       "D": "1/8",
+       "R": "0",
+       "V": "1/8"
+      },
+      "V": {
+       "D": "1/8",
+       "R": "1/8",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "live",
+       "V": "live"
+      },
+      "R": {
+       "D": "live",
+       "R": "same",
+       "V": "live"
+      },
+      "V": {
+       "D": "live",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    },
+    "all": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "0",
+       "V": "0"
+      },
+      "R": {
+       "D": "1/2",
+       "R": "0",
+       "V": "0"
+      },
+      "V": {
+       "D": "1/2",
+       "R": "0",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "out",
+       "V": "out"
+      },
+      "R": {
+       "D": "live",
+       "R": "same",
+       "V": "out"
+      },
+      "V": {
+       "D": "live",
+       "R": "out",
+       "V": "same"
+      }
+     }
+    },
+    "none": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "1/6",
+       "V": "1/6"
+      },
+      "R": {
+       "D": "1/6",
+       "R": "0",
+       "V": "1/6"
+      },
+      "V": {
+       "D": "1/6",
+       "R": "1/6",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "live",
+       "V": "live"
+      },
+      "R": {
+       "D": "live",
+       "R": "same",
+       "V": "live"
+      },
+      "V": {
+       "D": "live",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    }
+   },
+   "profile": "bluffeur"
+  },
+  {
+   "a1": "mise",
+   "c2": "R",
+   "frequencies": {
+    "a1": {
+     "D": {
+      "approx": false,
+      "exact": "0",
+      "rounded": 0
+     },
+     "V": {
+      "approx": true,
+      "exact": "250/3",
+      "rounded": 83
+     }
+    },
+    "c1": {
+     "D": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     },
+     "V": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     }
+    },
+    "c2": {
+     "approx": true,
+     "exact": "1000/3",
+     "rounded": 333
+    },
+    "posterior": {
+     "D": "0",
+     "R": "0",
+     "V": "1"
+    }
+   },
+   "levels": {
+    "a1": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "0",
+       "V": "0"
+      },
+      "R": {
+       "D": "1/4",
+       "R": "0",
+       "V": "1/4"
+      },
+      "V": {
+       "D": "1/4",
+       "R": "1/4",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "out",
+       "V": "out"
+      },
+      "R": {
+       "D": "live",
+       "R": "same",
+       "V": "live"
+      },
+      "V": {
+       "D": "live",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    },
+    "all": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "0",
+       "V": "0"
+      },
+      "R": {
+       "D": "0",
+       "R": "0",
+       "V": "0"
+      },
+      "V": {
+       "D": "0",
+       "R": "1",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "out",
+       "V": "out"
+      },
+      "R": {
+       "D": "out",
+       "R": "same",
+       "V": "out"
+      },
+      "V": {
+       "D": "out",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    },
+    "none": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "1/6",
+       "V": "1/6"
+      },
+      "R": {
+       "D": "1/6",
+       "R": "0",
+       "V": "1/6"
+      },
+      "V": {
+       "D": "1/6",
+       "R": "1/6",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "live",
+       "V": "live"
+      },
+      "R": {
+       "D": "live",
+       "R": "same",
+       "V": "live"
+      },
+      "V": {
+       "D": "live",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    }
+   },
+   "profile": "bluffeur"
+  },
+  {
+   "a1": "check",
+   "c2": "R",
+   "frequencies": {
+    "a1": {
+     "D": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     },
+     "V": {
+      "approx": true,
+      "exact": "250/3",
+      "rounded": 83
+     }
+    },
+    "c1": {
+     "D": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     },
+     "V": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     }
+    },
+    "c2": {
+     "approx": true,
+     "exact": "1000/3",
+     "rounded": 333
+    },
+    "posterior": {
+     "D": "2/3",
+     "R": "0",
+     "V": "1/3"
+    }
+   },
+   "levels": {
+    "a1": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "1/4",
+       "V": "1/4"
+      },
+      "R": {
+       "D": "1/8",
+       "R": "0",
+       "V": "1/8"
+      },
+      "V": {
+       "D": "1/8",
+       "R": "1/8",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "live",
+       "V": "live"
+      },
+      "R": {
+       "D": "live",
+       "R": "same",
+       "V": "live"
+      },
+      "V": {
+       "D": "live",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    },
+    "all": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "2/3",
+       "V": "0"
+      },
+      "R": {
+       "D": "0",
+       "R": "0",
+       "V": "0"
+      },
+      "V": {
+       "D": "0",
+       "R": "1/3",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "live",
+       "V": "out"
+      },
+      "R": {
+       "D": "out",
+       "R": "same",
+       "V": "out"
+      },
+      "V": {
+       "D": "out",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    },
+    "none": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "1/6",
+       "V": "1/6"
+      },
+      "R": {
+       "D": "1/6",
+       "R": "0",
+       "V": "1/6"
+      },
+      "V": {
+       "D": "1/6",
+       "R": "1/6",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "live",
+       "V": "live"
+      },
+      "R": {
+       "D": "live",
+       "R": "same",
+       "V": "live"
+      },
+      "V": {
+       "D": "live",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    }
+   },
+   "profile": "bluffeur"
+  },
+  {
+   "a1": "mise",
+   "c2": "V",
+   "frequencies": {
+    "a1": {
+     "D": {
+      "approx": false,
+      "exact": "0",
+      "rounded": 0
+     },
+     "R": {
+      "approx": true,
+      "exact": "250/9",
+      "rounded": 28
+     }
+    },
+    "c1": {
+     "D": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     },
+     "R": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     }
+    },
+    "c2": {
+     "approx": true,
+     "exact": "1000/3",
+     "rounded": 333
+    },
+    "posterior": {
+     "D": "0",
+     "R": "1",
+     "V": "0"
+    }
+   },
+   "levels": {
+    "a1": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "0",
+       "V": "0"
+      },
+      "R": {
+       "D": "1/3",
+       "R": "0",
+       "V": "1/3"
+      },
+      "V": {
+       "D": "1/6",
+       "R": "1/6",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "out",
+       "V": "out"
+      },
+      "R": {
+       "D": "live",
+       "R": "same",
+       "V": "live"
+      },
+      "V": {
+       "D": "live",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    },
+    "all": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "0",
+       "V": "0"
+      },
+      "R": {
+       "D": "0",
+       "R": "0",
+       "V": "1"
+      },
+      "V": {
+       "D": "0",
+       "R": "0",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "out",
+       "V": "out"
+      },
+      "R": {
+       "D": "out",
+       "R": "same",
+       "V": "live"
+      },
+      "V": {
+       "D": "out",
+       "R": "out",
+       "V": "same"
+      }
+     }
+    },
+    "none": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "1/6",
+       "V": "1/6"
+      },
+      "R": {
+       "D": "1/6",
+       "R": "0",
+       "V": "1/6"
+      },
+      "V": {
+       "D": "1/6",
+       "R": "1/6",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "live",
+       "V": "live"
+      },
+      "R": {
+       "D": "live",
+       "R": "same",
+       "V": "live"
+      },
+      "V": {
+       "D": "live",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    }
+   },
+   "profile": "passif"
+  },
+  {
+   "a1": "check",
+   "c2": "V",
+   "frequencies": {
+    "a1": {
+     "D": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     },
+     "R": {
+      "approx": true,
+      "exact": "1250/9",
+      "rounded": 139
+     }
+    },
+    "c1": {
+     "D": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     },
+     "R": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     }
+    },
+    "c2": {
+     "approx": true,
+     "exact": "1000/3",
+     "rounded": 333
+    },
+    "posterior": {
+     "D": "6/11",
+     "R": "5/11",
+     "V": "0"
+    }
+   },
+   "levels": {
+    "a1": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "2/11",
+       "V": "2/11"
+      },
+      "R": {
+       "D": "5/33",
+       "R": "0",
+       "V": "5/33"
+      },
+      "V": {
+       "D": "1/6",
+       "R": "1/6",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "live",
+       "V": "live"
+      },
+      "R": {
+       "D": "live",
+       "R": "same",
+       "V": "live"
+      },
+      "V": {
+       "D": "live",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    },
+    "all": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "0",
+       "V": "6/11"
+      },
+      "R": {
+       "D": "0",
+       "R": "0",
+       "V": "5/11"
+      },
+      "V": {
+       "D": "0",
+       "R": "0",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "out",
+       "V": "live"
+      },
+      "R": {
+       "D": "out",
+       "R": "same",
+       "V": "live"
+      },
+      "V": {
+       "D": "out",
+       "R": "out",
+       "V": "same"
+      }
+     }
+    },
+    "none": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "1/6",
+       "V": "1/6"
+      },
+      "R": {
+       "D": "1/6",
+       "R": "0",
+       "V": "1/6"
+      },
+      "V": {
+       "D": "1/6",
+       "R": "1/6",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "live",
+       "V": "live"
+      },
+      "R": {
+       "D": "live",
+       "R": "same",
+       "V": "live"
+      },
+      "V": {
+       "D": "live",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    }
+   },
+   "profile": "passif"
+  },
+  {
+   "a1": "mise",
+   "c2": "D",
+   "frequencies": {
+    "a1": {
+     "R": {
+      "approx": true,
+      "exact": "250/9",
+      "rounded": 28
+     },
+     "V": {
+      "approx": true,
+      "exact": "125/9",
+      "rounded": 14
+     }
+    },
+    "c1": {
+     "R": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     },
+     "V": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     }
+    },
+    "c2": {
+     "approx": true,
+     "exact": "1000/3",
+     "rounded": 333
+    },
+    "posterior": {
+     "D": "0",
+     "R": "2/3",
+     "V": "1/3"
+    }
+   },
+   "levels": {
+    "a1": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "0",
+       "V": "0"
+      },
+      "R": {
+       "D": "1/3",
+       "R": "0",
+       "V": "1/3"
+      },
+      "V": {
+       "D": "1/6",
+       "R": "1/6",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "out",
+       "V": "out"
+      },
+      "R": {
+       "D": "live",
+       "R": "same",
+       "V": "live"
+      },
+      "V": {
+       "D": "live",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    },
+    "all": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "0",
+       "V": "0"
+      },
+      "R": {
+       "D": "2/3",
+       "R": "0",
+       "V": "0"
+      },
+      "V": {
+       "D": "1/3",
+       "R": "0",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "out",
+       "V": "out"
+      },
+      "R": {
+       "D": "live",
+       "R": "same",
+       "V": "out"
+      },
+      "V": {
+       "D": "live",
+       "R": "out",
+       "V": "same"
+      }
+     }
+    },
+    "none": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "1/6",
+       "V": "1/6"
+      },
+      "R": {
+       "D": "1/6",
+       "R": "0",
+       "V": "1/6"
+      },
+      "V": {
+       "D": "1/6",
+       "R": "1/6",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "live",
+       "V": "live"
+      },
+      "R": {
+       "D": "live",
+       "R": "same",
+       "V": "live"
+      },
+      "V": {
+       "D": "live",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    }
+   },
+   "profile": "passif"
+  },
+  {
+   "a1": "check",
+   "c2": "D",
+   "frequencies": {
+    "a1": {
+     "R": {
+      "approx": true,
+      "exact": "1250/9",
+      "rounded": 139
+     },
+     "V": {
+      "approx": true,
+      "exact": "1375/9",
+      "rounded": 153
+     }
+    },
+    "c1": {
+     "R": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     },
+     "V": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     }
+    },
+    "c2": {
+     "approx": true,
+     "exact": "1000/3",
+     "rounded": 333
+    },
+    "posterior": {
+     "D": "0",
+     "R": "10/21",
+     "V": "11/21"
+    }
+   },
+   "levels": {
+    "a1": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "2/11",
+       "V": "2/11"
+      },
+      "R": {
+       "D": "5/33",
+       "R": "0",
+       "V": "5/33"
+      },
+      "V": {
+       "D": "1/6",
+       "R": "1/6",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "live",
+       "V": "live"
+      },
+      "R": {
+       "D": "live",
+       "R": "same",
+       "V": "live"
+      },
+      "V": {
+       "D": "live",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    },
+    "all": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "0",
+       "V": "0"
+      },
+      "R": {
+       "D": "10/21",
+       "R": "0",
+       "V": "0"
+      },
+      "V": {
+       "D": "11/21",
+       "R": "0",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "out",
+       "V": "out"
+      },
+      "R": {
+       "D": "live",
+       "R": "same",
+       "V": "out"
+      },
+      "V": {
+       "D": "live",
+       "R": "out",
+       "V": "same"
+      }
+     }
+    },
+    "none": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "1/6",
+       "V": "1/6"
+      },
+      "R": {
+       "D": "1/6",
+       "R": "0",
+       "V": "1/6"
+      },
+      "V": {
+       "D": "1/6",
+       "R": "1/6",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "live",
+       "V": "live"
+      },
+      "R": {
+       "D": "live",
+       "R": "same",
+       "V": "live"
+      },
+      "V": {
+       "D": "live",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    }
+   },
+   "profile": "passif"
+  },
+  {
+   "a1": "mise",
+   "c2": "R",
+   "frequencies": {
+    "a1": {
+     "D": {
+      "approx": false,
+      "exact": "0",
+      "rounded": 0
+     },
+     "V": {
+      "approx": true,
+      "exact": "125/9",
+      "rounded": 14
+     }
+    },
+    "c1": {
+     "D": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     },
+     "V": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     }
+    },
+    "c2": {
+     "approx": true,
+     "exact": "1000/3",
+     "rounded": 333
+    },
+    "posterior": {
+     "D": "0",
+     "R": "0",
+     "V": "1"
+    }
+   },
+   "levels": {
+    "a1": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "0",
+       "V": "0"
+      },
+      "R": {
+       "D": "1/3",
+       "R": "0",
+       "V": "1/3"
+      },
+      "V": {
+       "D": "1/6",
+       "R": "1/6",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "out",
+       "V": "out"
+      },
+      "R": {
+       "D": "live",
+       "R": "same",
+       "V": "live"
+      },
+      "V": {
+       "D": "live",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    },
+    "all": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "0",
+       "V": "0"
+      },
+      "R": {
+       "D": "0",
+       "R": "0",
+       "V": "0"
+      },
+      "V": {
+       "D": "0",
+       "R": "1",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "out",
+       "V": "out"
+      },
+      "R": {
+       "D": "out",
+       "R": "same",
+       "V": "out"
+      },
+      "V": {
+       "D": "out",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    },
+    "none": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "1/6",
+       "V": "1/6"
+      },
+      "R": {
+       "D": "1/6",
+       "R": "0",
+       "V": "1/6"
+      },
+      "V": {
+       "D": "1/6",
+       "R": "1/6",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "live",
+       "V": "live"
+      },
+      "R": {
+       "D": "live",
+       "R": "same",
+       "V": "live"
+      },
+      "V": {
+       "D": "live",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    }
+   },
+   "profile": "passif"
+  },
+  {
+   "a1": "check",
+   "c2": "R",
+   "frequencies": {
+    "a1": {
+     "D": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     },
+     "V": {
+      "approx": true,
+      "exact": "1375/9",
+      "rounded": 153
+     }
+    },
+    "c1": {
+     "D": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     },
+     "V": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     }
+    },
+    "c2": {
+     "approx": true,
+     "exact": "1000/3",
+     "rounded": 333
+    },
+    "posterior": {
+     "D": "12/23",
+     "R": "0",
+     "V": "11/23"
+    }
+   },
+   "levels": {
+    "a1": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "2/11",
+       "V": "2/11"
+      },
+      "R": {
+       "D": "5/33",
+       "R": "0",
+       "V": "5/33"
+      },
+      "V": {
+       "D": "1/6",
+       "R": "1/6",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "live",
+       "V": "live"
+      },
+      "R": {
+       "D": "live",
+       "R": "same",
+       "V": "live"
+      },
+      "V": {
+       "D": "live",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    },
+    "all": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "12/23",
+       "V": "0"
+      },
+      "R": {
+       "D": "0",
+       "R": "0",
+       "V": "0"
+      },
+      "V": {
+       "D": "0",
+       "R": "11/23",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "live",
+       "V": "out"
+      },
+      "R": {
+       "D": "out",
+       "R": "same",
+       "V": "out"
+      },
+      "V": {
+       "D": "out",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    },
+    "none": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "1/6",
+       "V": "1/6"
+      },
+      "R": {
+       "D": "1/6",
+       "R": "0",
+       "V": "1/6"
+      },
+      "V": {
+       "D": "1/6",
+       "R": "1/6",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "live",
+       "V": "live"
+      },
+      "R": {
+       "D": "live",
+       "R": "same",
+       "V": "live"
+      },
+      "V": {
+       "D": "live",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    }
+   },
+   "profile": "passif"
+  },
+  {
+   "a1": "mise",
+   "c2": "V",
+   "frequencies": {
+    "a1": {
+     "D": {
+      "approx": false,
+      "exact": "0",
+      "rounded": 0
+     },
+     "R": {
+      "approx": true,
+      "exact": "250/3",
+      "rounded": 83
+     }
+    },
+    "c1": {
+     "D": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     },
+     "R": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     }
+    },
+    "c2": {
+     "approx": true,
+     "exact": "1000/3",
+     "rounded": 333
+    },
+    "posterior": {
+     "D": "0",
+     "R": "1",
+     "V": "0"
+    }
+   },
+   "levels": {
+    "a1": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "0",
+       "V": "0"
+      },
+      "R": {
+       "D": "3/8",
+       "R": "0",
+       "V": "3/8"
+      },
+      "V": {
+       "D": "1/8",
+       "R": "1/8",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "out",
+       "V": "out"
+      },
+      "R": {
+       "D": "live",
+       "R": "same",
+       "V": "live"
+      },
+      "V": {
+       "D": "live",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    },
+    "all": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "0",
+       "V": "0"
+      },
+      "R": {
+       "D": "0",
+       "R": "0",
+       "V": "1"
+      },
+      "V": {
+       "D": "0",
+       "R": "0",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "out",
+       "V": "out"
+      },
+      "R": {
+       "D": "out",
+       "R": "same",
+       "V": "live"
+      },
+      "V": {
+       "D": "out",
+       "R": "out",
+       "V": "same"
+      }
+     }
+    },
+    "none": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "1/6",
+       "V": "1/6"
+      },
+      "R": {
+       "D": "1/6",
+       "R": "0",
+       "V": "1/6"
+      },
+      "V": {
+       "D": "1/6",
+       "R": "1/6",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "live",
+       "V": "live"
+      },
+      "R": {
+       "D": "live",
+       "R": "same",
+       "V": "live"
+      },
+      "V": {
+       "D": "live",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    }
+   },
+   "profile": "trop_prudent"
+  },
+  {
+   "a1": "check",
+   "c2": "V",
+   "frequencies": {
+    "a1": {
+     "D": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     },
+     "R": {
+      "approx": true,
+      "exact": "250/3",
+      "rounded": 83
+     }
+    },
+    "c1": {
+     "D": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     },
+     "R": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     }
+    },
+    "c2": {
+     "approx": true,
+     "exact": "1000/3",
+     "rounded": 333
+    },
+    "posterior": {
+     "D": "2/3",
+     "R": "1/3",
+     "V": "0"
+    }
+   },
+   "levels": {
+    "a1": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "3/14",
+       "V": "3/14"
+      },
+      "R": {
+       "D": "3/28",
+       "R": "0",
+       "V": "3/28"
+      },
+      "V": {
+       "D": "5/28",
+       "R": "5/28",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "live",
+       "V": "live"
+      },
+      "R": {
+       "D": "live",
+       "R": "same",
+       "V": "live"
+      },
+      "V": {
+       "D": "live",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    },
+    "all": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "0",
+       "V": "2/3"
+      },
+      "R": {
+       "D": "0",
+       "R": "0",
+       "V": "1/3"
+      },
+      "V": {
+       "D": "0",
+       "R": "0",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "out",
+       "V": "live"
+      },
+      "R": {
+       "D": "out",
+       "R": "same",
+       "V": "live"
+      },
+      "V": {
+       "D": "out",
+       "R": "out",
+       "V": "same"
+      }
+     }
+    },
+    "none": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "1/6",
+       "V": "1/6"
+      },
+      "R": {
+       "D": "1/6",
+       "R": "0",
+       "V": "1/6"
+      },
+      "V": {
+       "D": "1/6",
+       "R": "1/6",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "live",
+       "V": "live"
+      },
+      "R": {
+       "D": "live",
+       "R": "same",
+       "V": "live"
+      },
+      "V": {
+       "D": "live",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    }
+   },
+   "profile": "trop_prudent"
+  },
+  {
+   "a1": "mise",
+   "c2": "D",
+   "frequencies": {
+    "a1": {
+     "R": {
+      "approx": true,
+      "exact": "250/3",
+      "rounded": 83
+     },
+     "V": {
+      "approx": true,
+      "exact": "250/9",
+      "rounded": 28
+     }
+    },
+    "c1": {
+     "R": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     },
+     "V": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     }
+    },
+    "c2": {
+     "approx": true,
+     "exact": "1000/3",
+     "rounded": 333
+    },
+    "posterior": {
+     "D": "0",
+     "R": "3/4",
+     "V": "1/4"
+    }
+   },
+   "levels": {
+    "a1": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "0",
+       "V": "0"
+      },
+      "R": {
+       "D": "3/8",
+       "R": "0",
+       "V": "3/8"
+      },
+      "V": {
+       "D": "1/8",
+       "R": "1/8",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "out",
+       "V": "out"
+      },
+      "R": {
+       "D": "live",
+       "R": "same",
+       "V": "live"
+      },
+      "V": {
+       "D": "live",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    },
+    "all": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "0",
+       "V": "0"
+      },
+      "R": {
+       "D": "3/4",
+       "R": "0",
+       "V": "0"
+      },
+      "V": {
+       "D": "1/4",
+       "R": "0",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "out",
+       "V": "out"
+      },
+      "R": {
+       "D": "live",
+       "R": "same",
+       "V": "out"
+      },
+      "V": {
+       "D": "live",
+       "R": "out",
+       "V": "same"
+      }
+     }
+    },
+    "none": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "1/6",
+       "V": "1/6"
+      },
+      "R": {
+       "D": "1/6",
+       "R": "0",
+       "V": "1/6"
+      },
+      "V": {
+       "D": "1/6",
+       "R": "1/6",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "live",
+       "V": "live"
+      },
+      "R": {
+       "D": "live",
+       "R": "same",
+       "V": "live"
+      },
+      "V": {
+       "D": "live",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    }
+   },
+   "profile": "trop_prudent"
+  },
+  {
+   "a1": "check",
+   "c2": "D",
+   "frequencies": {
+    "a1": {
+     "R": {
+      "approx": true,
+      "exact": "250/3",
+      "rounded": 83
+     },
+     "V": {
+      "approx": true,
+      "exact": "1250/9",
+      "rounded": 139
+     }
+    },
+    "c1": {
+     "R": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     },
+     "V": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     }
+    },
+    "c2": {
+     "approx": true,
+     "exact": "1000/3",
+     "rounded": 333
+    },
+    "posterior": {
+     "D": "0",
+     "R": "3/8",
+     "V": "5/8"
+    }
+   },
+   "levels": {
+    "a1": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "3/14",
+       "V": "3/14"
+      },
+      "R": {
+       "D": "3/28",
+       "R": "0",
+       "V": "3/28"
+      },
+      "V": {
+       "D": "5/28",
+       "R": "5/28",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "live",
+       "V": "live"
+      },
+      "R": {
+       "D": "live",
+       "R": "same",
+       "V": "live"
+      },
+      "V": {
+       "D": "live",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    },
+    "all": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "0",
+       "V": "0"
+      },
+      "R": {
+       "D": "3/8",
+       "R": "0",
+       "V": "0"
+      },
+      "V": {
+       "D": "5/8",
+       "R": "0",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "out",
+       "V": "out"
+      },
+      "R": {
+       "D": "live",
+       "R": "same",
+       "V": "out"
+      },
+      "V": {
+       "D": "live",
+       "R": "out",
+       "V": "same"
+      }
+     }
+    },
+    "none": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "1/6",
+       "V": "1/6"
+      },
+      "R": {
+       "D": "1/6",
+       "R": "0",
+       "V": "1/6"
+      },
+      "V": {
+       "D": "1/6",
+       "R": "1/6",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "live",
+       "V": "live"
+      },
+      "R": {
+       "D": "live",
+       "R": "same",
+       "V": "live"
+      },
+      "V": {
+       "D": "live",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    }
+   },
+   "profile": "trop_prudent"
+  },
+  {
+   "a1": "mise",
+   "c2": "R",
+   "frequencies": {
+    "a1": {
+     "D": {
+      "approx": false,
+      "exact": "0",
+      "rounded": 0
+     },
+     "V": {
+      "approx": true,
+      "exact": "250/9",
+      "rounded": 28
+     }
+    },
+    "c1": {
+     "D": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     },
+     "V": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     }
+    },
+    "c2": {
+     "approx": true,
+     "exact": "1000/3",
+     "rounded": 333
+    },
+    "posterior": {
+     "D": "0",
+     "R": "0",
+     "V": "1"
+    }
+   },
+   "levels": {
+    "a1": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "0",
+       "V": "0"
+      },
+      "R": {
+       "D": "3/8",
+       "R": "0",
+       "V": "3/8"
+      },
+      "V": {
+       "D": "1/8",
+       "R": "1/8",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "out",
+       "V": "out"
+      },
+      "R": {
+       "D": "live",
+       "R": "same",
+       "V": "live"
+      },
+      "V": {
+       "D": "live",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    },
+    "all": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "0",
+       "V": "0"
+      },
+      "R": {
+       "D": "0",
+       "R": "0",
+       "V": "0"
+      },
+      "V": {
+       "D": "0",
+       "R": "1",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "out",
+       "V": "out"
+      },
+      "R": {
+       "D": "out",
+       "R": "same",
+       "V": "out"
+      },
+      "V": {
+       "D": "out",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    },
+    "none": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "1/6",
+       "V": "1/6"
+      },
+      "R": {
+       "D": "1/6",
+       "R": "0",
+       "V": "1/6"
+      },
+      "V": {
+       "D": "1/6",
+       "R": "1/6",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "live",
+       "V": "live"
+      },
+      "R": {
+       "D": "live",
+       "R": "same",
+       "V": "live"
+      },
+      "V": {
+       "D": "live",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    }
+   },
+   "profile": "trop_prudent"
+  },
+  {
+   "a1": "check",
+   "c2": "R",
+   "frequencies": {
+    "a1": {
+     "D": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     },
+     "V": {
+      "approx": true,
+      "exact": "1250/9",
+      "rounded": 139
+     }
+    },
+    "c1": {
+     "D": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     },
+     "V": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     }
+    },
+    "c2": {
+     "approx": true,
+     "exact": "1000/3",
+     "rounded": 333
+    },
+    "posterior": {
+     "D": "6/11",
+     "R": "0",
+     "V": "5/11"
+    }
+   },
+   "levels": {
+    "a1": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "3/14",
+       "V": "3/14"
+      },
+      "R": {
+       "D": "3/28",
+       "R": "0",
+       "V": "3/28"
+      },
+      "V": {
+       "D": "5/28",
+       "R": "5/28",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "live",
+       "V": "live"
+      },
+      "R": {
+       "D": "live",
+       "R": "same",
+       "V": "live"
+      },
+      "V": {
+       "D": "live",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    },
+    "all": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "6/11",
+       "V": "0"
+      },
+      "R": {
+       "D": "0",
+       "R": "0",
+       "V": "0"
+      },
+      "V": {
+       "D": "0",
+       "R": "5/11",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "live",
+       "V": "out"
+      },
+      "R": {
+       "D": "out",
+       "R": "same",
+       "V": "out"
+      },
+      "V": {
+       "D": "out",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    },
+    "none": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "1/6",
+       "V": "1/6"
+      },
+      "R": {
+       "D": "1/6",
+       "R": "0",
+       "V": "1/6"
+      },
+      "V": {
+       "D": "1/6",
+       "R": "1/6",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "live",
+       "V": "live"
+      },
+      "R": {
+       "D": "live",
+       "R": "same",
+       "V": "live"
+      },
+      "V": {
+       "D": "live",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    }
+   },
+   "profile": "trop_prudent"
+  },
+  {
+   "a1": "mise",
+   "c2": "V",
+   "frequencies": {
+    "a1": {
+     "D": {
+      "approx": false,
+      "exact": "0",
+      "rounded": 0
+     },
+     "R": {
+      "approx": true,
+      "exact": "250/3",
+      "rounded": 83
+     }
+    },
+    "c1": {
+     "D": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     },
+     "R": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     }
+    },
+    "c2": {
+     "approx": true,
+     "exact": "1000/3",
+     "rounded": 333
+    },
+    "posterior": {
+     "D": "0",
+     "R": "1",
+     "V": "0"
+    }
+   },
+   "levels": {
+    "a1": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "0",
+       "V": "0"
+      },
+      "R": {
+       "D": "3/8",
+       "R": "0",
+       "V": "3/8"
+      },
+      "V": {
+       "D": "1/8",
+       "R": "1/8",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "out",
+       "V": "out"
+      },
+      "R": {
+       "D": "live",
+       "R": "same",
+       "V": "live"
+      },
+      "V": {
+       "D": "live",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    },
+    "all": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "0",
+       "V": "0"
+      },
+      "R": {
+       "D": "0",
+       "R": "0",
+       "V": "1"
+      },
+      "V": {
+       "D": "0",
+       "R": "0",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "out",
+       "V": "out"
+      },
+      "R": {
+       "D": "out",
+       "R": "same",
+       "V": "live"
+      },
+      "V": {
+       "D": "out",
+       "R": "out",
+       "V": "same"
+      }
+     }
+    },
+    "none": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "1/6",
+       "V": "1/6"
+      },
+      "R": {
+       "D": "1/6",
+       "R": "0",
+       "V": "1/6"
+      },
+      "V": {
+       "D": "1/6",
+       "R": "1/6",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "live",
+       "V": "live"
+      },
+      "R": {
+       "D": "live",
+       "R": "same",
+       "V": "live"
+      },
+      "V": {
+       "D": "live",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    }
+   },
+   "profile": "collant"
+  },
+  {
+   "a1": "check",
+   "c2": "V",
+   "frequencies": {
+    "a1": {
+     "D": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     },
+     "R": {
+      "approx": true,
+      "exact": "250/3",
+      "rounded": 83
+     }
+    },
+    "c1": {
+     "D": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     },
+     "R": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     }
+    },
+    "c2": {
+     "approx": true,
+     "exact": "1000/3",
+     "rounded": 333
+    },
+    "posterior": {
+     "D": "2/3",
+     "R": "1/3",
+     "V": "0"
+    }
+   },
+   "levels": {
+    "a1": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "3/14",
+       "V": "3/14"
+      },
+      "R": {
+       "D": "3/28",
+       "R": "0",
+       "V": "3/28"
+      },
+      "V": {
+       "D": "5/28",
+       "R": "5/28",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "live",
+       "V": "live"
+      },
+      "R": {
+       "D": "live",
+       "R": "same",
+       "V": "live"
+      },
+      "V": {
+       "D": "live",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    },
+    "all": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "0",
+       "V": "2/3"
+      },
+      "R": {
+       "D": "0",
+       "R": "0",
+       "V": "1/3"
+      },
+      "V": {
+       "D": "0",
+       "R": "0",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "out",
+       "V": "live"
+      },
+      "R": {
+       "D": "out",
+       "R": "same",
+       "V": "live"
+      },
+      "V": {
+       "D": "out",
+       "R": "out",
+       "V": "same"
+      }
+     }
+    },
+    "none": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "1/6",
+       "V": "1/6"
+      },
+      "R": {
+       "D": "1/6",
+       "R": "0",
+       "V": "1/6"
+      },
+      "V": {
+       "D": "1/6",
+       "R": "1/6",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "live",
+       "V": "live"
+      },
+      "R": {
+       "D": "live",
+       "R": "same",
+       "V": "live"
+      },
+      "V": {
+       "D": "live",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    }
+   },
+   "profile": "collant"
+  },
+  {
+   "a1": "mise",
+   "c2": "D",
+   "frequencies": {
+    "a1": {
+     "R": {
+      "approx": true,
+      "exact": "250/3",
+      "rounded": 83
+     },
+     "V": {
+      "approx": true,
+      "exact": "250/9",
+      "rounded": 28
+     }
+    },
+    "c1": {
+     "R": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     },
+     "V": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     }
+    },
+    "c2": {
+     "approx": true,
+     "exact": "1000/3",
+     "rounded": 333
+    },
+    "posterior": {
+     "D": "0",
+     "R": "3/4",
+     "V": "1/4"
+    }
+   },
+   "levels": {
+    "a1": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "0",
+       "V": "0"
+      },
+      "R": {
+       "D": "3/8",
+       "R": "0",
+       "V": "3/8"
+      },
+      "V": {
+       "D": "1/8",
+       "R": "1/8",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "out",
+       "V": "out"
+      },
+      "R": {
+       "D": "live",
+       "R": "same",
+       "V": "live"
+      },
+      "V": {
+       "D": "live",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    },
+    "all": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "0",
+       "V": "0"
+      },
+      "R": {
+       "D": "3/4",
+       "R": "0",
+       "V": "0"
+      },
+      "V": {
+       "D": "1/4",
+       "R": "0",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "out",
+       "V": "out"
+      },
+      "R": {
+       "D": "live",
+       "R": "same",
+       "V": "out"
+      },
+      "V": {
+       "D": "live",
+       "R": "out",
+       "V": "same"
+      }
+     }
+    },
+    "none": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "1/6",
+       "V": "1/6"
+      },
+      "R": {
+       "D": "1/6",
+       "R": "0",
+       "V": "1/6"
+      },
+      "V": {
+       "D": "1/6",
+       "R": "1/6",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "live",
+       "V": "live"
+      },
+      "R": {
+       "D": "live",
+       "R": "same",
+       "V": "live"
+      },
+      "V": {
+       "D": "live",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    }
+   },
+   "profile": "collant"
+  },
+  {
+   "a1": "check",
+   "c2": "D",
+   "frequencies": {
+    "a1": {
+     "R": {
+      "approx": true,
+      "exact": "250/3",
+      "rounded": 83
+     },
+     "V": {
+      "approx": true,
+      "exact": "1250/9",
+      "rounded": 139
+     }
+    },
+    "c1": {
+     "R": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     },
+     "V": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     }
+    },
+    "c2": {
+     "approx": true,
+     "exact": "1000/3",
+     "rounded": 333
+    },
+    "posterior": {
+     "D": "0",
+     "R": "3/8",
+     "V": "5/8"
+    }
+   },
+   "levels": {
+    "a1": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "3/14",
+       "V": "3/14"
+      },
+      "R": {
+       "D": "3/28",
+       "R": "0",
+       "V": "3/28"
+      },
+      "V": {
+       "D": "5/28",
+       "R": "5/28",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "live",
+       "V": "live"
+      },
+      "R": {
+       "D": "live",
+       "R": "same",
+       "V": "live"
+      },
+      "V": {
+       "D": "live",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    },
+    "all": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "0",
+       "V": "0"
+      },
+      "R": {
+       "D": "3/8",
+       "R": "0",
+       "V": "0"
+      },
+      "V": {
+       "D": "5/8",
+       "R": "0",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "out",
+       "V": "out"
+      },
+      "R": {
+       "D": "live",
+       "R": "same",
+       "V": "out"
+      },
+      "V": {
+       "D": "live",
+       "R": "out",
+       "V": "same"
+      }
+     }
+    },
+    "none": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "1/6",
+       "V": "1/6"
+      },
+      "R": {
+       "D": "1/6",
+       "R": "0",
+       "V": "1/6"
+      },
+      "V": {
+       "D": "1/6",
+       "R": "1/6",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "live",
+       "V": "live"
+      },
+      "R": {
+       "D": "live",
+       "R": "same",
+       "V": "live"
+      },
+      "V": {
+       "D": "live",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    }
+   },
+   "profile": "collant"
+  },
+  {
+   "a1": "mise",
+   "c2": "R",
+   "frequencies": {
+    "a1": {
+     "D": {
+      "approx": false,
+      "exact": "0",
+      "rounded": 0
+     },
+     "V": {
+      "approx": true,
+      "exact": "250/9",
+      "rounded": 28
+     }
+    },
+    "c1": {
+     "D": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     },
+     "V": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     }
+    },
+    "c2": {
+     "approx": true,
+     "exact": "1000/3",
+     "rounded": 333
+    },
+    "posterior": {
+     "D": "0",
+     "R": "0",
+     "V": "1"
+    }
+   },
+   "levels": {
+    "a1": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "0",
+       "V": "0"
+      },
+      "R": {
+       "D": "3/8",
+       "R": "0",
+       "V": "3/8"
+      },
+      "V": {
+       "D": "1/8",
+       "R": "1/8",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "out",
+       "V": "out"
+      },
+      "R": {
+       "D": "live",
+       "R": "same",
+       "V": "live"
+      },
+      "V": {
+       "D": "live",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    },
+    "all": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "0",
+       "V": "0"
+      },
+      "R": {
+       "D": "0",
+       "R": "0",
+       "V": "0"
+      },
+      "V": {
+       "D": "0",
+       "R": "1",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "out",
+       "V": "out"
+      },
+      "R": {
+       "D": "out",
+       "R": "same",
+       "V": "out"
+      },
+      "V": {
+       "D": "out",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    },
+    "none": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "1/6",
+       "V": "1/6"
+      },
+      "R": {
+       "D": "1/6",
+       "R": "0",
+       "V": "1/6"
+      },
+      "V": {
+       "D": "1/6",
+       "R": "1/6",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "live",
+       "V": "live"
+      },
+      "R": {
+       "D": "live",
+       "R": "same",
+       "V": "live"
+      },
+      "V": {
+       "D": "live",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    }
+   },
+   "profile": "collant"
+  },
+  {
+   "a1": "check",
+   "c2": "R",
+   "frequencies": {
+    "a1": {
+     "D": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     },
+     "V": {
+      "approx": true,
+      "exact": "1250/9",
+      "rounded": 139
+     }
+    },
+    "c1": {
+     "D": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     },
+     "V": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     }
+    },
+    "c2": {
+     "approx": true,
+     "exact": "1000/3",
+     "rounded": 333
+    },
+    "posterior": {
+     "D": "6/11",
+     "R": "0",
+     "V": "5/11"
+    }
+   },
+   "levels": {
+    "a1": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "3/14",
+       "V": "3/14"
+      },
+      "R": {
+       "D": "3/28",
+       "R": "0",
+       "V": "3/28"
+      },
+      "V": {
+       "D": "5/28",
+       "R": "5/28",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "live",
+       "V": "live"
+      },
+      "R": {
+       "D": "live",
+       "R": "same",
+       "V": "live"
+      },
+      "V": {
+       "D": "live",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    },
+    "all": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "6/11",
+       "V": "0"
+      },
+      "R": {
+       "D": "0",
+       "R": "0",
+       "V": "0"
+      },
+      "V": {
+       "D": "0",
+       "R": "5/11",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "live",
+       "V": "out"
+      },
+      "R": {
+       "D": "out",
+       "R": "same",
+       "V": "out"
+      },
+      "V": {
+       "D": "out",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    },
+    "none": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "1/6",
+       "V": "1/6"
+      },
+      "R": {
+       "D": "1/6",
+       "R": "0",
+       "V": "1/6"
+      },
+      "V": {
+       "D": "1/6",
+       "R": "1/6",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "live",
+       "V": "live"
+      },
+      "R": {
+       "D": "live",
+       "R": "same",
+       "V": "live"
+      },
+      "V": {
+       "D": "live",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    }
+   },
+   "profile": "collant"
+  },
+  {
+   "a1": "mise",
+   "c2": "V",
+   "frequencies": {
+    "a1": {
+     "D": {
+      "approx": false,
+      "exact": "0",
+      "rounded": 0
+     },
+     "R": {
+      "approx": true,
+      "exact": "125/3",
+      "rounded": 42
+     }
+    },
+    "c1": {
+     "D": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     },
+     "R": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     }
+    },
+    "c2": {
+     "approx": true,
+     "exact": "1000/3",
+     "rounded": 333
+    },
+    "posterior": {
+     "D": "0",
+     "R": "1",
+     "V": "0"
+    }
+   },
+   "levels": {
+    "a1": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "0",
+       "V": "0"
+      },
+      "R": {
+       "D": "1/2",
+       "R": "0",
+       "V": "1/2"
+      },
+      "V": {
+       "D": "0",
+       "R": "0",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "out",
+       "V": "out"
+      },
+      "R": {
+       "D": "live",
+       "R": "same",
+       "V": "live"
+      },
+      "V": {
+       "D": "out",
+       "R": "out",
+       "V": "same"
+      }
+     }
+    },
+    "all": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "0",
+       "V": "0"
+      },
+      "R": {
+       "D": "0",
+       "R": "0",
+       "V": "1"
+      },
+      "V": {
+       "D": "0",
+       "R": "0",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "out",
+       "V": "out"
+      },
+      "R": {
+       "D": "out",
+       "R": "same",
+       "V": "live"
+      },
+      "V": {
+       "D": "out",
+       "R": "out",
+       "V": "same"
+      }
+     }
+    },
+    "none": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "1/6",
+       "V": "1/6"
+      },
+      "R": {
+       "D": "1/6",
+       "R": "0",
+       "V": "1/6"
+      },
+      "V": {
+       "D": "1/6",
+       "R": "1/6",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "live",
+       "V": "live"
+      },
+      "R": {
+       "D": "live",
+       "R": "same",
+       "V": "live"
+      },
+      "V": {
+       "D": "live",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    }
+   },
+   "profile": "libre_mise_impossible"
+  },
+  {
+   "a1": "check",
+   "c2": "V",
+   "frequencies": {
+    "a1": {
+     "D": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     },
+     "R": {
+      "approx": false,
+      "exact": "125",
+      "rounded": 125
+     }
+    },
+    "c1": {
+     "D": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     },
+     "R": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     }
+    },
+    "c2": {
+     "approx": true,
+     "exact": "1000/3",
+     "rounded": 333
+    },
+    "posterior": {
+     "D": "4/7",
+     "R": "3/7",
+     "V": "0"
+    }
+   },
+   "levels": {
+    "a1": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "2/11",
+       "V": "2/11"
+      },
+      "R": {
+       "D": "3/22",
+       "R": "0",
+       "V": "3/22"
+      },
+      "V": {
+       "D": "2/11",
+       "R": "2/11",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "live",
+       "V": "live"
+      },
+      "R": {
+       "D": "live",
+       "R": "same",
+       "V": "live"
+      },
+      "V": {
+       "D": "live",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    },
+    "all": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "0",
+       "V": "4/7"
+      },
+      "R": {
+       "D": "0",
+       "R": "0",
+       "V": "3/7"
+      },
+      "V": {
+       "D": "0",
+       "R": "0",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "out",
+       "V": "live"
+      },
+      "R": {
+       "D": "out",
+       "R": "same",
+       "V": "live"
+      },
+      "V": {
+       "D": "out",
+       "R": "out",
+       "V": "same"
+      }
+     }
+    },
+    "none": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "1/6",
+       "V": "1/6"
+      },
+      "R": {
+       "D": "1/6",
+       "R": "0",
+       "V": "1/6"
+      },
+      "V": {
+       "D": "1/6",
+       "R": "1/6",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "live",
+       "V": "live"
+      },
+      "R": {
+       "D": "live",
+       "R": "same",
+       "V": "live"
+      },
+      "V": {
+       "D": "live",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    }
+   },
+   "profile": "libre_mise_impossible"
+  },
+  {
+   "a1": "mise",
+   "c2": "D",
+   "frequencies": {
+    "a1": {
+     "R": {
+      "approx": true,
+      "exact": "125/3",
+      "rounded": 42
+     },
+     "V": {
+      "approx": false,
+      "exact": "0",
+      "rounded": 0
+     }
+    },
+    "c1": {
+     "R": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     },
+     "V": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     }
+    },
+    "c2": {
+     "approx": true,
+     "exact": "1000/3",
+     "rounded": 333
+    },
+    "posterior": {
+     "D": "0",
+     "R": "1",
+     "V": "0"
+    }
+   },
+   "levels": {
+    "a1": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "0",
+       "V": "0"
+      },
+      "R": {
+       "D": "1/2",
+       "R": "0",
+       "V": "1/2"
+      },
+      "V": {
+       "D": "0",
+       "R": "0",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "out",
+       "V": "out"
+      },
+      "R": {
+       "D": "live",
+       "R": "same",
+       "V": "live"
+      },
+      "V": {
+       "D": "out",
+       "R": "out",
+       "V": "same"
+      }
+     }
+    },
+    "all": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "0",
+       "V": "0"
+      },
+      "R": {
+       "D": "1",
+       "R": "0",
+       "V": "0"
+      },
+      "V": {
+       "D": "0",
+       "R": "0",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "out",
+       "V": "out"
+      },
+      "R": {
+       "D": "live",
+       "R": "same",
+       "V": "out"
+      },
+      "V": {
+       "D": "out",
+       "R": "out",
+       "V": "same"
+      }
+     }
+    },
+    "none": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "1/6",
+       "V": "1/6"
+      },
+      "R": {
+       "D": "1/6",
+       "R": "0",
+       "V": "1/6"
+      },
+      "V": {
+       "D": "1/6",
+       "R": "1/6",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "live",
+       "V": "live"
+      },
+      "R": {
+       "D": "live",
+       "R": "same",
+       "V": "live"
+      },
+      "V": {
+       "D": "live",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    }
+   },
+   "profile": "libre_mise_impossible"
+  },
+  {
+   "a1": "check",
+   "c2": "D",
+   "frequencies": {
+    "a1": {
+     "R": {
+      "approx": false,
+      "exact": "125",
+      "rounded": 125
+     },
+     "V": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     }
+    },
+    "c1": {
+     "R": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     },
+     "V": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     }
+    },
+    "c2": {
+     "approx": true,
+     "exact": "1000/3",
+     "rounded": 333
+    },
+    "posterior": {
+     "D": "0",
+     "R": "3/7",
+     "V": "4/7"
+    }
+   },
+   "levels": {
+    "a1": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "2/11",
+       "V": "2/11"
+      },
+      "R": {
+       "D": "3/22",
+       "R": "0",
+       "V": "3/22"
+      },
+      "V": {
+       "D": "2/11",
+       "R": "2/11",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "live",
+       "V": "live"
+      },
+      "R": {
+       "D": "live",
+       "R": "same",
+       "V": "live"
+      },
+      "V": {
+       "D": "live",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    },
+    "all": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "0",
+       "V": "0"
+      },
+      "R": {
+       "D": "3/7",
+       "R": "0",
+       "V": "0"
+      },
+      "V": {
+       "D": "4/7",
+       "R": "0",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "out",
+       "V": "out"
+      },
+      "R": {
+       "D": "live",
+       "R": "same",
+       "V": "out"
+      },
+      "V": {
+       "D": "live",
+       "R": "out",
+       "V": "same"
+      }
+     }
+    },
+    "none": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "1/6",
+       "V": "1/6"
+      },
+      "R": {
+       "D": "1/6",
+       "R": "0",
+       "V": "1/6"
+      },
+      "V": {
+       "D": "1/6",
+       "R": "1/6",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "live",
+       "V": "live"
+      },
+      "R": {
+       "D": "live",
+       "R": "same",
+       "V": "live"
+      },
+      "V": {
+       "D": "live",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    }
+   },
+   "profile": "libre_mise_impossible"
+  },
+  {
+   "a1": "mise",
+   "c2": "R",
+   "frequencies": {
+    "a1": {
+     "D": {
+      "approx": false,
+      "exact": "0",
+      "rounded": 0
+     },
+     "V": {
+      "approx": false,
+      "exact": "0",
+      "rounded": 0
+     }
+    },
+    "c1": {
+     "D": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     },
+     "V": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     }
+    },
+    "c2": {
+     "approx": true,
+     "exact": "1000/3",
+     "rounded": 333
+    },
+    "posterior": null
+   },
+   "levels": {
+    "a1": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "0",
+       "V": "0"
+      },
+      "R": {
+       "D": "1/2",
+       "R": "0",
+       "V": "1/2"
+      },
+      "V": {
+       "D": "0",
+       "R": "0",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "out",
+       "V": "out"
+      },
+      "R": {
+       "D": "live",
+       "R": "same",
+       "V": "live"
+      },
+      "V": {
+       "D": "out",
+       "R": "out",
+       "V": "same"
+      }
+     }
+    },
+    "all": {
+     "cells": {
+      "D": {
+       "D": null,
+       "R": null,
+       "V": null
+      },
+      "R": {
+       "D": null,
+       "R": null,
+       "V": null
+      },
+      "V": {
+       "D": null,
+       "R": null,
+       "V": null
+      }
+     },
+     "impossible": true,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "impossible",
+       "V": "impossible"
+      },
+      "R": {
+       "D": "impossible",
+       "R": "same",
+       "V": "impossible"
+      },
+      "V": {
+       "D": "impossible",
+       "R": "impossible",
+       "V": "same"
+      }
+     }
+    },
+    "none": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "1/6",
+       "V": "1/6"
+      },
+      "R": {
+       "D": "1/6",
+       "R": "0",
+       "V": "1/6"
+      },
+      "V": {
+       "D": "1/6",
+       "R": "1/6",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "live",
+       "V": "live"
+      },
+      "R": {
+       "D": "live",
+       "R": "same",
+       "V": "live"
+      },
+      "V": {
+       "D": "live",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    }
+   },
+   "profile": "libre_mise_impossible"
+  },
+  {
+   "a1": "check",
+   "c2": "R",
+   "frequencies": {
+    "a1": {
+     "D": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     },
+     "V": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     }
+    },
+    "c1": {
+     "D": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     },
+     "V": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     }
+    },
+    "c2": {
+     "approx": true,
+     "exact": "1000/3",
+     "rounded": 333
+    },
+    "posterior": {
+     "D": "1/2",
+     "R": "0",
+     "V": "1/2"
+    }
+   },
+   "levels": {
+    "a1": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "2/11",
+       "V": "2/11"
+      },
+      "R": {
+       "D": "3/22",
+       "R": "0",
+       "V": "3/22"
+      },
+      "V": {
+       "D": "2/11",
+       "R": "2/11",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "live",
+       "V": "live"
+      },
+      "R": {
+       "D": "live",
+       "R": "same",
+       "V": "live"
+      },
+      "V": {
+       "D": "live",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    },
+    "all": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "1/2",
+       "V": "0"
+      },
+      "R": {
+       "D": "0",
+       "R": "0",
+       "V": "0"
+      },
+      "V": {
+       "D": "0",
+       "R": "1/2",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "live",
+       "V": "out"
+      },
+      "R": {
+       "D": "out",
+       "R": "same",
+       "V": "out"
+      },
+      "V": {
+       "D": "out",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    },
+    "none": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "1/6",
+       "V": "1/6"
+      },
+      "R": {
+       "D": "1/6",
+       "R": "0",
+       "V": "1/6"
+      },
+      "V": {
+       "D": "1/6",
+       "R": "1/6",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "live",
+       "V": "live"
+      },
+      "R": {
+       "D": "live",
+       "R": "same",
+       "V": "live"
+      },
+      "V": {
+       "D": "live",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    }
+   },
+   "profile": "libre_mise_impossible"
+  },
+  {
+   "a1": "mise",
+   "c2": "V",
+   "frequencies": {
+    "a1": {
+     "D": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     },
+     "R": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     }
+    },
+    "c1": {
+     "D": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     },
+     "R": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     }
+    },
+    "c2": {
+     "approx": true,
+     "exact": "1000/3",
+     "rounded": 333
+    },
+    "posterior": {
+     "D": "1/2",
+     "R": "1/2",
+     "V": "0"
+    }
+   },
+   "levels": {
+    "a1": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "3/13",
+       "V": "3/13"
+      },
+      "R": {
+       "D": "3/13",
+       "R": "0",
+       "V": "3/13"
+      },
+      "V": {
+       "D": "1/26",
+       "R": "1/26",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "live",
+       "V": "live"
+      },
+      "R": {
+       "D": "live",
+       "R": "same",
+       "V": "live"
+      },
+      "V": {
+       "D": "live",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    },
+    "all": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "0",
+       "V": "1/2"
+      },
+      "R": {
+       "D": "0",
+       "R": "0",
+       "V": "1/2"
+      },
+      "V": {
+       "D": "0",
+       "R": "0",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "out",
+       "V": "live"
+      },
+      "R": {
+       "D": "out",
+       "R": "same",
+       "V": "live"
+      },
+      "V": {
+       "D": "out",
+       "R": "out",
+       "V": "same"
+      }
+     }
+    },
+    "none": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "1/6",
+       "V": "1/6"
+      },
+      "R": {
+       "D": "1/6",
+       "R": "0",
+       "V": "1/6"
+      },
+      "V": {
+       "D": "1/6",
+       "R": "1/6",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "live",
+       "V": "live"
+      },
+      "R": {
+       "D": "live",
+       "R": "same",
+       "V": "live"
+      },
+      "V": {
+       "D": "live",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    }
+   },
+   "profile": "libre_check_impossible"
+  },
+  {
+   "a1": "check",
+   "c2": "V",
+   "frequencies": {
+    "a1": {
+     "D": {
+      "approx": false,
+      "exact": "0",
+      "rounded": 0
+     },
+     "R": {
+      "approx": false,
+      "exact": "0",
+      "rounded": 0
+     }
+    },
+    "c1": {
+     "D": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     },
+     "R": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     }
+    },
+    "c2": {
+     "approx": true,
+     "exact": "1000/3",
+     "rounded": 333
+    },
+    "posterior": null
+   },
+   "levels": {
+    "a1": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "0",
+       "V": "0"
+      },
+      "R": {
+       "D": "0",
+       "R": "0",
+       "V": "0"
+      },
+      "V": {
+       "D": "1/2",
+       "R": "1/2",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "out",
+       "V": "out"
+      },
+      "R": {
+       "D": "out",
+       "R": "same",
+       "V": "out"
+      },
+      "V": {
+       "D": "live",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    },
+    "all": {
+     "cells": {
+      "D": {
+       "D": null,
+       "R": null,
+       "V": null
+      },
+      "R": {
+       "D": null,
+       "R": null,
+       "V": null
+      },
+      "V": {
+       "D": null,
+       "R": null,
+       "V": null
+      }
+     },
+     "impossible": true,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "impossible",
+       "V": "impossible"
+      },
+      "R": {
+       "D": "impossible",
+       "R": "same",
+       "V": "impossible"
+      },
+      "V": {
+       "D": "impossible",
+       "R": "impossible",
+       "V": "same"
+      }
+     }
+    },
+    "none": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "1/6",
+       "V": "1/6"
+      },
+      "R": {
+       "D": "1/6",
+       "R": "0",
+       "V": "1/6"
+      },
+      "V": {
+       "D": "1/6",
+       "R": "1/6",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "live",
+       "V": "live"
+      },
+      "R": {
+       "D": "live",
+       "R": "same",
+       "V": "live"
+      },
+      "V": {
+       "D": "live",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    }
+   },
+   "profile": "libre_check_impossible"
+  },
+  {
+   "a1": "mise",
+   "c2": "D",
+   "frequencies": {
+    "a1": {
+     "R": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     },
+     "V": {
+      "approx": true,
+      "exact": "250/9",
+      "rounded": 28
+     }
+    },
+    "c1": {
+     "R": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     },
+     "V": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     }
+    },
+    "c2": {
+     "approx": true,
+     "exact": "1000/3",
+     "rounded": 333
+    },
+    "posterior": {
+     "D": "0",
+     "R": "6/7",
+     "V": "1/7"
+    }
+   },
+   "levels": {
+    "a1": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "3/13",
+       "V": "3/13"
+      },
+      "R": {
+       "D": "3/13",
+       "R": "0",
+       "V": "3/13"
+      },
+      "V": {
+       "D": "1/26",
+       "R": "1/26",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "live",
+       "V": "live"
+      },
+      "R": {
+       "D": "live",
+       "R": "same",
+       "V": "live"
+      },
+      "V": {
+       "D": "live",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    },
+    "all": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "0",
+       "V": "0"
+      },
+      "R": {
+       "D": "6/7",
+       "R": "0",
+       "V": "0"
+      },
+      "V": {
+       "D": "1/7",
+       "R": "0",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "out",
+       "V": "out"
+      },
+      "R": {
+       "D": "live",
+       "R": "same",
+       "V": "out"
+      },
+      "V": {
+       "D": "live",
+       "R": "out",
+       "V": "same"
+      }
+     }
+    },
+    "none": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "1/6",
+       "V": "1/6"
+      },
+      "R": {
+       "D": "1/6",
+       "R": "0",
+       "V": "1/6"
+      },
+      "V": {
+       "D": "1/6",
+       "R": "1/6",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "live",
+       "V": "live"
+      },
+      "R": {
+       "D": "live",
+       "R": "same",
+       "V": "live"
+      },
+      "V": {
+       "D": "live",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    }
+   },
+   "profile": "libre_check_impossible"
+  },
+  {
+   "a1": "check",
+   "c2": "D",
+   "frequencies": {
+    "a1": {
+     "R": {
+      "approx": false,
+      "exact": "0",
+      "rounded": 0
+     },
+     "V": {
+      "approx": true,
+      "exact": "1250/9",
+      "rounded": 139
+     }
+    },
+    "c1": {
+     "R": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     },
+     "V": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     }
+    },
+    "c2": {
+     "approx": true,
+     "exact": "1000/3",
+     "rounded": 333
+    },
+    "posterior": {
+     "D": "0",
+     "R": "0",
+     "V": "1"
+    }
+   },
+   "levels": {
+    "a1": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "0",
+       "V": "0"
+      },
+      "R": {
+       "D": "0",
+       "R": "0",
+       "V": "0"
+      },
+      "V": {
+       "D": "1/2",
+       "R": "1/2",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "out",
+       "V": "out"
+      },
+      "R": {
+       "D": "out",
+       "R": "same",
+       "V": "out"
+      },
+      "V": {
+       "D": "live",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    },
+    "all": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "0",
+       "V": "0"
+      },
+      "R": {
+       "D": "0",
+       "R": "0",
+       "V": "0"
+      },
+      "V": {
+       "D": "1",
+       "R": "0",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "out",
+       "V": "out"
+      },
+      "R": {
+       "D": "out",
+       "R": "same",
+       "V": "out"
+      },
+      "V": {
+       "D": "live",
+       "R": "out",
+       "V": "same"
+      }
+     }
+    },
+    "none": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "1/6",
+       "V": "1/6"
+      },
+      "R": {
+       "D": "1/6",
+       "R": "0",
+       "V": "1/6"
+      },
+      "V": {
+       "D": "1/6",
+       "R": "1/6",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "live",
+       "V": "live"
+      },
+      "R": {
+       "D": "live",
+       "R": "same",
+       "V": "live"
+      },
+      "V": {
+       "D": "live",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    }
+   },
+   "profile": "libre_check_impossible"
+  },
+  {
+   "a1": "mise",
+   "c2": "R",
+   "frequencies": {
+    "a1": {
+     "D": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     },
+     "V": {
+      "approx": true,
+      "exact": "250/9",
+      "rounded": 28
+     }
+    },
+    "c1": {
+     "D": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     },
+     "V": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     }
+    },
+    "c2": {
+     "approx": true,
+     "exact": "1000/3",
+     "rounded": 333
+    },
+    "posterior": {
+     "D": "6/7",
+     "R": "0",
+     "V": "1/7"
+    }
+   },
+   "levels": {
+    "a1": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "3/13",
+       "V": "3/13"
+      },
+      "R": {
+       "D": "3/13",
+       "R": "0",
+       "V": "3/13"
+      },
+      "V": {
+       "D": "1/26",
+       "R": "1/26",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "live",
+       "V": "live"
+      },
+      "R": {
+       "D": "live",
+       "R": "same",
+       "V": "live"
+      },
+      "V": {
+       "D": "live",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    },
+    "all": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "6/7",
+       "V": "0"
+      },
+      "R": {
+       "D": "0",
+       "R": "0",
+       "V": "0"
+      },
+      "V": {
+       "D": "0",
+       "R": "1/7",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "live",
+       "V": "out"
+      },
+      "R": {
+       "D": "out",
+       "R": "same",
+       "V": "out"
+      },
+      "V": {
+       "D": "out",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    },
+    "none": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "1/6",
+       "V": "1/6"
+      },
+      "R": {
+       "D": "1/6",
+       "R": "0",
+       "V": "1/6"
+      },
+      "V": {
+       "D": "1/6",
+       "R": "1/6",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "live",
+       "V": "live"
+      },
+      "R": {
+       "D": "live",
+       "R": "same",
+       "V": "live"
+      },
+      "V": {
+       "D": "live",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    }
+   },
+   "profile": "libre_check_impossible"
+  },
+  {
+   "a1": "check",
+   "c2": "R",
+   "frequencies": {
+    "a1": {
+     "D": {
+      "approx": false,
+      "exact": "0",
+      "rounded": 0
+     },
+     "V": {
+      "approx": true,
+      "exact": "1250/9",
+      "rounded": 139
+     }
+    },
+    "c1": {
+     "D": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     },
+     "V": {
+      "approx": true,
+      "exact": "500/3",
+      "rounded": 167
+     }
+    },
+    "c2": {
+     "approx": true,
+     "exact": "1000/3",
+     "rounded": 333
+    },
+    "posterior": {
+     "D": "0",
+     "R": "0",
+     "V": "1"
+    }
+   },
+   "levels": {
+    "a1": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "0",
+       "V": "0"
+      },
+      "R": {
+       "D": "0",
+       "R": "0",
+       "V": "0"
+      },
+      "V": {
+       "D": "1/2",
+       "R": "1/2",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "out",
+       "V": "out"
+      },
+      "R": {
+       "D": "out",
+       "R": "same",
+       "V": "out"
+      },
+      "V": {
+       "D": "live",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    },
+    "all": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "0",
+       "V": "0"
+      },
+      "R": {
+       "D": "0",
+       "R": "0",
+       "V": "0"
+      },
+      "V": {
+       "D": "0",
+       "R": "1",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "out",
+       "V": "out"
+      },
+      "R": {
+       "D": "out",
+       "R": "same",
+       "V": "out"
+      },
+      "V": {
+       "D": "out",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    },
+    "none": {
+     "cells": {
+      "D": {
+       "D": "0",
+       "R": "1/6",
+       "V": "1/6"
+      },
+      "R": {
+       "D": "1/6",
+       "R": "0",
+       "V": "1/6"
+      },
+      "V": {
+       "D": "1/6",
+       "R": "1/6",
+       "V": "0"
+      }
+     },
+     "impossible": false,
+     "kinds": {
+      "D": {
+       "D": "same",
+       "R": "live",
+       "V": "live"
+      },
+      "R": {
+       "D": "live",
+       "R": "same",
+       "V": "live"
+      },
+      "V": {
+       "D": "live",
+       "R": "live",
+       "V": "same"
+      }
+     }
+    }
+   },
+   "profile": "libre_check_impossible"
+  }
+ ]
+}
