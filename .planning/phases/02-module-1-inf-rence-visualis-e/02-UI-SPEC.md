@@ -147,10 +147,10 @@ Interdits pour tout objet `raw` : pourcentage, barre ou jauge proportionnelle à
 
 Règle de non-dépendance à la couleur (WEB-08) : chaque information portée par une teinte l'est aussi par une forme, un trait ou un texte.
 - État d'un nœud : « observé » = œil + bordure 3 px pleine + texte « = Dame » ; « requête » = point d'interrogation cerclé ; « en cours » = bordure 3 px + sigma + libellé ; « éliminé » = sigma + fond `--panel` + texte `--text-muted` + libellé. Tous ces états sont aussi écrits dans le `<title>` du nœud.
-- Arc parcouru par un flux : tirets + trait 3 px + pointe de flèche à l'arrivée + phrase de la légende d'étape (« les nombres vont de A3 vers C1 »). Arc « impliqué » sans direction : trait plein 3 px. Lien créé par l'élimination : pointillés ronds + puce `τ_k`.
+- Arc parcouru par un flux : tirets + trait 3 px + pointe de flèche à l'arrivée + phrase de la légende d'étape (« les nombres vont de A3 vers C1 »). Arc « impliqué » sans direction : trait plein 3 px. Aucun lien n'est ajouté au graphe par l'élimination dans ce réseau (voir 02-RESEARCH.md, correction C1) : le contrat ne prévoit donc aucun tracé de lien créé.
 - Concordance : « = » en symbole et le mot « identiques » ; écart : « ≠ » et le mot « différentes ».
 - Case de la loi jointe : « même carte » (impossible par les règles) et « écartée » (par l'évidence) sont **deux textes distincts** avec deux icônes distinctes, jamais deux teintes.
-- Contraste vérifié : `--accent` sur `--panel` ≈ 5,1:1 (≥ 3:1 pour les tracés), `--accent` sur `--accent-soft` ≈ 5,0:1 ; le texte sur fond `--accent-soft` reste en `--text` (14,9:1).
+- Contraste vérifié : `--accent` sur `--panel` ≈ 5,1:1 (≥ 3:1 pour les tracés), `--accent` sur `--accent-soft` ≈ 5,0:1 ; le texte sur fond `--accent-soft` reste en `--text` (13,3:1, recalculé depuis `tokens.css` dans 02-RESEARCH.md).
 
 ---
 
@@ -231,7 +231,6 @@ Aucune valeur du catalogue ne contient de chiffre (hors la lettre-chiffre des no
 | `fig.state.idle` | pas encore traité | not processed yet |
 | `fig.arc.flow` | Tirets : les nombres circulent dans ce sens, la pointe indique l'arrivée. | Dashes: the numbers flow in this direction, the arrowhead marks the destination. |
 | `fig.arc.involved` | Trait plein épais : les deux variables font partie du calcul de l'étape. | Thick solid line: both variables are part of this step's computation. |
-| `fig.arc.fill` | Pointillés : lien créé par l'élimination, car les deux variables sont maintenant dans un même facteur. | Dots: link created by the elimination, because both variables are now in the same factor. |
 | `fig.node.aria` | {v} : {state} | {v}: {state} |
 | `ve.figure.alt` | Réseau bayésien animé, étape {k} sur {n} : {title}. | Animated Bayesian network, step {k} of {n}: {title}. |
 | `val.aucun` (valeur « aucun » du domaine de A3) | aucun | none |
@@ -289,7 +288,6 @@ Aucune valeur du catalogue ne contient de chiffre (hors la lettre-chiffre des no
 | `ve.s.gather.one` | Éliminer {v}, première partie : un seul facteur contient {v}, le produit est ce facteur lui-même ({name}, sur {scope}). | Eliminate {v}, first part: a single factor contains {v}, so the product is that factor itself ({name}, over {scope}). |
 | `ve.s.sum.t` | Sommer (éliminer {v}) | Sum (eliminate {v}) |
 | `ve.s.sum.c` | Éliminer {v}, seconde partie : on somme sur les valeurs de {v}. Le facteur {name} porte sur {scope}, et {v} a disparu. | Eliminate {v}, second part: we sum over the values of {v}. The factor {name} is over {scope}, and {v} is gone. |
-| `ve.s.sum.fill` | Un lien apparaît entre {a} et {b} : ils sont maintenant dans un même facteur. | A link appears between {a} and {b}: they are now in the same factor. |
 | `ve.s.combine.t` | Combiner les facteurs restants | Combine the remaining factors |
 | `ve.s.combine.c` | Il ne reste que C1. On multiplie les facteurs restants : on obtient une masse par carte de J1, non normalisée. | Only C1 remains. We multiply the remaining factors: we get one mass per P1 card, unnormalized. |
 | `ve.s.normalise.t` | Normaliser | Normalize |
@@ -301,13 +299,12 @@ Aucune valeur du catalogue ne contient de chiffre (hors la lettre-chiffre des no
 | `ve.sizes.step` | Élimination | Elimination |
 | `ve.sizes.product` | Produit (avant la somme) | Product (before the sum) |
 | `ve.sizes.result` | Après la somme | After the sum |
-| `ve.sizes.fillin` | Lien créé | Link created |
 | `ve.sizes.none` | aucun | none |
 | `ve.sizes.cells` | {size} cases | {size} cells |
 | `ve.sizes.bar.note` | La longueur d'une barre est proportionnelle au nombre de cases. | A bar's length is proportional to the number of cells. |
 | `ve.sizes.compare` | Comparaison des ordres | Order comparison |
 | `ve.sizes.max` | Plus grand facteur | Largest factor |
-| `ve.sizes.total` | Total des cases créées | Total cells created |
+| `ve.sizes.total` | Total des cases des tables créées | Total cells of the tables created |
 | `ve.sizes.best` | plus économe | most economical |
 | `ve.sizes.tie` | tailles égales | equal sizes |
 | `ve.sizes.current` | ordre choisi | chosen order |
@@ -453,24 +450,24 @@ Ordre pédagogique : l'élimination d'abord (le calcul), les cliques (la deuxiè
 
 Indicatif : le plan du moteur peut renommer les champs, mais l'interface ne lit **rien d'autre**, et ne recalcule rien.
 
-- `Trace` = `{ steps: Step[], factors: Record<id, TraceFactor>, order?: string[], eliminable: string[] }`.
+- `Trace` = `{ steps: Step[], factors: Record<id, TraceFactor>, order?: string[], eliminable: string[], evidence: Record<variable, value>, query: variable }` ; la trace des cliques porte en plus `cliques: { id, vars: variable[] }[]` et `separator: variable[]` (02-RESEARCH.md, correction C3) : `frameAt` et `cliqueFrameAt` en tirent les noms et l'évidence au lieu de les écrire en dur.
 - `TraceFactor` = `{ id, name, kind: 'cpd' | 'raw' | 'posterior', vars: {name, domain}[], cells: Rational[] (ordre ligne-majeure du moteur), size: number (produit des tailles de domaines), nonZero: number, constant: boolean, total: Rational }`. `constant` est décidé par `Rational.eq` entre cases, jamais sur des décimales.
 - `Step` (élimination) = `{ kind: 'start' | 'evidence' | 'gather' | 'sum' | 'combine' | 'normalise' | 'impossible', focus?: variable, involved: id[], created?: id, fillIn?: [variable, variable][], alive: id[] }`.
 - `Step` (cliques) = `{ kind: 'start' | 'send' | 'absorb' | 'read' | 'normalise' | 'impossible', from?: clique, to?: clique, drop?: variable, calibrated?: boolean, involved: id[], created?: id, alive: id[] }`.
 - Résultats : `posterior` (ou `impossible`), `z`, par méthode ; `agree: boolean` par ligne de concordance, calculé par le moteur avec `Rational.eq`.
-- Tailles exigées par ce contrat, **structurelles** (indépendantes des probabilités), pour les tests : produit de l'ordre « A2 puis A3 » = 36 puis 9, résultats 9 puis 3 (max 36, total 57) ; ordre « A3 puis A2 » = 36 puis 12, résultats 12 puis 3 (max 36, total 63) ; cliques 72, 72, séparateur 24 ; énumération de la loi jointe : 216. Ces entiers ne sont écrits que dans les tests, jamais dans l'interface.
+- Tailles exigées par ce contrat, **structurelles** (indépendantes des probabilités), pour les tests : produit de l'ordre « A2 puis A3 » = 36 puis 9, résultats 9 puis 3 (max 36) ; ordre « A3 puis A2 » = 36 puis 12, résultats 12 puis 3 (max 36). Le total ne compte que les tables réellement créées (un « produit » n'est pas créé quand un seul facteur contient la variable) : **48 pour « A2 puis A3 », 27 pour « A3 puis A2 »**, donc l'ordre « enfants d'abord » (Inverse) est le plus économe (02-RESEARCH.md, correction C2). `fillIn` est calculé génériquement par le moteur et vaut `[]` dans les deux ordres ; les tests le vérifient ; cliques 72, 72, séparateur 24 ; énumération de la loi jointe : 216. Ces entiers ne sont écrits que dans les tests, jamais dans l'interface.
 - Les masses de l'élimination sont des **probabilités conjointes avec l'évidence** (`P(C1, C2 = c2, A1 = a1)`), dont le total Z est `P(C2, A1)`. Ce n'est pas le total de la table de Bayes de phase 1 (`P(A1 | C2)`). C'est pourquoi la concordance compare les **posteriors** à la table de Bayes et le Z seulement entre les trois méthodes (voir `cc.z.note`).
 
 ### Couche d'animation : fonction pure de (trace, étape) **[contexte]**
 
 - `web/src/ui/anim/frame.ts` : `frameAt(trace, step) → Frame` et `cliqueFrameAt(trace, step) → CliqueFrame`. Ces fonctions ne lisent ni store, ni horloge, ni `matchMedia`, ni DOM ; elles ne contiennent **aucun littéral numérique hors 0 et 1** et aucune chaîne de nombre (`'1/3'`). Tout nombre vient du champ de la trace. Un test d'analyse statique de `web/src/ui/anim/**` le vérifie (seul `timing.ts` est exclu).
-- `Frame` = `{ nodes: Record<variable, 'idle'|'observed'|'query'|'active'|'eliminated'>, arcs: Record<arc, 'idle'|'involved'|'flow'> + direction (`'forward'|'backward'`), fill: { id, between: [variable, variable] }[], caption: { key, params }, title: { key, params }, alive: id[] }`.
+- `Frame` = `{ nodes: Record<variable, 'idle'|'observed'|'query'|'active'|'eliminated'>, arcs: Record<arc, 'idle'|'involved'|'flow'> + direction (`'forward'|'backward'`), caption: { key, params }, title: { key, params }, alive: id[] }`.
 - Règle des arcs (**[choix Claude]**, calculée, jamais écrite à la main) :
   1. un arc `parent→enfant` de `PARENTS`, ou un lien créé, est **impliqué** si ses deux extrémités sont dans l'union des portées des facteurs `involved` et du `focus` ;
   2. s'il touche le `focus`, il est **en flux** : vers le `focus` à l'étape `gather`, depuis le `focus` à l'étape `sum`, depuis la variable observée vers la variable restante à l'étape `evidence` ; `forward` si le sens du flux est celui de la flèche du réseau, `backward` sinon ;
   3. sinon il reste « impliqué » (trait plein 3 px, sans animation) ;
   4. un arc qui touche une variable éliminée est au repos (`idle`) mais rendu en `--border` (décoratif, l'information est dans l'état du nœud).
-- Un lien créé (`fillIn`) n'est dessiné que s'il relie deux variables qui n'avaient pas d'arc : avec l'ordre « A3 puis A2 », la somme sur A3 crée un lien entre C1 et A2 ; avec l'ordre « A2 puis A3 », aucun lien n'est créé (C1 → A3 existe déjà). C'est ce que l'apprenant doit voir changer.
+- Lien créé (`fillIn`) : la trace le calcule génériquement (paire de la portée du résultat qui n'était dans aucun facteur vivant avant l'étape), mais il est vide pour cette requête dans les deux ordres, car C1 et A2 sont déjà ensemble dans `f_A3(C1, A2, A3)`. L'interface n'affiche donc aucun lien créé. Ce que l'apprenant voit changer avec l'ordre : la taille des produits et des résultats (36 puis 9 contre 36 puis 12), l'étape où un seul facteur contient la variable (aucun produit créé), et le total des tables créées (48 contre 27).
 - La **minuterie** (état de lecture, vitesse) vit dans `web/src/state/player.svelte.ts`, pas dans la couche d'animation. `createPlayer(totalSteps)` expose `{ step, playing, speed, next(), prev(), reset(), toggle(), goto(k) }`. Deux instances (élimination, cliques). Les lecteurs vivent dans un module de store, comme `scenario` : la bascule de langue ne remonte donc jamais les composants et **conserve** étape, vitesse et lecture en cours (WEB-02).
 
 ### Composants réutilisés (existants) 
@@ -540,7 +537,7 @@ Enumerated by `ls web/src/ui/*.svelte | wc -l` — 10 components — svelte@5.60
 - **Ordre libre** : une liste ordonnée `<ol>` des variables à éliminer, chaque ligne avec les boutons `ve.order.up` et `ve.order.down` (44 × 44 px, `aria-disabled` aux bornes), et l'annonce `ve.order.moved` dans la zone de statut. Pas de glisser-déposer. L'ordre libre part de la séquence de l'ordre nommé précédemment actif, donc rien ne saute au changement de mode. Toute séquence est une permutation valide : il n'existe pas d'état invalide.
 
 **`SizeTable`** (INF-05)
-- Sous `ve.sizes.title`, la définition `ve.sizes.def`. Un tableau par ordre choisi : une ligne par élimination (`ve.sizes.step` : nom de la variable), colonnes `ve.sizes.product`, `ve.sizes.result`, `ve.sizes.fillin` ; chaque taille = nombre entier + barre de 8 px de haut (longueur proportionnelle à la taille, normalisée sur le plus grand facteur de tous les ordres affichés, calculée dans le composant à partir d'entiers de la trace) + la formule dans le `title` et en texte masqué (« C1 (3) × A2 (4) × A3 (3) »). Légende `ve.sizes.bar.note`.
+- Sous `ve.sizes.title`, la définition `ve.sizes.def`. Un tableau par ordre choisi : une ligne par élimination (`ve.sizes.step` : nom de la variable), colonnes `ve.sizes.product`, `ve.sizes.result` ; chaque taille = nombre entier + barre de 8 px de haut (longueur proportionnelle à la taille, normalisée sur le plus grand facteur de tous les ordres affichés, calculée dans le composant à partir d'entiers de la trace) + la formule dans le `title` et en texte masqué (« C1 (3) × A2 (4) × A3 (3) »). Légende `ve.sizes.bar.note`.
 - La ligne de l'étape courante est marquée (`aria-current="step"`, fond `--accent-soft`, bordure gauche 3 px `--accent`, texte « en cours » en 14/600) ; les lignes futures restent lisibles (pas d'atténuation de contraste) : l'apprenant voit tout le plan avant de lancer la lecture.
 - **Comparaison des ordres** (`ve.sizes.compare`) : une ligne par ordre nommé (et l'ordre libre s'il diffère), colonnes `ve.sizes.max` et `ve.sizes.total`. L'ordre au plus petit couple (maximum, total) porte la pastille `ve.sizes.best` (icône coche + texte, `--success`) ; si les couples sont égaux, le texte `ve.sizes.tie` sans pastille. L'ordre choisi porte `ve.sizes.current`. `data-testid="ve-sizes"`.
 
@@ -593,7 +590,7 @@ Enumerated by `ls web/src/ui/*.svelte | wc -l` — 10 components — svelte@5.60
 
 ### Mouvement (WEB-08) **[contexte]** : mouvement réduit
 
-- Détection : `matchMedia('(prefers-reduced-motion: reduce)')` dans `web/src/state/motion.svelte.ts` (écoute des changements en direct), qui pose `data-motion="reduced|full"` sur les conteneurs d'animation. Le CSS réagit à **la fois** à `@media (prefers-reduced-motion: reduce)` (règle globale de `tokens.css`, étendue) et à `[data-motion="reduced"]`.
+- Détection : `prefersReducedMotion` de `svelte/motion` (Svelte 5.60.2, repli `false` sans `window`), lu dans `web/src/state/motion.svelte.ts` (réactif aux changements en direct), qui pose `data-motion="reduced|full"` sur les conteneurs d'animation. Le CSS réagit à **la fois** à `@media (prefers-reduced-motion: reduce)` (règle globale de `tokens.css`, étendue) et à `[data-motion="reduced"]`.
 - Seuls moyens d'animation autorisés : transitions et animations **CSS** et attributs SVG. **Ni `transition:`/`animate:` de Svelte** (ils s'appuient sur l'API Web Animations, que la règle CSS globale `animation: none !important` ne neutralise pas), **ni SMIL, ni `requestAnimationFrame`**. Aucun paquet.
 - Mouvement complet : (1) tirets des arcs en flux et des flèches de message animés **seulement pendant la lecture** (`animation-play-state: paused` à l'arrêt, avec les pointes de flèche toujours visibles) ; (2) apparition d'un facteur sur l'étagère en `--motion-step` ; (3) changements de fond et de bordure de 120 ms hérités.
 - **Mouvement réduit** : aucun tiret animé (les tirets restent **statiques** avec leur pointe de flèche, qui porte seule la direction), aucune transition, chaque étape s'affiche d'un coup. **Tous les contrôles restent disponibles**, y compris la lecture automatique (un enchaînement d'états discrets sans mouvement) ; `ctl.reduced` est affiché une fois, en 14/400, sous les contrôles.
@@ -645,7 +642,7 @@ Applicable state considerations resolved: 15 covered, 3 backstop, 0 unresolved
 | media | mouvement réduit | ✅ covered | `data-motion="reduced"` + media query : aucun tiret animé, aucune transition, étapes d'un coup, contrôles inchangés ; vérifié par `emulateMedia` dans l'e2e en CI |
 | media | figures SVG | ✅ covered | `<title>` ou `aria-labelledby`, texte en vrais `<text>` ≥ 14 px à 390 px, aucun nombre dans le SVG, alternative complète par la légende d'étape et les tables |
 | overflow | table de facteur, concordance, détail du point de vue extérieur à 390 px | 🧪 backstop | Conteneurs `role="region" tabindex="0" overflow-x: auto` ; `scrollWidth ≤ innerWidth` de la page vérifié par `mobile.spec.ts` ; qualité visuelle par contrôle humain (Chromium ne démarre pas dans ce conteneur) |
-| overflow | `NetworkGraph` animé et lien créé, `CliqueFigure` à 390 px | 🧪 backstop | Non-chevauchement des boîtes et des puces vérifié par boîtes englobantes ; lisibilité de la puce `τ_k` et de la légende vérifiée à la main |
+| overflow | `NetworkGraph` animé, `CliqueFigure` à 390 px | 🧪 backstop | Non-chevauchement des boîtes et des puces vérifié par boîtes englobantes ; lisibilité des puces de facteurs et de la légende vérifiée à la main |
 | interactive-control | barre de contrôle, curseurs de J2, effectifs cliquables à 390 px | 🧪 backstop | Deux lignes, cibles de 44 px, cellules de curseur de 172 px au plus ; ergonomie au doigt par contrôle humain |
 
 ---
