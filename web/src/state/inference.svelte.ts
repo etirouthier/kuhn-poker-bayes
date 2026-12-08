@@ -25,6 +25,21 @@ export function veTrace(): VeTrace {
   return eliminationTrace(inferenceNetwork(), scenario.c2, scenario.a1, veOrder())
 }
 
+/**
+ * Cle de la situation qui pilote l'animation : carte de J2, action de J1, profil, curseurs et alpha de J1.
+ * Ni l'affichage (fraction/decimal) ni la langue n'y entrent : les changer garde l'etape. Lue par un $effect
+ * qui la passe a `vePlayer.syncSituation`.
+ */
+export function veSituationKey(): string {
+  return JSON.stringify({
+    c2: scenario.c2,
+    a1: scenario.a1,
+    profile: scenario.profile,
+    alphaK: scenario.alphaK,
+    cursors: scenario.cursors,
+  })
+}
+
 // Une seule trace calculee par changement de situation : le lecteur ne la recalcule pas a chaque lecture.
 const stepCount = $derived(veTrace().steps.length)
 

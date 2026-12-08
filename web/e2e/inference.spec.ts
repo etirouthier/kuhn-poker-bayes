@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { en } from '../src/i18n/en'
 import { fr } from '../src/i18n/fr'
+import { STEP_DELAY_MS } from '../src/ui/anim/timing'
 
 // Module 1, section #inference : l'elimination de variables pas a pas pour la situation du calculateur.
 // Les textes sont importes des dictionnaires ; le test ne recopie aucune phrase.
@@ -124,4 +125,118 @@ test('la bascule de langue garde l\'etape courante et traduit son titre', async 
   await expect(caption).toHaveAttribute('data-step', step ?? '')
   await expect(caption).toContainText(en['ve.s.normalise.t'])
   await expect(page.getByRole('heading', { name: en['inf.title'], exact: true })).toBeVisible()
+})
+
+// Lecteur complet (WEB-06) : lecture automatique, pause, vitesse, curseur d'etape, remise a zero automatique.
+// Delai maximal d'une lecture de sept etapes a vitesse rapide, marge comprise.
+const PLAYBACK_TIMEOUT_MS = 20_000
+
+test('a l\'ouverture, aucune lecture automatique : etape 0 et pause apres un tick de la vitesse normale', async ({
+  page,
+}) => {
+  await openAtStart(page)
+  const controls = page.getByTestId('ve-controls')
+  await expect(controls).toHaveAttribute('data-playing', 'false')
+  await expect(controls).toHaveAttribute('data-speed', 'normal')
+  await page.waitForTimeout(STEP_DELAY_MS.normal + 500)
+  await expect(controls).toHaveAttribute('data-step', '0')
+  await expect(controls).toHaveAttribute('data-playing', 'false')
+  await expect(page.getByTestId('ve-play')).toHaveText(fr['ctl.play'])
+})
+
+test('lecture rapide : la lecture s\'arrete d\'elle-meme a la derniere etape et le bouton devient « Rejouer »', async ({
+  page,
+}) => {
+  await openAtStart(page)
+  await page.getByTestId('ve-speed-fast').check()
+  const controls = page.getByTestId('ve-controls')
+  await expect(controls).toHaveAttribute('data-speed', 'fast')
+
+  const play = page.getByTestId('ve-play')
+  await play.click()
+  await expect(controls).toHaveAttribute('data-step', String(PRESSES_TO_NORMALISE), {
+    timeout: PLAYBACK_TIMEOUT_MS,
+  })
+  await expect(controls).toHaveAttribute('data-playing', 'false')
+  await expect(play).toHaveText(fr['ctl.replay'])
+  await expect(page.getByTestId('ve-next')).toHaveAttribute('aria-disabled', 'true')
+  await expect(page.getByTestId('ve-next')).not.toHaveAttribute('disabled', /.*/)
+
+  // Rejouer : retour a l'etape 0 puis lecture.
+  await play.click()
+  await expect(controls).toHaveAttribute('data-playing', 'true')
+  await expect(controls).toHaveAttribute('data-step', String(PRESSES_TO_NORMALISE), {
+    timeout: PLAYBACK_TIMEOUT_MS,
+  })
+})
+
+test('Pause arrete la lecture ; Suivant pendant la lecture la met en pause', async ({ page }) => {
+  await openAtStart(page)
+  const controls = page.getByTestId('ve-controls')
+  const play = page.getByTestId('ve-play')
+
+  await play.click()
+  await expect(controls).toHaveAttribute('data-playing', 'true')
+  await expect(play).toHaveText(fr['ctl.pause'])
+  await expect(page.getByTestId('ve-caption')).toHaveAttribute('aria-live', 'off')
+  await play.click()
+  await expect(controls).toHaveAttribute('data-playing', 'false')
+  await expect(page.getByTestId('ve-status')).toHaveText(fr['ctl.state.paused'])
+  await expect(page.getByTestId('ve-caption')).toHaveAttribute('aria-live', 'polite')
+
+  await play.click()
+  await expect(controls).toHaveAttribute('data-playing', 'true')
+  await page.getByTestId('ve-next').click()
+  await expect(controls).toHaveAttribute('data-playing', 'false')
+})
+
+test('la touche Fin sur le curseur d\'etape mene a la derniere etape', async ({ page }) => {
+  await openAtStart(page)
+  const scrub = page.getByTestId('ve-scrub')
+  await scrub.focus()
+  await page.keyboard.press('End')
+  await expect(page.getByTestId('ve-controls')).toHaveAttribute('data-step', String(PRESSES_TO_NORMALISE))
+  await expect(page.getByTestId('ve-caption')).toHaveAttribute('data-kind', 'normalise')
+  await page.keyboard.press('Home')
+  await expect(page.getByTestId('ve-controls')).toHaveAttribute('data-step', '0')
+})
+
+test('deux appuis clavier (Entree) sur Suivant focalise donnent l\'etape 2', async ({ page }) => {
+  await openAtStart(page)
+  const next = page.getByTestId('ve-next')
+  await next.focus()
+  await page.keyboard.press('Enter')
+  await page.keyboard.press('Enter')
+  await expect(page.getByTestId('ve-caption')).toHaveAttribute('data-step', '2')
+  await expect(next).toBeFocused()
+})
+
+test('changer la carte de J2 apres deux pas remet l\'animation a l\'etape 0 et l\'annonce', async ({ page }) => {
+  await openAtStart(page)
+  const next = page.getByTestId('ve-next')
+  await next.click()
+  await next.click()
+  await expect(page.getByTestId('ve-caption')).toHaveAttribute('data-step', '2')
+
+  await page.getByTestId('c2-R').click()
+  await expect(page.getByTestId('ve-caption')).toHaveAttribute('data-step', '0')
+  await expect(page.getByTestId('ve-controls')).toHaveAttribute('data-playing', 'false')
+  await expect(page.getByTestId('ve-status')).toHaveText(fr['ctl.reset.auto'])
+})
+
+test('la bascule de langue garde l\'etape, la vitesse et l\'etat de lecture', async ({ page }) => {
+  await openAtStart(page)
+  await page.getByTestId('ve-speed-slow').check()
+  const next = page.getByTestId('ve-next')
+  await next.click()
+  await next.click()
+  await next.click()
+  const controls = page.getByTestId('ve-controls')
+  await expect(controls).toHaveAttribute('data-step', '3')
+
+  await page.getByTestId('lang-toggle').click()
+  await expect(controls).toHaveAttribute('data-step', '3')
+  await expect(controls).toHaveAttribute('data-speed', 'slow')
+  await expect(controls).toHaveAttribute('data-playing', 'false')
+  await expect(page.getByTestId('ve-play')).toHaveText(en['ctl.play'])
 })

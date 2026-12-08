@@ -3,7 +3,7 @@ import { render } from 'svelte/server'
 import { nashCursors } from '../src/core/kuhn/presets'
 import { en } from '../src/i18n/en'
 import { fr } from '../src/i18n/fr'
-import { vePlayer, veTrace } from '../src/state/inference.svelte'
+import { vePlayer, veSituationKey, veTrace } from '../src/state/inference.svelte'
 import { setLocale } from '../src/state/locale.svelte'
 import { scenario, setCursor } from '../src/state/scenario.svelte'
 import Inference from '../src/ui/Inference.svelte'
@@ -160,5 +160,118 @@ describe('section #inference, observation impossible', () => {
     makeImpossible()
     expect(vePlayer.step).toBeLessThanOrEqual(veTrace().steps.length - 1)
     expect(() => html()).not.toThrow()
+  })
+})
+
+describe('section #inference, barre de controle (WEB-06)', () => {
+  it('s\'ouvre a l\'etape 0, en pause, vitesse normale, mouvement complet : aucune lecture automatique', () => {
+    const group = tagOf(html(), 've-controls')
+    expect(group).toContain('role="group"')
+    expect(group).toContain('data-step="0"')
+    expect(group).toContain('data-playing="false"')
+    expect(group).toContain('data-speed="normal"')
+    expect(group).toContain('data-motion="full"')
+    expect(vePlayer.playing).toBe(false)
+  })
+
+  it('le bouton primaire dit « Lancer l\'animation », puis « Pause » en lecture, puis « Rejouer » a la fin', () => {
+    expect(html()).toContain(fr['ctl.play'])
+    vePlayer.play()
+    const playing = html()
+    expect(tagOf(playing, 've-controls')).toContain('data-playing="true"')
+    expect(playing).toContain(fr['ctl.pause'])
+    vePlayer.pause()
+    vePlayer.goto(veTrace().steps.length - 1)
+    const end = html()
+    expect(end).toContain(fr['ctl.replay'])
+    expect(tagOf(end, 've-controls')).toContain('data-playing="false"')
+  })
+
+  it('les trois vitesses nommees sont des pastilles radio, « Normale » cochee', () => {
+    const out = html()
+    for (const speed of ['slow', 'normal', 'fast'] as const) {
+      expect(tagOf(out, `ve-speed-${speed}`)).toContain('type="radio"')
+      expect(out).toContain(fr[`ctl.speed.${speed}`])
+    }
+    expect(tagOf(out, 've-speed-normal')).toContain('checked')
+    expect(tagOf(out, 've-speed-fast')).not.toContain('checked')
+    vePlayer.setSpeed('fast')
+    const fast = html()
+    expect(tagOf(fast, 've-controls')).toContain('data-speed="fast"')
+    expect(tagOf(fast, 've-speed-fast')).toContain('checked')
+    vePlayer.setSpeed('normal')
+  })
+
+  it('le curseur d\'etape va de 0 a la derniere etape et dit sa position', () => {
+    const last = veTrace().steps.length - 1
+    vePlayer.goto(2)
+    const scrub = tagOf(html(), 've-scrub')
+    expect(scrub).toContain('type="range"')
+    expect(scrub).toContain('min="0"')
+    expect(scrub).toContain(`max="${last}"`)
+    expect(scrub).toContain(`aria-label="${fr['ctl.scrub']}"`)
+    const spoken = fill(fr['ctl.step.text'], { k: '3', n: String(last + 1), title: '' })
+    expect(scrub).toContain(`aria-valuetext="${spoken}`)
+  })
+
+  it('la legende est annoncee (polite) en pause et muette (off) en lecture', () => {
+    expect(tagOf(html(), 've-caption')).toContain('aria-live="polite"')
+    vePlayer.play()
+    expect(tagOf(html(), 've-caption')).toContain('aria-live="off"')
+    vePlayer.pause()
+    expect(tagOf(html(), 've-caption')).toContain('aria-live="polite"')
+  })
+
+  it('la zone de statut annonce l\'evenement courant, dans la langue active', () => {
+    vePlayer.prev()
+    expect(html()).toContain(fr['ctl.at.start'])
+    setLocale('en')
+    expect(html()).toContain(en['ctl.at.start'])
+  })
+
+  it('le bouton primaire n\'est jamais desactive (aucun attribut disabled), meme a la derniere etape', () => {
+    expect(tagOf(html(), 've-play')).not.toMatch(/\sdisabled(=|\s|>)/)
+    vePlayer.goto(veTrace().steps.length - 1)
+    expect(tagOf(html(), 've-play')).not.toMatch(/\sdisabled(=|\s|>)/)
+  })
+})
+
+describe('cle de situation de l\'animation', () => {
+  it('change avec la carte de J2, l\'action de J1, le profil, alpha et chaque curseur', () => {
+    const base = veSituationKey()
+    scenario.c2 = 'R'
+    expect(veSituationKey()).not.toBe(base)
+    scenario.c2 = 'D'
+    scenario.a1 = 'check'
+    expect(veSituationKey()).not.toBe(base)
+    scenario.a1 = 'mise'
+    scenario.profile = 'bluffeur'
+    expect(veSituationKey()).not.toBe(base)
+    scenario.profile = 'nash'
+    scenario.alphaK = 3
+    expect(veSituationKey()).not.toBe(base)
+    scenario.alphaK = 2
+    setCursor('bet', 'V', 0)
+    expect(veSituationKey()).not.toBe(base)
+  })
+
+  it('ne change ni avec l\'affichage fraction/decimal ni avec la langue : l\'etape est conservee', () => {
+    vePlayer.syncSituation(veSituationKey())
+    vePlayer.goto(4)
+    scenario.display = 'decimal'
+    setLocale('en')
+    expect(vePlayer.syncSituation(veSituationKey())).toBe(false)
+    expect(vePlayer.step).toBe(4)
+  })
+
+  it('changer la situation remet l\'animation a l\'etape 0, en pause, et annonce ctl.reset.auto', () => {
+    vePlayer.syncSituation(veSituationKey())
+    vePlayer.play()
+    vePlayer.goto(3)
+    scenario.c2 = 'R'
+    expect(vePlayer.syncSituation(veSituationKey())).toBe(true)
+    expect(vePlayer.step).toBe(0)
+    expect(vePlayer.playing).toBe(false)
+    expect(html()).toContain(fr['ctl.reset.auto'])
   })
 })
