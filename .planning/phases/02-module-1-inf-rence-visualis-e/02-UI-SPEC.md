@@ -463,7 +463,7 @@ Indicatif : le plan du moteur peut renommer les champs, mais l'interface ne lit 
 - `web/src/ui/anim/frame.ts` : `frameAt(trace, step) → Frame` et `cliqueFrameAt(trace, step) → CliqueFrame`. Ces fonctions ne lisent ni store, ni horloge, ni `matchMedia`, ni DOM ; elles ne contiennent **aucun littéral numérique hors 0 et 1** et aucune chaîne de nombre (`'1/3'`). Tout nombre vient du champ de la trace. Un test d'analyse statique de `web/src/ui/anim/**` le vérifie (seul `timing.ts` est exclu).
 - `Frame` = `{ nodes: Record<variable, 'idle'|'observed'|'query'|'active'|'eliminated'>, arcs: Record<arc, 'idle'|'involved'|'flow'> + direction (`'forward'|'backward'`), caption: { key, params }, title: { key, params }, alive: id[] }`.
 - Règle des arcs (**[choix Claude]**, calculée, jamais écrite à la main) :
-  1. un arc `parent→enfant` de `PARENTS`, ou un lien créé, est **impliqué** si ses deux extrémités sont dans l'union des portées des facteurs `involved` et du `focus` ;
+  1. un arc `parent→enfant` de `PARENTS` est **impliqué** si ses deux extrémités sont dans l'union des portées des facteurs `involved` et du `focus` ;
   2. s'il touche le `focus`, il est **en flux** : vers le `focus` à l'étape `gather`, depuis le `focus` à l'étape `sum`, depuis la variable observée vers la variable restante à l'étape `evidence` ; `forward` si le sens du flux est celui de la flèche du réseau, `backward` sinon ;
   3. sinon il reste « impliqué » (trait plein 3 px, sans animation) ;
   4. un arc qui touche une variable éliminée est au repos (`idle`) mais rendu en `--border` (décoratif, l'information est dans l'état du nœud).
@@ -498,7 +498,7 @@ Enumerated by `ls web/src/ui/*.svelte | wc -l` — 10 components — svelte@5.60
   - `active` : bordure 3 px `--accent`, fond `--accent-soft`, icône Σ, ligne d'état `fig.state.active` ;
   - `eliminated` : fond `--panel`, texte `--text-muted`, icône Σ, ligne d'état `fig.state.eliminated`.
 - Arcs : au repos comme en phase 1 (`--border-strong` 2 px, marqueur flèche) ; `involved` trait plein 3 px `--accent` ; `flow` trait 3 px `--accent`, `stroke-dasharray: 8 6`, marqueur `ve-arrow-flow` à l'**arrivée du flux** (le chemin est tracé dans le sens du flux : pour un flux `backward`, `arcPath(enfant, parent)`), animation `stroke-dashoffset` de durée `--motion-flow`. Le chemin de contournement de C1 → A3 est conservé.
-- Liens créés : courbe pointillée ronde (`stroke-dasharray: 1 6`, `stroke-linecap: round`) `--text-muted` 2 px, avec une puce `<rect>` + texte 14/400 du nom du facteur (`τ_1`) ; **ne traverse aucune boîte de nœud** et ne se termine pas à moins de 8 px d'une pointe de flèche existante ; l'absence de chevauchement est testée par boîtes englobantes (positions = mise en page, comme en phase 1).
+- Liens créés : aucun dans ce réseau (correction C1 de 02-RESEARCH.md) ; la figure ne dessine que les arcs de `PARENTS`.
 - **Aucun nombre dans le SVG** : seuls des noms de variables, de facteurs et des mots traduits y figurent. Les nombres sont dans les tables (HTML + `Frac`).
 - Légende HTML sous la figure (`fig.legend.title`, `<ul>` 14/400, pictogrammes identiques à ceux du SVG) : les cinq états de nœud, plus les trois types de trait. Seuls les états présents dans le `frame` courant sont listés **[choix Claude]**, pour garder la légende courte à 390 px.
 
