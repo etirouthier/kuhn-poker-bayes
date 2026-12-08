@@ -253,3 +253,57 @@ def elimination_tables(p1: P1Strategy, p2: P2Strategy, c2: str, a1: str, order: 
         "z": mass.total(),
         "masses": {c: mass.cells[(c,)] for c in CARDS},
     }
+
+
+def clique_tables(p1: P1Strategy, p2: P2Strategy, c2: str, a1: str) -> dict:
+    """Every table of the clique tree {C1, C2, A1, A2} - {C1, A1, A2} - {C1, A1, A2, A3} for one observation.
+
+    Shafer-Shenoy message passing, no division anywhere: a message is computed from the potential of its sender
+    alone, and a belief is a potential times the message it receives. The evidence is an indicator factor
+    multiplied into the first clique that holds the variable (it does not reduce, so the cliques keep their size).
+
+    - Psi_1 = P(C1) P(C2 | C1) P(A1 | C1) P(A2 | C2, A1) 1[C2 = c2] 1[A1 = a1]
+    - Psi_2 = P(A3 | C1, A1, A2)
+    - mu_{1->2} = sum of Psi_1 over C2 ; mu_{2->1} = sum of Psi_2 over A3
+    - beta_1 = Psi_1 mu_{2->1} ; beta_2 = Psi_2 mu_{1->2}
+
+    `sep_1` and `sep_2` are the two marginals of the beliefs on the separator (sum of beta_1 over C2, sum of beta_2
+    over A3): the cliques are calibrated when they are equal. `masses` (over C1) and `z` come from beta_1 alone.
+    Tables are the strings of `MiniFactor.canonical`; `z` and `masses` are exact Fractions.
+    """
+    if c2 not in CARDS:
+        raise ValueError(f"c2 must be one of {CARDS}, got {c2!r}")
+    first_actions = DOMAINS["A1"]
+    if a1 not in first_actions:
+        raise ValueError(f"a1 must be one of {first_actions}, got {a1!r}")
+
+    cpds = cpd_factors(p1, p2)
+    evidence_c2 = MiniFactor.build(("C2",), lambda a: Fraction(1) if a["C2"] == c2 else Fraction(0))
+    evidence_a1 = MiniFactor.build(("A1",), lambda a: Fraction(1) if a["A1"] == a1 else Fraction(0))
+
+    psi_1 = cpds["C1"].times(cpds["C2"]).times(cpds["A1"]).times(cpds["A2"]).times(evidence_c2).times(evidence_a1)
+    psi_2 = cpds["A3"]
+    mu_1_2 = psi_1.sum_out("C2")
+    mu_2_1 = psi_2.sum_out("A3")
+    beta_1 = psi_1.times(mu_2_1)
+    beta_2 = psi_2.times(mu_1_2)
+
+    sep_1 = beta_1.sum_out("C2")
+    sep_2 = beta_2.sum_out("A3")
+    mass = beta_1.sum_out("C2").sum_out("A1").sum_out("A2")
+    if mass.names != (QUERY,):
+        raise ValueError(f"the masses are over {mass.names}, not over {QUERY}")
+    return {
+        "tables": {
+            "psi_1": psi_1.canonical(),
+            "psi_2": psi_2.canonical(),
+            "mu_1_2": mu_1_2.canonical(),
+            "mu_2_1": mu_2_1.canonical(),
+            "beta_1": beta_1.canonical(),
+            "beta_2": beta_2.canonical(),
+        },
+        "sep_1": sep_1.canonical(),
+        "sep_2": sep_2.canonical(),
+        "z": mass.total(),
+        "masses": {c: mass.cells[(c,)] for c in CARDS},
+    }

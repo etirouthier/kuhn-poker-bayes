@@ -241,5 +241,85 @@ class EliminationTablesTests(unittest.TestCase):
         self.assertEqual(t["z"], Fraction(1, 9))
 
 
+class CliqueTablesTests(unittest.TestCase):
+    """Clique tree {C1, C2, A1, A2} - {C1, A1, A2} - {C1, A1, A2, A3}, Shafer-Shenoy, evidence by indicator."""
+
+    NASH = nash_p1(Fraction(1, 6))
+    TABLE_IDS = ("psi_1", "psi_2", "mu_1_2", "mu_2_1", "beta_1", "beta_2")
+
+    def tables(self, c2="D", a1="mise", p1=None, p2=NASH_P2):
+        return inference.clique_tables(p1 or self.NASH, p2, c2, a1)
+
+    def test_sizes_and_messages_of_a_queen_facing_a_bet(self):
+        t = self.tables()
+        sizes = {key: len(t["tables"][key]["cells"]) for key in self.TABLE_IDS}
+        self.assertEqual(sizes, {"psi_1": 72, "psi_2": 72, "mu_1_2": 24, "mu_2_1": 24, "beta_1": 72, "beta_2": 72})
+        self.assertEqual(t["tables"]["psi_1"]["vars"], ["C1", "C2", "A1", "A2"])
+        self.assertEqual(t["tables"]["psi_2"]["vars"], ["C1", "A1", "A2", "A3"])
+        self.assertEqual(t["tables"]["mu_1_2"]["vars"], ["C1", "A1", "A2"])
+        self.assertEqual(t["tables"]["mu_2_1"]["cells"], ["1"] * 24)  # J1's last move is a CPD: it sums to 1
+        self.assertEqual(sum(Fraction(x) for x in t["tables"]["mu_1_2"]["cells"]), Fraction(1, 9))
+        self.assertEqual(t["z"], Fraction(1, 9))
+        self.assertEqual(t["masses"], {"V": Fraction(1, 36), "D": Fraction(0), "R": Fraction(1, 12)})
+
+    def test_evidence_multiplies_by_an_indicator_it_does_not_shrink_the_cliques(self):
+        psi_1 = self.tables()["tables"]["psi_1"]
+        cells = [Fraction(x) for x in psi_1["cells"]]
+        self.assertEqual(len(cells), 72)
+        self.assertEqual(sum(1 for x in cells if x != 0) > 0, True)
+        # a cell whose C2 or A1 contradicts the evidence is zero: (C1, C2, A1, A2) row-major, C2 = D, A1 = mise
+        index = {c: i for i, c in enumerate(CARDS)}
+        a1_domain = inference.DOMAINS["A1"]
+        a2_domain = inference.DOMAINS["A2"]
+        for c1 in CARDS:
+            for c2 in CARDS:
+                for a1 in a1_domain:
+                    for a2 in a2_domain:
+                        at = ((index[c1] * 3 + index[c2]) * len(a1_domain) + a1_domain.index(a1)) * len(a2_domain)
+                        x = cells[at + a2_domain.index(a2)]
+                        if c2 != "D" or a1 != "mise":
+                            self.assertEqual(x, 0, (c1, c2, a1, a2))
+
+    def test_beliefs_agree_on_the_separator_and_give_the_masses(self):
+        t = self.tables()
+        self.assertEqual(t["sep_1"], t["sep_2"])  # sum of beta_1 over C2 equals sum of beta_2 over A3, cell by cell
+        self.assertEqual(t["sep_1"]["vars"], ["C1", "A1", "A2"])
+        self.assertEqual(t["sep_1"], t["tables"]["mu_1_2"])  # mu_{2->1} is 1: the beliefs there are mu_{1->2}
+
+    def test_impossible_observation_has_z_zero_and_no_division(self):
+        t = self.tables("R", "mise", IMPOSSIBLE_BET)
+        self.assertEqual(t["z"], 0)
+        self.assertEqual(t["masses"], {c: 0 for c in CARDS})
+        self.assertEqual(set(t["tables"]["mu_1_2"]["cells"]), {"0"})
+        self.assertEqual(set(t["tables"]["beta_2"]["cells"]), {"0"})
+
+    def test_masses_and_z_equal_the_enumeration_and_the_elimination_on_every_situation(self):
+        for p1, p2 in ((self.NASH, NASH_P2), (PROFILES["bluffeur"], UNIFORM_P2), (IMPOSSIBLE_BET, NASH_P2)):
+            for c2 in CARDS:
+                for a1 in ("mise", "check"):
+                    where = f"c2={c2} a1={a1}"
+                    ev = evidence_masses(p1, p2, c2, a1)
+                    t = self.tables(c2, a1, p1, p2)
+                    self.assertEqual(t["masses"], ev.masses, where)
+                    self.assertEqual(t["z"], ev.z, where)
+                    self.assertEqual(sum(Fraction(x) for x in t["tables"]["mu_1_2"]["cells"]), ev.z, where)
+                    self.assertEqual(t["sep_1"], t["sep_2"], where)
+                    self.assertEqual(t["z"], inference.elimination_tables(p1, p2, c2, a1, ("A2", "A3"))["z"], where)
+
+    def test_the_clique_tables_do_not_enumerate_outcomes(self):
+        def boom(*args, **kwargs):
+            raise AssertionError("the reference must not call outcomes()")
+
+        with mock.patch("kuhn_bayes.inference.outcomes", boom), mock.patch("kuhn_bayes.model.outcomes", boom):
+            t = self.tables()
+        self.assertEqual(t["z"], Fraction(1, 9))
+
+    def test_unknown_evidence_is_refused(self):
+        with self.assertRaises(ValueError):
+            self.tables(c2="X")
+        with self.assertRaises(ValueError):
+            self.tables(a1="suit")
+
+
 if __name__ == "__main__":
     unittest.main()

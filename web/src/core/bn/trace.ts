@@ -53,6 +53,52 @@ export type VeTrace = {
 }
 
 /**
+ * What the shelf of factors (the strip that shows which tables are alive at each step) needs from a trace:
+ * both the elimination trace and the clique-tree trace satisfy it.
+ */
+export type ShelfTrace = {
+  steps: { alive: string[]; created: string[]; involved: string[] }[]
+  factors: Record<string, TraceFactor>
+}
+
+export type CtStepKind = 'start' | 'send' | 'absorb' | 'read' | 'normalise' | 'impossible'
+
+export type CtStep = {
+  kind: CtStepKind
+  /** Clique that sends (send step) or whose message is absorbed (absorb step), null elsewhere. */
+  from: number | null
+  /** Clique that receives (send and absorb steps), null elsewhere. */
+  to: number | null
+  /** Send step: variables of the sender that are summed away (those outside the separator). Read step: those summed to reach the query. */
+  drop: string[]
+  /** Ids of the factors this step uses. */
+  involved: string[]
+  /** Ids of the factors this step creates. */
+  created: string[]
+  /** Ids of the factors on the shelf once the step is done. */
+  alive: string[]
+  /** True once the two beliefs agree on the separator (set by the absorption that reaches it, then kept). */
+  calibrated: boolean
+}
+
+/**
+ * Trace of the two-clique tree {C1, C2, A1, A2} - {C1, A1, A2} - {C1, A1, A2, A3} (Shafer-Shenoy, no division):
+ * potentials, one message each way, beliefs, calibration, then the read of the masses.
+ */
+export type CtTrace = {
+  cliques: { id: number; vars: string[]; size: number }[]
+  separator: { vars: string[]; size: number }
+  steps: CtStep[]
+  factors: Record<string, TraceFactor>
+  /** The two beliefs have equal marginals on the separator, cell by cell (a computed fact, never assumed). */
+  calibrated: boolean
+  z: Rational
+  masses: Record<string, Rational>
+  /** null when the observation is impossible (z = 0): no division, no fallback law. */
+  posterior: Record<string, Rational> | null
+}
+
+/**
  * Freeze a factor for display. Variables are re-indexed to the canonical order (a product puts the variables
  * of its first operand first), by a Factor.fromFn that only rereads the source values.
  */
