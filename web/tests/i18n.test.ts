@@ -38,6 +38,54 @@ describe('dictionnaires (WEB-02)', () => {
   })
 })
 
+// Pitfall 14 (02-RESEARCH) : les textes du module Inference ne citent aucun nombre du jeu. Tout nombre vu par
+// l'apprenant passe par Frac ou Freq. Une fois retires les parametres {x}, les noms de variables (C1, C2, A1, A2,
+// A3) et les joueurs (J1, J2, P1, P2), il ne reste que les constantes 0 et 1, ecrites comme nombres isoles.
+const MODULE_PREFIXES = ['inf.', 'ctl.', 'fig.', 'fac.', 've.', 'ct.', 'cc.', 'jt.', 'fq.', 'out.', 'val.']
+
+function isModuleKey(key: string): boolean {
+  return key === 'nav.inference' || MODULE_PREFIXES.some((p) => key.startsWith(p))
+}
+
+/** Chiffres restants d'un texte, une fois retires parametres, noms de variables, joueurs et nombres 0 et 1 isoles. */
+function gameDigits(text: string): string {
+  return text
+    .replace(/\{\w+\}/g, '')
+    .replace(/\b(?:C1|C2|A1|A2|A3|J1|J2|P1|P2)\b/g, '')
+    .replace(/\b[01]\b/g, '')
+    .replace(/\D/g, '')
+}
+
+describe('dictionnaires : aucun nombre du jeu dans les textes du module (Pitfall 14)', () => {
+  const keys = (Object.keys(fr) as (keyof typeof fr)[]).filter(isModuleKey)
+
+  it('couvre des cles du module Inference (garde contre un prefixe faux)', () => {
+    expect(keys.length).toBeGreaterThan(20)
+    expect(keys).toContain('nav.inference')
+  })
+
+  it('aucune valeur ne contient de chiffre hors des nombres isoles 0 et 1, en francais et en anglais', () => {
+    const hits: string[] = []
+    for (const key of keys) {
+      for (const [lang, dict] of [['fr', fr], ['en', en]] as const) {
+        const digits = gameDigits(dict[key])
+        if (digits !== '') hits.push(`${lang} ${key} : ${dict[key]}`)
+      }
+    }
+    expect(hits).toEqual([])
+  })
+
+  it('refuse « 36 cases » et accepte « somme à 1 » (le test lui-meme est teste)', () => {
+    expect(gameDigits('36 cases')).not.toBe('')
+    expect(gameDigits('somme à 1')).toBe('')
+    expect(gameDigits('Z vaut 0')).toBe('')
+    expect(gameDigits('P(C1 | C2, A1) pour J1 et P2 avec {x}')).toBe('')
+    expect(gameDigits('probabilité 0,5')).not.toBe('')
+    expect(gameDigits('1/6')).not.toBe('')
+    expect(gameDigits('10 cartes')).not.toBe('')
+  })
+})
+
 describe('t', () => {
   it('nomme les cartes selon la langue (D-07)', () => {
     setLocale('fr')

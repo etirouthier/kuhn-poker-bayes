@@ -275,3 +275,13 @@ describe('cle de situation de l\'animation', () => {
     expect(html()).toContain(fr['ctl.reset.auto'])
   })
 })
+
+describe('mouvement (WEB-08), rendu serveur sans preference de reduction', () => {
+  it('pose data-motion="full" sur la sous-section d\'elimination et sur la barre de controle, sans mention', () => {
+    const out = html()
+    expect(tagOf(out, 've-controls')).toContain('data-motion="full"')
+    expect(/<section[^>]*id="inf-elimination"[^>]*>/.exec(out)?.[0]).toContain('data-motion="full"')
+    expect(out).not.toContain(fr['ctl.reduced'])
+    expect(out).not.toContain(en['ctl.reduced'])
+  })
+})

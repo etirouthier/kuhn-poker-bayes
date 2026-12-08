@@ -4,7 +4,8 @@
    * vitesses nommees et un curseur d'etape. Reutilisable : prefixe `ve` (elimination) ou `ct` (arbre de cliques).
    * Aucun etat propre : tout vient du lecteur (state/player.svelte.ts), y compris l'annonce de la zone de statut,
    * relue a chaque evenement. Precedent et Suivant restent focalisables aux bornes (aria-disabled, jamais disabled).
-   * La prop `motion` est posee en data-motion ; le branchement sur la preference systeme vient avec WEB-08.
+   * La prop `motion` est posee en data-motion et affiche `ctl.reduced` en mouvement reduit ; l'appelant la
+   * branche sur la preference systeme avec motionMode() (WEB-08). Tous les controles restent disponibles.
    */
   import type { MessageKey } from '../i18n/fr'
   import { t } from '../state/locale.svelte'
