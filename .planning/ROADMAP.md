@@ -92,35 +92,54 @@ Plans:
   3. Point de vue extérieur : à partir des coups observés de J1 et J2, l'apprenant lit la probabilité que J2 gagne, calculée avec la CPD de J2.
   4. Le tableau de la loi jointe C1 × C2 et la vue « sur 1 000 donnes » se mettent à jour avec l'évidence et montrent les mêmes probabilités que le posterior.
   5. Tout le module se parcourt au clavier, les animations respectent la préférence « mouvement réduit », et aucune information ne passe par la couleur seule.
-**Plans**: 9 plans
+**Plans**: 18 plans
 
 Plans:
 **Wave 1**
-- [ ] 02-01-PLAN.md — Traceur : evidence_masses Python → elimination.json → trace d'élimination TS → frameAt → section #inference pas à pas (vague 1)
+- [ ] 02-01-PLAN.md — Traceur moteur : evidence_masses Python → elimination.json → trace d'élimination TS, cas limites (vague 1)
 
 **Wave 2** *(blocked on Wave 1 completion)*
-- [ ] 02-02-PLAN.md — Lecteur complet (lecture, pause, vitesse, curseur, remise à zéro automatique) et mouvement réduit (vague 2)
+- [ ] 02-02-PLAN.md — Traceur écran : frameAt, renderMsg, section #inference pas à pas, rendu SSR et e2e (vague 2)
+- [ ] 02-03-PLAN.md — Mini-facteur Python indépendant et comparaison case par case de chaque table de la trace (vague 2)
 
 **Wave 3** *(blocked on Wave 2 completion)*
-- [ ] 02-03-PLAN.md — Figure du réseau animée : états des nœuds et flux orientés le long des arcs (vague 3)
+- [ ] 02-04-PLAN.md — Lecteur complet : lecture, pause, vitesse, curseur, remise à zéro automatique (vague 3)
+- [ ] 02-05-PLAN.md — Moteur de l'arbre de cliques (Shafer-Shenoy), référence Python et ShelfTrace (vague 3)
 
 **Wave 4** *(blocked on Wave 3 completion)*
-- [ ] 02-04-PLAN.md — Facteurs consultables au clic, validés case par case contre un mini-facteur Python indépendant (vague 4)
+- [ ] 02-06-PLAN.md — Mouvement réduit, contrastes et gardes statiques du module (vague 4)
+- [ ] 02-07-PLAN.md — Moteur et référence de la loi jointe et des fréquences naturelles (vague 4)
 
 **Wave 5** *(blocked on Wave 4 completion)*
-- [ ] 02-05-PLAN.md — Choix de l'ordre d'élimination et tailles des facteurs, comparaison calculée (vague 5)
+- [ ] 02-08-PLAN.md — NetworkGraph extrait de la phase 1, états des nœuds sur la figure animée (vague 5)
+- [ ] 02-09-PLAN.md — Moteur et référence du point de vue extérieur, préréglages des curseurs de J2 (vague 5)
 
 **Wave 6** *(blocked on Wave 5 completion)*
-- [ ] 02-06-PLAN.md — Arbre de cliques animé, messages non normalisés, référence Python (vague 6)
+- [ ] 02-10-PLAN.md — Flux de probabilités orientés le long des arcs (vague 6)
 
 **Wave 7** *(blocked on Wave 6 completion)*
-- [ ] 02-07-PLAN.md — Concordance de l'élimination, de l'arbre de cliques et de l'énumération (vague 7)
+- [ ] 02-11-PLAN.md — Étagère des facteurs vivants et notation des indices (vague 7)
 
 **Wave 8** *(blocked on Wave 7 completion)*
-- [ ] 02-08-PLAN.md — Loi jointe C1 × C2 à trois niveaux et fréquences naturelles sur 1 000 donnes (vague 8)
+- [ ] 02-12-PLAN.md — Bulle de facteur consultable au clic, table et type de chaque facteur (vague 8)
 
 **Wave 9** *(blocked on Wave 8 completion)*
-- [ ] 02-09-PLAN.md — Point de vue extérieur avec la CPD de J2 réglable, clôture clavier, mouvement réduit et 390 px (vague 9)
+- [ ] 02-13-PLAN.md — Choix de l'ordre d'élimination et tailles des facteurs, comparaison calculée (vague 9)
+
+**Wave 10** *(blocked on Wave 9 completion)*
+- [ ] 02-14-PLAN.md — Sous-section #inf-cliques animée, messages non normalisés (vague 10)
+
+**Wave 11** *(blocked on Wave 10 completion)*
+- [ ] 02-15-PLAN.md — Concordance de l'élimination, de l'arbre de cliques et de l'énumération (vague 11)
+
+**Wave 12** *(blocked on Wave 11 completion)*
+- [ ] 02-16-PLAN.md — Loi jointe C1 × C2 à trois niveaux et fréquences naturelles sur 1 000 donnes (vague 12)
+
+**Wave 13** *(blocked on Wave 12 completion)*
+- [ ] 02-17-PLAN.md — Stratégie de J2 dans le store et sous-section #inf-exterieur (vague 13)
+
+**Wave 14** *(blocked on Wave 13 completion)*
+- [ ] 02-18-PLAN.md — Clôture : e2e du point de vue extérieur, clavier, mouvement réduit, 390 px, README (vague 14)
 **UI hint**: yes
 **Research flag**: Conception UI, pas d'algorithme. Animer un flux de probabilités sur deux cliques ; rendre des messages non normalisés sans les faire passer pour des probabilités ; animation fonction pure de la trace, sans nombre littéral dans la couche d'animation. `/gsd-ui-phase` recommandé.
 
