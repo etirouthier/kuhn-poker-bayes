@@ -150,6 +150,31 @@ export const fr = {
   'hand.hidden': 'La carte de J1 reste cachée : il n’y a pas eu d’abattage.',
   'hand.new': 'Nouvelle main',
   'hand.analyse': 'Analyser cette situation',
+
+  // Module Inférence, légendes des étapes de l’élimination de variables (02-UI-SPEC.md). Aucun nombre du jeu.
+  've.s.start.t': 'Le réseau au départ',
+  've.s.start.c':
+    'Cinq facteurs, un par variable : chacun est la CPD de sa variable. Aucune variable n’est encore observée.',
+  've.s.evidence.t': 'Fixer l’évidence',
+  've.s.evidence.c':
+    'On fixe C2 = {c2} et A1 = {a1}. Les facteurs qui mentionnent ces variables se restreignent : ils ont moins de cases et ne sont plus des CPD.',
+  've.s.gather.t': 'Multiplier (éliminer {v})',
+  've.s.gather.c':
+    'Éliminer {v}, première partie : on multiplie les {count} facteurs qui contiennent {v}. Le produit {name} porte sur {scope}.',
+  've.s.gather.one':
+    'Éliminer {v}, première partie : un seul facteur contient {v}, le produit est ce facteur lui-même ({name}, sur {scope}).',
+  've.s.sum.t': 'Sommer (éliminer {v})',
+  've.s.sum.c':
+    'Éliminer {v}, seconde partie : on somme sur les valeurs de {v}. Le facteur {name} porte sur {scope}, et {v} a disparu.',
+  've.s.combine.t': 'Combiner les facteurs restants',
+  've.s.combine.c':
+    'Il ne reste que C1. On multiplie les facteurs restants : on obtient une masse par carte de J1, non normalisée.',
+  've.s.normalise.t': 'Normaliser',
+  've.s.normalise.c':
+    'On divise chaque masse par leur total Z : c’est le posterior. Il est identique à celui de la table de Bayes du calculateur.',
+  've.s.impossible.t': 'Normalisation refusée',
+  've.s.impossible.c':
+    'Le total Z vaut 0 : l’observation est impossible. On ne divise pas, et il n’y a pas de posterior.',
 }
 
 export type MessageKey = keyof typeof fr

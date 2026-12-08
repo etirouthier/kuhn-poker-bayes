@@ -145,4 +145,26 @@ export const en = {
   'hand.hidden': 'P1’s card stays hidden: there was no showdown.',
   'hand.new': 'New hand',
   'hand.analyse': 'Analyze this situation',
+
+  've.s.start.t': 'The network at the start',
+  've.s.start.c': 'Five factors, one per variable: each is its variable’s CPD. No variable is observed yet.',
+  've.s.evidence.t': 'Fix the evidence',
+  've.s.evidence.c':
+    'We fix C2 = {c2} and A1 = {a1}. The factors that mention these variables are restricted: they have fewer cells and are no longer CPDs.',
+  've.s.gather.t': 'Multiply (eliminate {v})',
+  've.s.gather.c':
+    'Eliminate {v}, first part: we multiply the {count} factors that contain {v}. The product {name} is over {scope}.',
+  've.s.gather.one':
+    'Eliminate {v}, first part: a single factor contains {v}, so the product is that factor itself ({name}, over {scope}).',
+  've.s.sum.t': 'Sum (eliminate {v})',
+  've.s.sum.c':
+    'Eliminate {v}, second part: we sum over the values of {v}. The factor {name} is over {scope}, and {v} is gone.',
+  've.s.combine.t': 'Combine the remaining factors',
+  've.s.combine.c':
+    'Only C1 remains. We multiply the remaining factors: we get one mass per P1 card, unnormalized.',
+  've.s.normalise.t': 'Normalize',
+  've.s.normalise.c':
+    'We divide each mass by their total Z: this is the posterior. It is identical to the calculator’s Bayes table.',
+  've.s.impossible.t': 'Normalization refused',
+  've.s.impossible.c': 'The total Z is 0: the observation is impossible. We do not divide, and there is no posterior.',
 } satisfies Record<MessageKey, string>
