@@ -3,11 +3,15 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <!-- Favicon vide : sans lui le navigateur demande /favicon.ico hors de la base (404). Remplace au plan 01-12. -->
-    <link rel="icon" href="data:," />
+    <!-- Favicon fait main (carte « K »). Vite réécrit ce chemin sous la base au build. -->
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <title>Kuhn poker bayésien</title>
   </head>
   <body>
+    <noscript>
+      <p lang="fr">Ce simulateur calcule dans votre navigateur : activez JavaScript pour l'utiliser.</p>
+      <p lang="en">This simulator computes in your browser: enable JavaScript to use it.</p>
+    </noscript>
     <div id="app"></div>
     <script type="module" src="/src/main.ts"></script>
   </body>
