@@ -151,7 +151,31 @@ export const fr = {
   'hand.new': 'Nouvelle main',
   'hand.analyse': 'Analyser cette situation',
 
-  // Module Inférence, légendes des étapes de l’élimination de variables (02-UI-SPEC.md). Aucun nombre du jeu.
+  // Module Inférence (02-UI-SPEC.md). Aucun nombre du jeu dans les textes ; U+00A0 devant « : ».
+  'nav.inference': 'Inférence',
+  'inf.title': 'Inférence : comment le posterior se calcule',
+  'inf.lead':
+    'Le calculateur donne le posterior de la carte de J1. Ici, on regarde comment il se calcule, de trois façons exactes qui donnent la même fraction, puis on change de point de vue.',
+  'inf.nav.aria': 'Parties du module Inférence',
+  'inf.nav.elim': 'Élimination',
+  'inf.recap.title': 'Situation reprise du calculateur',
+  'inf.recap.text': 'J2 a la carte {card}, J1 a joué « {action} », profil de J1 : {profile}.',
+  'inf.recap.query':
+    'Question : quelle est la probabilité de chaque carte de J1, sachant ces deux observations ?',
+  'inf.recap.change': 'Modifier dans le calculateur',
+
+  'ctl.prev': 'Étape précédente',
+  'ctl.next': 'Étape suivante',
+  'ctl.reset': 'Réinitialiser l’animation',
+  'ctl.step': 'Étape {k} sur {n}',
+  'ctl.at.start': 'Début : il n’y a pas d’étape précédente.',
+  'ctl.at.end': 'Fin : il n’y a pas d’étape suivante.',
+
+  've.title': 'Élimination de variables',
+  've.intro':
+    'On part des cinq CPD, vues comme des facteurs (des tables de nombres). On fixe l’évidence, puis on élimine une à une les variables ni observées ni demandées : {vars}. Il ne reste que C1, la carte cherchée.',
+
+  // Légendes des étapes de l’élimination de variables.
   've.s.start.t': 'Le réseau au départ',
   've.s.start.c':
     'Cinq facteurs, un par variable : chacun est la CPD de sa variable. Aucune variable n’est encore observée.',

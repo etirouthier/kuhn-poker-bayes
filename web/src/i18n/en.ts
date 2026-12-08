@@ -146,6 +146,28 @@ export const en = {
   'hand.new': 'New hand',
   'hand.analyse': 'Analyze this situation',
 
+  'nav.inference': 'Inference',
+  'inf.title': 'Inference: how the posterior is computed',
+  'inf.lead':
+    'The calculator gives the posterior of P1’s card. Here we watch how it is computed, in three exact ways that give the same fraction, then we change point of view.',
+  'inf.nav.aria': 'Parts of the Inference module',
+  'inf.nav.elim': 'Elimination',
+  'inf.recap.title': 'Situation taken from the calculator',
+  'inf.recap.text': 'P2 holds the {card}, P1 played “{action}”, P1’s profile: {profile}.',
+  'inf.recap.query': 'Question: what is the probability of each P1 card, given these two observations?',
+  'inf.recap.change': 'Change in the calculator',
+
+  'ctl.prev': 'Previous step',
+  'ctl.next': 'Next step',
+  'ctl.reset': 'Reset animation',
+  'ctl.step': 'Step {k} of {n}',
+  'ctl.at.start': 'Start: there is no previous step.',
+  'ctl.at.end': 'End: there is no next step.',
+
+  've.title': 'Variable elimination',
+  've.intro':
+    'We start from the five CPDs, seen as factors (tables of numbers). We fix the evidence, then eliminate one by one the variables that are neither observed nor asked for: {vars}. Only C1, the card we look for, remains.',
+
   've.s.start.t': 'The network at the start',
   've.s.start.c': 'Five factors, one per variable: each is its variable’s CPD. No variable is observed yet.',
   've.s.evidence.t': 'Fix the evidence',
