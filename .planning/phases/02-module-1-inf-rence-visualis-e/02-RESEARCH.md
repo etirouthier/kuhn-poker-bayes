@@ -573,23 +573,25 @@ Sans objet : phase de construction, pas de renommage ni de migration. Stored dat
 
 Aucune affirmation de conformité, de rétention ou de sécurité n'est supposée.
 
-## Open Questions
+## Open Questions (RESOLVED)
 
-1. **Métrique et verdict de l'ordre (C2)**
+Toutes tranchées par l'orchestrateur le 2026-12-08, selon la recommandation ; 02-UI-SPEC.md est aligné.
+
+1. **Métrique et verdict de l'ordre (C2)** — RESOLVED : tables créées, 48 contre 27, « plus économe » = Inverse (enfants d'abord).
    - Known : 57/63 (UI-SPEC) contre 48/27 (tables créées) ; le classement s'inverse.
    - Unclear : laquelle afficher.
    - Recommendation : tables créées (48 contre 27), verdict « plus économe » = enfants d'abord ; mettre à jour le UI-SPEC et `ve.sizes.total` avant les plans.
-2. **Fill-in (C1)**
+2. **Fill-in (C1)** — RESOLVED : aucun lien ajouté ; `fillIn` calculé génériquement et testé vide.
    - Known : vide dans les deux ordres.
    - Unclear : si l'auteur veut quand même montrer l'arête morale C1 — A2 (créée par le mariage des co-parents de A3) comme concept.
    - Recommendation : ne pas l'ajouter ; garder `fillIn` générique (vide).
-3. **Fréquences non entières presque partout**
+3. **Fréquences non entières presque partout** — RESOLVED : règle ≈ conservée, fraction exacte au clic.
    - Known : base 1 000 et prior 1/3 donnent des effectifs entiers très rarement.
    - Unclear : si cela gêne la pédagogie des fréquences naturelles (la décision « sur 1 000 donnes » est verrouillée).
    - Recommendation : garder, signaler dans la synthèse de phase ; le drapeau ≈ et le clic exact tiennent le rôle.
-4. **Mini-facteur Python : maintenant ou plus tard**
+4. **Mini-facteur Python : maintenant ou plus tard** — RESOLVED : mini-facteur Python construit dans cette phase (plan 02-04).
    - Recommendation : maintenant (valeur centrale), sinon les tables τ et μ ne sont validées que par invariants internes.
-5. **Ordre libre et deux éliminables**
+5. **Ordre libre et deux éliminables** — RESOLVED : interface conservée ; l'ordre libre n'ajoute une ligne de comparaison que s'il diffère des ordres nommés.
    - Known : avec {A2, A3}, il n'y a que deux permutations ; l'ordre libre redonne toujours l'un des deux ordres nommés, donc la ligne « libre » du tableau de comparaison n'apparaît jamais.
    - Recommendation : garder l'interface (le UI-SPEC l'impose), tester qu'elle est cohérente ; ne pas inventer de variables supplémentaires.
 
