@@ -224,6 +224,8 @@ export const fr = {
   'fig.state.idle': 'pas encore traité',
   'fig.node.query': 'requête',
   'fig.node.active': 'en cours',
+  'fig.arc.involved': 'Trait plein épais : les deux variables font partie du calcul de l’étape.',
+  'fig.arc.flow': 'Tirets : les nombres circulent dans ce sens, la pointe indique l’arrivée.',
   'fig.node.aria': '{v} : {state}',
   've.figure.alt': 'Réseau bayésien animé, étape {k} sur {n} : {title}.',
 }

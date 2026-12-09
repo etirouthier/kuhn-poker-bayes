@@ -14,12 +14,20 @@ import type { MessageKey } from '../../i18n/fr'
 export type MsgParam = string | { card: string } | { action: string }
 export type Msg = { key: MessageKey; params: Record<string, MsgParam> }
 export type NodeState = 'idle' | 'observed' | 'query' | 'active' | 'eliminated'
+/** Etat d'un arc : au repos, implique dans le calcul de l'etape, ou parcouru par un flux de probabilite. */
+export type ArcState = 'idle' | 'involved' | 'flow'
+/** Sens d'un flux par rapport a la fleche du reseau : avec elle (forward) ou a contre-sens (backward). */
+export type FlowDir = 'forward' | 'backward'
 
 export type Frame = {
   title: Msg
   caption: Msg
   /** Etat de chaque variable du reseau. */
   nodes: Record<string, NodeState>
+  /** Etat de chaque arc de PARENTS, cle `${parent}-${child}`. */
+  arcs: Record<string, ArcState>
+  /** Sens du flux des seuls arcs en flux (pas de champ de lien : l'elimination n'en cree aucun dans ce reseau). */
+  flows: Record<string, FlowDir>
   /** Variables observees a cette etape, avec leur valeur (vide avant l'etape d'evidence). */
   observed: Record<string, string>
   alive: string[]
@@ -31,6 +39,10 @@ export type Frame = {
 export type Translate = (key: MessageKey, params?: Record<string, string>) => string
 
 const VARIABLES: readonly string[] = Object.keys(PARENTS)
+/** Un arc par couple (parent, enfant) de PARENTS. */
+const EDGES: readonly { parent: string; child: string }[] = VARIABLES.flatMap((child) =>
+  (PARENTS[child as keyof typeof PARENTS] as readonly string[]).map((parent) => ({ parent, child })),
+)
 
 const msg = (key: MessageKey, params: Record<string, MsgParam> = {}): Msg => ({ key, params })
 
@@ -90,6 +102,51 @@ function captionOf(trace: VeTrace, step: VeStep): Msg {
   }
 }
 
+/** Variables de la portee des facteurs `ids`, lues dans la trace. */
+function scopeOf(trace: VeTrace, ids: readonly string[]): Set<string> {
+  const scope = new Set<string>()
+  for (const id of ids) {
+    const factor = trace.factors[id]
+    if (factor === undefined) throw new Error(`frameAt: facteur absent de la trace : ${id}`)
+    for (const v of factor.vars) scope.add(v.name)
+  }
+  return scope
+}
+
+/**
+ * Arcs de l'etape et sens des flux. A `gather` de v : un arc incident a v dont l'autre extremite est dans la portee du
+ * produit (le facteur cree, ou l'unique facteur reuni quand `single`) est implique. A `sum` de v : un arc incident a v
+ * dont l'autre extremite est dans la portee du facteur cree est en flux, `forward` si v est le parent, `backward` si v
+ * est l'enfant. Partout ailleurs, au repos : la figure ne dessine pas un flux que le calcul n'a pas.
+ */
+function arcsAt(trace: VeTrace, step: VeStep): { arcs: Record<string, ArcState>; flows: Record<string, FlowDir> } {
+  const arcs: Record<string, ArcState> = {}
+  const flows: Record<string, FlowDir> = {}
+  const focus = step.focus
+  const scope =
+    focus === null
+      ? null
+      : step.kind === 'gather'
+        ? scopeOf(trace, step.single ? step.involved : step.created)
+        : step.kind === 'sum'
+          ? scopeOf(trace, step.created)
+          : null
+  for (const { parent, child } of EDGES) {
+    const edge = `${parent}-${child}`
+    arcs[edge] = 'idle'
+    if (focus === null || scope === null) continue
+    const other = parent === focus ? child : child === focus ? parent : null
+    if (other === null || !scope.has(other)) continue
+    if (step.kind === 'gather') {
+      arcs[edge] = 'involved'
+    } else {
+      arcs[edge] = 'flow'
+      flows[edge] = parent === focus ? 'forward' : 'backward'
+    }
+  }
+  return { arcs, flows }
+}
+
 export function frameAt(trace: VeTrace, step: number): Frame {
   const { steps } = trace
   if (!Number.isInteger(step) || step < 0 || step >= steps.length) {
@@ -115,6 +172,7 @@ export function frameAt(trace: VeTrace, step: number): Frame {
     title: titleOf(current),
     caption: captionOf(trace, current),
     nodes,
+    ...arcsAt(trace, current),
     observed,
     alive: [...current.alive],
     involved: [...current.involved],

@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { render } from 'svelte/server'
 import { PARENTS } from '../src/core/kuhn/network'
@@ -8,6 +9,7 @@ import { veTrace } from '../src/state/inference.svelte'
 import { setLocale } from '../src/state/locale.svelte'
 import { scenario } from '../src/state/scenario.svelte'
 import { frameAt, type Frame } from '../src/ui/anim/frame'
+import { arcPoints, arrivalPoint, pathFrom } from '../src/ui/graphLayout'
 import Inference from '../src/ui/Inference.svelte'
 import NetworkFigure from '../src/ui/NetworkFigure.svelte'
 import NetworkGraph from '../src/ui/NetworkGraph.svelte'
@@ -215,5 +217,108 @@ describe('NetworkGraph avec frame : figure animee de l elimination (INF-04)', ()
     expect(ids).toContain('ve-arrow')
     expect(testids).toContain('network-figure')
     expect(testids).toContain('ve-figure')
+  })
+})
+
+// ---- Arcs impliques et flux diriges (INF-04, WEB-08, T-02-07) -----------------------------------------------
+
+type ArcAttrs = { d: string; marker: string; state: string; flow: string | undefined }
+
+/** Attributs de chaque arc du SVG de la figure, par cle `parent-enfant`. */
+function arcAttrs(svg: string): Record<string, ArcAttrs> {
+  const out: Record<string, ArcAttrs> = {}
+  const re = /<path class="arc" d="([^"]*)" marker-end="url\(#([^)]*)\)" data-edge="([^"]+)" data-state="([^"]+)"(?: data-flow="([^"]+)")?/g
+  for (const m of svg.matchAll(re)) out[m[3]!] = { d: m[1]!, marker: m[2]!, state: m[4]!, flow: m[5] }
+  return out
+}
+
+describe('NetworkGraph : arcs impliques et flux diriges lus dans le frame', () => {
+  const trace = () => veTrace()
+  const svgAt = (k: number, extra: Record<string, unknown> = {}) => svgOf(graphMarkup(frameAt(trace(), k), extra))
+
+  it('chaque arc porte l etat et le sens du frame, a chaque etape (rien n est dessine hors du frame)', () => {
+    for (let k = 0; k < trace().steps.length; k += 1) {
+      const frame = frameAt(trace(), k)
+      const attrs = arcAttrs(svgAt(k))
+      expect(Object.keys(attrs).sort()).toEqual([...EDGES].sort())
+      for (const edge of EDGES) {
+        expect(attrs[edge]!.state, `${edge} a l etape ${k}`).toBe(frame.arcs[edge])
+        expect(attrs[edge]!.flow, `${edge} a l etape ${k}`).toBe(frame.flows[edge])
+        expect(attrs[edge]!.marker).toBe(frame.arcs[edge] === 'flow' ? 've-arrow-flow' : 've-arrow')
+      }
+    }
+  })
+
+  it('somme de A2 : A2-A3 en flux forward, chemin tire dans le sens de l arc, pointe ve-arrow-flow', () => {
+    const attrs = arcAttrs(svgAt(3))
+    const points = arcPoints('A2', 'A3')
+    expect(attrs['A2-A3']!.state).toBe('flow')
+    expect(attrs['A2-A3']!.flow).toBe('forward')
+    expect(attrs['A2-A3']!.marker).toBe('ve-arrow-flow')
+    expect(attrs['A2-A3']!.d).toBe(pathFrom(points))
+    expect(attrs['A2-A3']!.d.startsWith(`M${points[0]!.x},${points[0]!.y}`)).toBe(true)
+    for (const edge of EDGES.filter((e) => e !== 'A2-A3')) expect(attrs[edge]!.state, edge).toBe('idle')
+  })
+
+  it('somme de A3 : C1-A3 en flux backward, le chemin part de l arrivee de l arc de la phase 1 (contournement conserve)', () => {
+    const attrs = arcAttrs(svgAt(5))
+    const points = arcPoints('C1', 'A3')
+    const arrival = arrivalPoint('C1', 'A3')
+    expect(attrs['C1-A3']!.state).toBe('flow')
+    expect(attrs['C1-A3']!.flow).toBe('backward')
+    expect(attrs['C1-A3']!.d.startsWith(`M${arrival.x},${arrival.y}`)).toBe(true)
+    expect(attrs['C1-A3']!.d).toBe(pathFrom([...points].reverse()))
+    // Le contournement par la gauche garde ses quatre points.
+    expect(points.length).toBe(4)
+    expect(attrs['C1-A3']!.d.split(' ')).toHaveLength(points.length)
+  })
+
+  it('a l etape gather, les arcs de la variable sont impliques (trait plein, pas de flux) ; ailleurs au repos', () => {
+    const attrs = arcAttrs(svgAt(2))
+    expect(attrs['A2-A3']!.state).toBe('involved')
+    expect(attrs['A2-A3']!.flow).toBeUndefined()
+    expect(attrs['A2-A3']!.marker).toBe('ve-arrow')
+    for (const k of [0, 1, 6, trace().steps.length - 1]) {
+      for (const [edge, a] of Object.entries(arcAttrs(svgAt(k)))) expect(a.state, `${edge} a l etape ${k}`).toBe('idle')
+    }
+  })
+
+  it('l id ve-arrow-flow est defini une seule fois dans la figure animee, et seulement la', () => {
+    for (let k = 0; k < trace().steps.length; k += 1) {
+      expect((svgAt(k).match(/id="ve-arrow-flow"/g) ?? []).length).toBe(1)
+    }
+    expect(networkSvg()).not.toContain('arrow-flow')
+  })
+
+  it('mouvement reduit : le conteneur porte data-motion="reduced" ; sans lecture, data-playing="false"', () => {
+    expect(svgAt(3, { motion: 'reduced' })).toContain('data-motion="reduced"')
+    expect(svgAt(3)).toContain('data-motion="full"')
+    expect(svgAt(3)).toContain('data-playing="false"')
+    expect(svgAt(3, { playing: true })).toContain('data-playing="true"')
+  })
+
+  it('la legende nomme le trait implique a l etape gather et le trait en flux a l etape sum, pas au repos', () => {
+    const legendAt = (k: number) => {
+      const out = graphMarkup(frameAt(trace(), k))
+      return out.slice(out.indexOf('data-testid="ve-legend"'))
+    }
+    expect(legendAt(2)).toContain('data-testid="ve-legend-arc-involved"')
+    expect(legendAt(2)).toContain(fr['fig.arc.involved'])
+    expect(legendAt(2)).not.toContain('ve-legend-arc-flow')
+    expect(legendAt(3)).toContain('data-testid="ve-legend-arc-flow"')
+    expect(legendAt(3)).toContain(fr['fig.arc.flow'])
+    expect(legendAt(0)).not.toContain('ve-legend-arc-')
+    setLocale('en')
+    const english = graphMarkup(frameAt(trace(), 3))
+    expect(english).toContain(enDict['fig.arc.flow'])
+  })
+
+  it('les flux ne bougent que pendant la lecture : en pause par defaut, en marche sous data-playing="true" seulement', () => {
+    const source = readFileSync(new URL('../src/ui/NetworkGraph.svelte', import.meta.url), 'utf-8')
+    expect(source).toMatch(/\.arc\[data-state='flow'\]\s*\{[^}]*animation-play-state:\s*paused/)
+    expect(source).toMatch(/svg\[data-playing='true'\] \.arc\[data-state='flow'\]\s*\{[^}]*animation-play-state:\s*running/)
+    // Trois traits distincts : repos 2 sans tirets, implique 3 plein, flux 3 tirete.
+    expect(source).toMatch(/\.arc\[data-state='involved'\]\s*\{[^}]*stroke-width:\s*3/)
+    expect(source).toMatch(/\.arc\[data-state='flow'\]\s*\{[^}]*stroke-dasharray:\s*8 6/)
   })
 })
