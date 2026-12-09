@@ -160,6 +160,7 @@ export const fr = {
   'inf.nav.elim': 'Élimination',
   'inf.nav.cliques': 'Cliques',
   'inf.nav.concord': 'Concordance',
+  'inf.nav.joint': 'Loi jointe',
   'inf.recap.title': 'Situation reprise du calculateur',
   'inf.recap.text': 'J2 a la carte {card}, J1 a joué « {action} », profil de J1 : {profile}.',
   'inf.recap.query':
@@ -345,6 +346,28 @@ export const fr = {
     'Ici Z est la probabilité de l’évidence, P(C2, A1). Dans la table de Bayes du calculateur, le total est P(A1 | C2) : il diffère d’un facteur constant, ce qui ne change pas le posterior.',
   'cc.impossible.body':
     'Les trois méthodes trouvent Z = 0 : aucune ne divise, aucune ne propose de posterior. Choisissez une autre action observée ou un autre profil dans le calculateur.',
+
+  'jt.title': 'Loi jointe des cartes (C1 × C2)',
+  'jt.lead':
+    'Chaque case est la probabilité que J1 ait la carte de la ligne et J2 celle de la colonne. L’évidence écarte des cases ; ce qui reste, renormalisé, est le posterior.',
+  'jt.stage.group': 'Évidence prise en compte',
+  'jt.stage.none': 'Aucune',
+  'jt.stage.a1': 'Action de J1',
+  'jt.stage.all': 'Action de J1 et carte de J2',
+  'jt.caption.none': 'Loi jointe P(C1, C2), avant toute observation',
+  'jt.caption.a1': 'P(C1, C2 | A1 = {a1}), après l’action de J1',
+  'jt.caption.all': 'P(C1, C2 | A1 = {a1}, C2 = {c2}), après l’action de J1 et la carte de J2',
+  'jt.row': 'J1 a',
+  'jt.col': 'J2 a',
+  'jt.col.mark': 'J2',
+  'jt.total': 'Total',
+  'jt.cell.same': 'impossible : les deux joueurs ne peuvent pas avoir la même carte',
+  'jt.cell.same.short': 'même carte',
+  'jt.cell.out': 'écartée par l’évidence',
+  'jt.cell.out.short': 'écartée',
+  'jt.link': 'Dans la colonne de J2, le total de chaque ligne est le posterior de la carte de J1 :',
+  'fq.impossible':
+    'Aucune donne ne correspond à ces observations : il n’y a pas de proportion à calculer. Choisissez une autre action observée ou un autre profil dans le calculateur.',
 }
 
 export type MessageKey = keyof typeof fr
