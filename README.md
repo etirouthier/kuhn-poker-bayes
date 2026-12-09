@@ -83,6 +83,47 @@ log-posterior monotone). Les fixtures flottantes dépendent de la version de Pyt
 génèrent et se contrôlent sous Python 3.11 (`.python-version`), et la CI lance `--check` sous
 Python 3.11.
 
+## Module 1 du simulateur : l'inférence visualisée
+
+Où le trouver : section `#inference` du simulateur (lien « Inférence » de la navigation), sous le
+calculateur. Elle reprend la situation du calculateur (profil de J1, carte de J2, première action de J1)
+et pose la question `P(C1 | C2, A1)` : quelle est la carte de J1 ?
+
+Ce qu'elle montre, en six sous-sections reliées par une navigation interne :
+
+- **Élimination** (`#inf-elimination`) : l'élimination de variables pas à pas sur le réseau animé
+  (évidence, produit, somme, normalisation), avec la table de chaque facteur au clic, le choix de
+  l'ordre d'élimination et la comparaison des tailles de table.
+- **Cliques** (`#inf-cliques`) : la même question par passage de messages sur l'arbre de cliques.
+  Chaque message est une table brute, non normalisée.
+- **Concordance** (`#inf-concord`) : les deux méthodes exactes (élimination et arbre de cliques), un
+  contrôle par énumération de la loi jointe et le calculateur donnent exactement le même posterior,
+  comparés en fractions (`Rational`), jamais en flottants.
+- **Loi jointe** (`#inf-joint`) : la table `C1 × C2` à trois niveaux d'évidence.
+- **Fréquences** (`#inf-freq`) : les mêmes probabilités comptées sur 1 000 donnes ; un effectif non
+  entier est affiché arrondi (« ≈ ») et son clic montre la fraction exacte.
+- **Point de vue extérieur** (`#inf-exterieur`) : un observateur voit les coups des deux joueurs et
+  aucune carte ; il estime `P(J2 gagne | coups observés)` avec la CPD de J2 réglée par six curseurs
+  (stratégie de Nash par défaut). Une séquence de probabilité nulle affiche un bloc d'impossibilité,
+  jamais `NaN` ni une valeur de repli.
+
+Chaque animation a son lecteur (lecture, pause, vitesse, curseur d'étape, remise à zéro quand la
+situation change). Tout se fait au clavier, sans état porté par la couleur seule, et le mouvement
+réduit du système coupe les animations.
+
+La référence Python qui valide ces nombres (chaque nombre affiché concorde avec elle) :
+
+- `kuhn_bayes/inference.py` : posterior par énumération (`evidence_masses`), tables d'élimination et
+  de l'arbre de cliques écrites avec un mini-facteur indépendant du moteur web (`elimination_tables`,
+  `clique_tables`), niveaux de la loi jointe et fréquences naturelles.
+- `kuhn_bayes/outside.py` : `outside_view`, la probabilité que J2 gagne pour des coups observés.
+- Fixtures exportées dans `web/tests/fixtures/` : `elimination.json`, `joint.json`, `outside.json`.
+  Le moteur TypeScript et les tests e2e les relisent ; ils ne recopient aucun nombre.
+
+```bash
+python3 -m scripts.export_fixtures --check  # échoue si elimination.json, joint.json ou outside.json sont périmées
+```
+
 ## Lancer
 
 ```bash
