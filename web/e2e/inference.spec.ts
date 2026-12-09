@@ -325,3 +325,25 @@ test('les deux figures cohabitent : marqueurs et data-testid uniques, lien de #r
   await link.click()
   await expect(page).toHaveURL(/#inference$/)
 })
+
+// Flux sur les arcs (INF-04, WEB-08) : l'arc A2-A3 circule a la somme de A2, puis revient au repos.
+test('l\'arc A2-A3 est en flux a la somme de A2 puis revient au repos ; le marqueur de flux est unique', async ({
+  page,
+}) => {
+  await openAtStart(page)
+  const edge = page.getByTestId('ve-figure').locator('[data-edge="A2-A3"]')
+  await expect(edge).toHaveAttribute('data-state', 'idle')
+
+  const next = page.getByTestId('ve-next')
+  for (let i = 0; i < 3; i += 1) await next.click()
+  await expect(page.getByTestId('ve-caption')).toHaveAttribute('data-kind', 'sum')
+  await expect(edge).toHaveAttribute('data-state', 'flow')
+  await expect(page.getByTestId('ve-figure').locator('[data-edge="A2-A3"][data-state="flow"]')).toHaveCount(1)
+  await expect(edge).toHaveAttribute('data-flow', 'forward')
+  await expect(page.getByTestId('ve-legend-arc-flow')).toContainText(fr['fig.arc.flow'])
+
+  // Une etape plus loin (gather de A3, un seul facteur) : A2-A3 n'est plus dans le calcul.
+  await next.click()
+  await expect(edge).toHaveAttribute('data-state', 'idle')
+  await expect(page.locator('#ve-arrow-flow')).toHaveCount(1)
+})

@@ -214,6 +214,8 @@ export const en = {
   'fig.state.idle': 'not processed yet',
   'fig.node.query': 'query',
   'fig.node.active': 'in progress',
+  'fig.arc.involved': 'Thick solid line: both variables are part of this step’s computation.',
+  'fig.arc.flow': 'Dashes: the numbers flow in this direction, the arrowhead marks the destination.',
   'fig.node.aria': '{v}: {state}',
   've.figure.alt': 'Animated Bayesian network, step {k} of {n}: {title}.',
 } satisfies Record<MessageKey, string>

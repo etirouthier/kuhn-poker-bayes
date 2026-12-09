@@ -6,13 +6,19 @@
    * elimine. La figure ne dessine que ce que le frame et PARENTS disent : aucun etat, aucun lien invente (le reseau
    * n'a aucun lien cree, 02-RESEARCH correction C1). Un etat n'est jamais porte par la couleur seule : chaque etat a
    * un pictogramme et une ligne de texte, et la legende HTML sous la figure nomme les etats presents.
-   * Aucun nombre du jeu dans le SVG. `motion` et `playing` sont poses en data-* pour les flux du plan 02-10.
+   * Les arcs prennent aussi leur etat dans le frame : `involved` (trait plein epais) quand l'etape reunit les facteurs de
+   * la variable, `flow` (tirets, pointe `{prefix}-arrow-flow` a l'arrivee) quand la variable est sommee. Le chemin d'un
+   * flux est trace dans le sens du flux : les points de `arcPoints` sont inverses pour un flux `backward`. Les tirets ne
+   * bougent que pendant la lecture (`playing`) et jamais en mouvement reduit (tokens.css coupe l'animation sous
+   * `data-motion="reduced"`, les tirets restent alors statiques avec leur pointe). Aucun etat d'arc n'est porte par la
+   * couleur seule : epaisseur et tirete different, et la legende HTML nomme les deux traits presents.
+   * Aucun nombre du jeu dans le SVG.
    * C1 est en pointille : J2 ne voit jamais cette carte.
    */
   import { CARDS, PARENTS } from '../core/kuhn/network'
   import { t } from '../state/locale.svelte'
-  import type { Frame, NodeState } from './anim/frame'
-  import { H, POS, VIEWBOX, W, arcPoints, compactPath, type Variable } from './graphLayout'
+  import type { ArcState, FlowDir, Frame, NodeState } from './anim/frame'
+  import { H, POS, VIEWBOX, W, arcPoints, compactPath, pathFrom, type Variable } from './graphLayout'
 
   type Props = {
     frame?: Frame
@@ -43,17 +49,31 @@
 
   const VARIABLES = Object.keys(POS) as Variable[]
   const STATE_ORDER: NodeState[] = ['observed', 'query', 'active', 'eliminated', 'idle']
+  const ARC_ORDER: ArcState[] = ['involved', 'flow']
 
-  // Un arc par couple (parent, enfant) de PARENTS : jamais ecrit a la main.
+  // Un arc par couple (parent, enfant) de PARENTS : jamais ecrit a la main. `points` va du parent a l'enfant.
   const arcs = VARIABLES.flatMap((child) =>
-    (PARENTS[child] as readonly Variable[]).map((parent) => ({
-      parent,
-      child,
-      d: compactPath(arcPoints(parent, child)),
-    })),
+    (PARENTS[child] as readonly Variable[]).map((parent) => {
+      const points = arcPoints(parent, child)
+      return { parent, child, edge: `${parent}-${child}`, points, d: compactPath(points) }
+    }),
+  )
+
+  /** Etat d'un arc et sens de son flux, lus dans le frame (jamais calcules ici). */
+  const arcStateOf = (edge: string): ArcState => frame?.arcs[edge] ?? 'idle'
+  const flowOf = (edge: string): FlowDir | undefined => frame?.flows[edge]
+  /** Chemin d'un arc : celui de la phase 1, ou, pour un flux, trace dans le sens du flux. */
+  function arcPath(arc: (typeof arcs)[number]): string {
+    const dir = flowOf(arc.edge)
+    if (dir === undefined) return arc.d
+    return pathFrom(dir === 'backward' ? [...arc.points].reverse() : arc.points)
+  }
+  const presentArcs = $derived(
+    frame === undefined ? [] : ARC_ORDER.filter((s) => Object.values(frame.arcs).includes(s)),
   )
 
   const arrowId = $derived(`${prefix}-arrow`)
+  const flowArrowId = $derived(`${prefix}-arrow-flow`)
   const figureId = $derived(frame === undefined ? 'network-figure' : `${prefix}-figure`)
   const nodeId = (v: Variable) => (prefix === 'net' ? `node-${v}` : `${prefix}-node-${v}`)
   const stateOf = (v: Variable): NodeState => frame?.nodes[v] ?? 'idle'
@@ -119,9 +139,31 @@
     <marker id={arrowId} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
       <path class="head" d="M0,0 L10,5 L0,10 z" />
     </marker>
+    {#if frame !== undefined}
+      <marker
+        id={flowArrowId}
+        class="flow-head"
+        viewBox="0 0 10 10"
+        refX="9"
+        refY="5"
+        markerWidth="6"
+        markerHeight="6"
+        orient="auto"
+      >
+        <path class="head" d="M0,0 L10,5 L0,10 z" />
+      </marker>
+    {/if}
   </defs>
-  {#each arcs as arc (`${arc.parent}-${arc.child}`)}
-    <path class="arc" d={arc.d} marker-end="url(#{arrowId})" data-edge={`${arc.parent}-${arc.child}`} />
+  {#each arcs as arc (arc.edge)}
+    {@const arcState = arcStateOf(arc.edge)}
+    <path
+      class="arc"
+      d={arcPath(arc)}
+      marker-end="url(#{arcState === 'flow' ? flowArrowId : arrowId})"
+      data-edge={arc.edge}
+      data-state={frame === undefined ? undefined : arcState}
+      data-flow={flowOf(arc.edge)}
+    />
   {/each}
   {#each VARIABLES as v (v)}
     {@const pos = POS[v]}
@@ -177,6 +219,19 @@
           <span>{t(`fig.state.${state}` as 'fig.state.idle')}</span>
         </li>
       {/each}
+      {#each presentArcs as arcState (arcState)}
+        <li data-arc={arcState} data-testid="{prefix}-legend-arc-{arcState}">
+          <svg class="swatch swatch-arc" viewBox="-30 -12 60 24" width="60" height="24" aria-hidden="true">
+            <path
+              class="arc"
+              data-state={arcState}
+              d="M-28,0 H28"
+              marker-end="url(#{arcState === 'flow' ? flowArrowId : arrowId})"
+            />
+          </svg>
+          <span>{t(`fig.arc.${arcState}` as 'fig.arc.flow')}</span>
+        </li>
+      {/each}
     </ul>
   </div>
 {/if}
@@ -198,6 +253,30 @@
   }
   .head {
     fill: var(--border-strong);
+  }
+  .flow-head .head {
+    fill: var(--accent);
+  }
+  /* Etats des arcs : epaisseur et tirete, jamais la couleur seule. */
+  .arc[data-state='involved'] {
+    stroke: var(--accent);
+    stroke-width: 3;
+  }
+  .arc[data-state='flow'] {
+    stroke: var(--accent);
+    stroke-width: 3;
+    stroke-dasharray: 8 6;
+    animation: flow var(--motion-flow) linear infinite;
+    animation-play-state: paused;
+  }
+  svg[data-playing='true'] .arc[data-state='flow'] {
+    animation-play-state: running;
+  }
+  /* Une periode de tirets (8 + 6) vers l'arrivee : le decalage negatif fait avancer les tirets dans le sens du trace. */
+  @keyframes flow {
+    to {
+      stroke-dashoffset: -14;
+    }
   }
   .box {
     fill: var(--surface);
@@ -280,6 +359,10 @@
     height: 20px;
     background: none;
     border-radius: 0;
+  }
+  .swatch-arc {
+    width: 60px;
+    height: 24px;
   }
   .swatch-box {
     fill: var(--surface);
