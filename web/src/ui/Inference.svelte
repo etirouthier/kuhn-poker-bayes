@@ -20,16 +20,22 @@
    * La sous-section #inf-concord compare les trois methodes exactes (elimination, arbre de cliques, enumeration de la loi jointe)
    * et le calculateur : concordance() calcule les egalites avec Rational.eq, le panneau les affiche. Aucune animation : l'etat
    * change instantanement avec la situation et l'ordre d'elimination.
-   * Les sous-sections suivantes (loi jointe, frequences, point de vue exterieur) viennent avec les plans suivants.
+   * La sous-section #inf-joint montre la loi jointe C1 x C2 a trois niveaux d'evidence (INF-08) : jointLevels() donne les
+   * cases, les genres et les totaux, JointTable les affiche. Le niveau choisi (jtStage) est un etat de lecture, la
+   * situation est lue du calculateur ; aucune animation.
+   * Les sous-sections suivantes (frequences, point de vue exterieur) viennent avec les plans suivants.
    */
   import { tick, untrack } from 'svelte'
+  import { bayesTable } from '../core/kuhn/calculator'
   import { concordance } from '../core/kuhn/concordance'
+  import { jointLevels } from '../core/kuhn/jointTable'
   import {
     ctBubble,
     ctPlayer,
     ctSituationKey,
     ctTrace,
     inferenceNetwork,
+    jtStage,
     veBubble,
     vePlayer,
     veOrder,
@@ -47,6 +53,7 @@
   import ConcordancePanel from './ConcordancePanel.svelte'
   import FactorBubble from './FactorBubble.svelte'
   import FactorShelf from './FactorShelf.svelte'
+  import JointTable from './JointTable.svelte'
   import NetworkGraph from './NetworkGraph.svelte'
   import OrderPicker from './OrderPicker.svelte'
   import PlayerControls from './PlayerControls.svelte'
@@ -142,6 +149,10 @@
   // ---- Concordance (INF-07) : trois methodes et le calculateur, comparees par le moteur ; aucun etat propre. ----
   const concord = $derived(concordance(inferenceNetwork(), scenario.c2, scenario.a1, veOrder()))
 
+  // ---- Loi jointe (INF-08) : les trois niveaux sont calcules ensemble, le niveau choisi est lu dans jtStage. ----
+  const joint = $derived(jointLevels(inferenceNetwork(), scenario.c2, scenario.a1))
+  const bayes = $derived(bayesTable(inferenceNetwork(), scenario.c2, scenario.a1))
+
   async function ctClose(id: string): Promise<void> {
     ctBubble.open = null
     await tick()
@@ -165,6 +176,7 @@
     <a href="#inf-elimination">{t('inf.nav.elim')}</a>
     <a href="#inf-cliques">{t('inf.nav.cliques')}</a>
     <a href="#inf-concord">{t('inf.nav.concord')}</a>
+    <a href="#inf-joint">{t('inf.nav.joint')}</a>
   </nav>
 
   <div class="recap" data-testid="inf-recap">
@@ -297,6 +309,19 @@
   <section id="inf-concord" class="sub" aria-labelledby="inf-concord-title">
     <h3 id="inf-concord-title">{t('cc.title')}</h3>
     <ConcordancePanel data={concord} c2={scenario.c2} a1={scenario.a1} />
+  </section>
+
+  <section id="inf-joint" class="sub" aria-labelledby="inf-joint-title">
+    <h3 id="inf-joint-title">{t('jt.title')}</h3>
+    <p>{t('jt.lead')}</p>
+    <JointTable
+      levels={joint}
+      stage={jtStage.value}
+      c2={scenario.c2}
+      a1={scenario.a1}
+      {bayes}
+      onstage={(s) => (jtStage.value = s)}
+    />
   </section>
 </section>
 

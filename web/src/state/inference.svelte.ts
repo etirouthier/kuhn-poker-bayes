@@ -7,6 +7,7 @@
 import type { CtTrace, VeTrace } from '../core/bn/trace'
 import { cliqueTrace } from '../core/kuhn/cliques'
 import { QUERY, eliminableVariables, eliminationTrace } from '../core/kuhn/elimination'
+import type { JointLevelName } from '../core/kuhn/jointTable'
 import { comparisonEntries, moveInOrder, namedOrders, orderCost, type ComparisonEntry, type OrderCost } from '../core/kuhn/orders'
 import { NASH_P2, kuhnNetwork, type KuhnNetwork } from '../core/kuhn/network'
 import { RationalField } from '../core/num/field'
@@ -138,3 +139,11 @@ export const ctPlayer = createPlayer(() => ctStepCount)
 
 /** Facteur dont la bulle est ouverte dans l'arbre de cliques (id de la trace), ou null ; distinct de `veBubble`. */
 export const ctBubble = $state({ open: null as string | null })
+
+/**
+ * Niveau d'evidence montre par la loi jointe (INF-08) : aucune, l'action de J1, ou l'action de J1 et la carte de J2.
+ * Au niveau du module, comme `vePlayer` : la bascule de langue ne le recree pas, et changer la situation du calculateur
+ * ne le change pas (le niveau est un choix de lecture, pas une donnee de la situation). Un objet, car un etat reassigne
+ * ne peut pas etre exporte.
+ */
+export const jtStage = $state({ value: 'all' as JointLevelName })
