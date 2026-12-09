@@ -207,12 +207,15 @@ describe('sous-section #inf-joint dans la page Inference', () => {
 const fill = (text: string, params: Record<string, string>): string =>
   text.replace(/\{(\w+)\}/g, (whole, name: string) => params[name] ?? whole)
 
-/** Texte visible d'un fragment : balises et commentaires retires, espaces ramenes a un seul. */
+/**
+ * Texte visible d'un fragment : balises et commentaires retires, espaces ASCII ramenes a un seul. Les espaces
+ * insecables (dont le separateur de milliers francais, U+202F) restent intacts : `\s` les avalerait.
+ */
 const visibleText = (markup: string): string =>
   markup
     .replace(/<!--.*?-->/g, '')
     .replace(/<[^>]*>/g, ' ')
-    .replace(/\s+/g, ' ')
+    .replace(/[ \t\r\n]+/g, ' ')
     .trim()
 
 function tree(): string {

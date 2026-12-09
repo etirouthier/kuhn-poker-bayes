@@ -23,11 +23,14 @@
    * La sous-section #inf-joint montre la loi jointe C1 x C2 a trois niveaux d'evidence (INF-08) : jointLevels() donne les
    * cases, les genres et les totaux, JointTable les affiche. Le niveau choisi (jtStage) est un etat de lecture, la
    * situation est lue du calculateur ; aucune animation.
-   * Les sous-sections suivantes (frequences, point de vue exterieur) viennent avec les plans suivants.
+   * La sous-section #inf-freq compte les memes probabilites sur 1 000 donnes (INF-09) : naturalFrequencies() donne les
+   * effectifs exacts, leur arrondi et le posterior exact, FrequencyTree les affiche ; aucune animation.
+   * La sous-section suivante (point de vue exterieur) vient avec les plans suivants.
    */
   import { tick, untrack } from 'svelte'
   import { bayesTable } from '../core/kuhn/calculator'
   import { concordance } from '../core/kuhn/concordance'
+  import { naturalFrequencies } from '../core/kuhn/frequencies'
   import { jointLevels } from '../core/kuhn/jointTable'
   import {
     ctBubble,
@@ -53,6 +56,7 @@
   import ConcordancePanel from './ConcordancePanel.svelte'
   import FactorBubble from './FactorBubble.svelte'
   import FactorShelf from './FactorShelf.svelte'
+  import FrequencyTree from './FrequencyTree.svelte'
   import JointTable from './JointTable.svelte'
   import NetworkGraph from './NetworkGraph.svelte'
   import OrderPicker from './OrderPicker.svelte'
@@ -153,6 +157,9 @@
   const joint = $derived(jointLevels(inferenceNetwork(), scenario.c2, scenario.a1))
   const bayes = $derived(bayesTable(inferenceNetwork(), scenario.c2, scenario.a1))
 
+  // ---- Frequences naturelles (INF-09) : effectifs exacts et arrondis du moteur, posterior exact. ----
+  const frequencies = $derived(naturalFrequencies(inferenceNetwork(), scenario.c2, scenario.a1))
+
   async function ctClose(id: string): Promise<void> {
     ctBubble.open = null
     await tick()
@@ -177,6 +184,7 @@
     <a href="#inf-cliques">{t('inf.nav.cliques')}</a>
     <a href="#inf-concord">{t('inf.nav.concord')}</a>
     <a href="#inf-joint">{t('inf.nav.joint')}</a>
+    <a href="#inf-freq">{t('inf.nav.freq')}</a>
   </nav>
 
   <div class="recap" data-testid="inf-recap">
@@ -322,6 +330,10 @@
       {bayes}
       onstage={(s) => (jtStage.value = s)}
     />
+  </section>
+
+  <section id="inf-freq" class="sub" aria-labelledby="inf-freq-title">
+    <FrequencyTree data={frequencies} c2={scenario.c2} a1={scenario.a1} {bayes} />
   </section>
 </section>
 
