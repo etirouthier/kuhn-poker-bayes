@@ -218,4 +218,12 @@ export const en = {
   'fig.arc.flow': 'Dashes: the numbers flow in this direction, the arrowhead marks the destination.',
   'fig.node.aria': '{v}: {state}',
   've.figure.alt': 'Animated Bayesian network, step {k} of {n}: {title}.',
+
+  'fac.shelf.title': 'Factors at this step',
+  'fac.shelf.none': 'No factor exists yet at this step.',
+  'fac.kind.cpd': 'CPD',
+  'fac.kind.raw': 'unnormalized',
+  'fac.kind.dist': 'probability distribution (sums to 1)',
+  'fac.role.created': 'created',
+  'fac.role.used': 'used',
 } satisfies Record<MessageKey, string>

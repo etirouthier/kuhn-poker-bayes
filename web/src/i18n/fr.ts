@@ -228,6 +228,14 @@ export const fr = {
   'fig.arc.flow': 'Tirets : les nombres circulent dans ce sens, la pointe indique l’arrivée.',
   'fig.node.aria': '{v} : {state}',
   've.figure.alt': 'Réseau bayésien animé, étape {k} sur {n} : {title}.',
+
+  'fac.shelf.title': 'Facteurs à cette étape',
+  'fac.shelf.none': 'Aucun facteur n’existe encore à cette étape.',
+  'fac.kind.cpd': 'CPD',
+  'fac.kind.raw': 'non normalisé',
+  'fac.kind.dist': 'loi de probabilité (somme 1)',
+  'fac.role.created': 'créé',
+  'fac.role.used': 'utilisé',
 }
 
 export type MessageKey = keyof typeof fr
