@@ -1,13 +1,20 @@
 import { readFileSync } from 'node:fs'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { render } from 'svelte/server'
 import { Factor } from '../src/core/bn/factor'
 import { RationalField } from '../src/core/num/field'
 import { Rational } from '../src/core/num/rational'
 import { bayesTable, type A1 } from '../src/core/kuhn/calculator'
-import { concordance } from '../src/core/kuhn/concordance'
+import { concordance, type Concordance } from '../src/core/kuhn/concordance'
 import { enumerationMasses } from '../src/core/kuhn/enumeration'
 import { CARDS, NASH_P2, kuhnNetwork, nashP1, type Card, type P2Cpd } from '../src/core/kuhn/network'
 import { eliminationTrace } from '../src/core/kuhn/elimination'
+import { en } from '../src/i18n/en'
+import { fr } from '../src/i18n/fr'
+import { setLocale } from '../src/state/locale.svelte'
+import BayesTable from '../src/ui/BayesTable.svelte'
+import ConcordancePanel from '../src/ui/ConcordancePanel.svelte'
+import ImpossibleBlock from '../src/ui/ImpossibleBlock.svelte'
 
 // INF-07 : l'elimination, l'arbre de cliques et l'enumeration de la loi jointe donnent les memes fractions,
 // et la table de Bayes du calculateur concorde. L'egalite est calculee par le moteur (Rational.eq).
@@ -153,5 +160,157 @@ describe('enumerationMasses : troisieme methode, parcours de la loi jointe', () 
     const e = enumerationMasses(net, 'D', 'mise')
     if (!table.ok || e.posterior === null) throw new Error('situation possible attendue')
     for (const row of table.rows) expect(e.posterior[row.card].eq(row.posterior)).toBe(true)
+  })
+})
+
+// ---- Rendu serveur du panneau (INF-07) et du bloc « observation impossible » partage ----
+
+const text = (markup: string): string =>
+  markup
+    .replace(/<!--.*?-->/g, '')
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/[ \t\r\n]+/g, ' ') // pas \s : les espaces insecables des dictionnaires restent tels quels
+    .trim()
+
+/** Balise ouvrante portant ce data-testid. */
+function tagOf(markup: string, testid: string): string {
+  const found = new RegExp(`<[^>]*data-testid="${testid}"[^>]*>`).exec(markup)
+  if (found === null) throw new Error(`data-testid="${testid}" absent du rendu`)
+  return found[0]
+}
+
+/** Contenu de l'element portant ce data-testid, jusqu'a sa balise fermante (l'element ne contient pas d'element de meme nom). */
+function elementOf(markup: string, testid: string): string {
+  const open = tagOf(markup, testid)
+  const name = /^<(\w+)/.exec(open)?.[1]
+  if (name === undefined) throw new Error('balise illisible')
+  const start = markup.indexOf(open) + open.length
+  return markup.slice(start, markup.indexOf(`</${name}>`, start))
+}
+
+const fill = (template: string, params: Record<string, string>): string =>
+  template.replace(/\{(\w+)\}/g, (whole, name: string) => params[name] ?? whole)
+
+describe('ImpossibleBlock extrait de BayesTable : le rendu de la phase 1 est inchange', () => {
+  afterEach(() => setLocale('fr'))
+
+  it('BayesTable sur une situation impossible : role="status", titre et corps de la phase 1', () => {
+    const table = bayesTable(kuhnNetwork(RationalField, parseCpd0(), NASH_P2), 'R', 'mise')
+    expect(table.ok).toBe(false)
+    for (const [lang, dict] of [['fr', fr], ['en', en]] as const) {
+      setLocale(lang)
+      const out = render(BayesTable, { props: { table, action: 'mise' } }).body
+      const tag = tagOf(out, 'impossible')
+      expect(tag).toContain('role="status"')
+      const block = text(out.slice(out.indexOf(tag)))
+      expect(block).toContain(dict['bayes.impossible.title'])
+      expect(block).toContain(fill(dict['bayes.impossible'], { action: dict['action.mise'] }))
+    }
+  })
+
+  it('BayesTable sur une situation possible : aucun bloc', () => {
+    const out = render(BayesTable, { props: { table: bayesTable(nashNet(), 'D', 'mise'), action: 'mise' } }).body
+    expect(out).not.toContain('data-testid="impossible"')
+  })
+
+  it('ImpossibleBlock : testid et corps en props, role="status", titre de la phase 1', () => {
+    const out = render(ImpossibleBlock, { props: { testid: 'concord-impossible', body: 'Corps propre' } }).body
+    expect(tagOf(out, 'concord-impossible')).toContain('role="status"')
+    expect(text(out)).toContain(fr['bayes.impossible.title'])
+    expect(text(out)).toContain('Corps propre')
+  })
+})
+
+describe('ConcordancePanel (INF-07)', () => {
+  afterEach(() => setLocale('fr'))
+  const panel = (data: Concordance, c2: Card, a1: A1): string => render(ConcordancePanel, { props: { data, c2, a1 } }).body
+
+  it('(D, mise) : lignes Z, V, R, toutes identiques, verdict positif, aucune alerte', () => {
+    const out = panel(concordance(nashNet(), 'D', 'mise', ORDER), 'D', 'mise')
+    for (const id of ['concord', 'concord-row-z', 'concord-row-V', 'concord-row-R', 'concord-verdict']) {
+      expect(out, id).toContain(`data-testid="${id}"`)
+    }
+    expect(out).not.toContain('data-testid="concord-row-D"')
+    for (const key of ['z', 'V', 'R']) {
+      const tag = tagOf(out, `concord-equal-${key}`)
+      expect(tag, key).toContain('data-equal="true"')
+      expect(text(elementOf(out, `concord-equal-${key}`)), key).toContain(fr['cc.equal.yes'])
+    }
+    expect(text(elementOf(out, 'concord-verdict'))).toContain(fr['cc.verdict.yes'])
+    expect(out).not.toContain('role="alert"')
+    expect(out).not.toContain('data-equal="false"')
+    expect(out).not.toContain('concord-impossible')
+    // tailles lues dans les traces
+    for (const size of ['36', '72', '216']) expect(text(out)).toContain(fill(fr['cc.maxsize'], { size }))
+    // note sur Z et methode d'enumeration
+    expect(text(out)).toContain(fr['cc.z.note'])
+    expect(text(out)).toContain(fr['cc.enum.desc'])
+  })
+
+  it('verification contre le calculateur : une ligne par carte possible, avec le posterior de la table de Bayes', () => {
+    const out = panel(concordance(nashNet(), 'D', 'mise', ORDER), 'D', 'mise')
+    expect(out).toContain('data-testid="concord-bayes-V"')
+    expect(out).toContain('data-testid="concord-bayes-R"')
+    expect(out).not.toContain('data-testid="concord-bayes-D"')
+    expect(elementOf(out, 'concord-bayes-V')).toContain('data-value="1/4"')
+    expect(elementOf(out, 'concord-bayes-R')).toContain('data-value="3/4"')
+    expect(text(elementOf(out, 'concord-bayes-V'))).toContain(fr['cc.equal.yes'])
+  })
+
+  it('chaque nombre passe par Frac : les trois cellules de la ligne V portent la meme valeur exacte', () => {
+    const out = panel(concordance(nashNet(), 'D', 'mise', ORDER), 'D', 'mise')
+    const row = elementOf(out, 'concord-row-V')
+    expect([...row.matchAll(/data-value="([^"]+)"/g)].map((m) => m[1])).toEqual(['1/4', '1/4', '1/4'])
+  })
+
+  it('ecart fabrique : « ≠ », cc.equal.no, data-equal="false" et bloc role="alert" avec cc.verdict.no', () => {
+    const real = concordance(nashNet(), 'D', 'mise', ORDER)
+    const forged: Concordance = {
+      ...real,
+      agree: false,
+      rows: real.rows.map((r) =>
+        r.key === 'R' ? { ...r, values: [r.values[0], r.values[1], Rational.of(1, 2)], equal: false } : r,
+      ),
+    }
+    const out = panel(forged, 'D', 'mise')
+    const tag = tagOf(out, 'concord-equal-R')
+    expect(tag).toContain('data-equal="false"')
+    const cell = text(elementOf(out, 'concord-equal-R'))
+    expect(cell).toContain('≠')
+    expect(cell).toContain(fr['cc.equal.no'])
+    expect(tagOf(out, 'concord-equal-V')).toContain('data-equal="true"')
+    expect(out).toContain('role="alert"')
+    const alert = /<[^>]*role="alert"[^>]*>[\s\S]*?<\/div>/.exec(out)?.[0] ?? ''
+    expect(text(alert)).toContain(fr['cc.verdict.no'])
+    expect(text(elementOf(out, 'concord-verdict'))).not.toContain(fr['cc.verdict.yes'])
+  })
+
+  it('observation impossible : ligne Z seule a 0, ImpossibleBlock, aucune ligne de carte, aucun NaN', () => {
+    const net = kuhnNetwork(RationalField, parseCpd0(), NASH_P2)
+    for (const lang of ['fr', 'en'] as const) {
+      setLocale(lang)
+      const dict = lang === 'fr' ? fr : en
+      const out = panel(concordance(net, 'R', 'mise', ORDER), 'R', 'mise')
+      expect(out).toContain('data-testid="concord-row-z"')
+      expect(out).not.toMatch(/data-testid="concord-row-[VDR]"/)
+      expect(out).not.toMatch(/data-testid="concord-bayes-/)
+      const tag = tagOf(out, 'concord-impossible')
+      expect(tag).toContain('role="status"')
+      expect(text(out.slice(out.indexOf(tag)))).toContain(dict['cc.impossible.body'])
+      expect([...elementOf(out, 'concord-row-z').matchAll(/data-value="([^"]+)"/g)].map((m) => m[1])).toEqual(['0', '0', '0'])
+      expect(out).not.toContain('NaN')
+      expect(out).not.toContain('role="alert"')
+    }
+  })
+
+  it('en anglais : les en-tetes de methode et la ligne Z sont traduits', () => {
+    setLocale('en')
+    const out = panel(concordance(nashNet(), 'D', 'mise', ORDER), 'D', 'mise')
+    for (const key of ['cc.method.ve', 'cc.method.ct', 'cc.method.enum', 'cc.col.equal'] as const) {
+      expect(text(out), key).toContain(en[key])
+    }
+    expect(text(elementOf(out, 'concord-row-z'))).toContain(
+      fill(en['cc.row.z'], { c2: en['card.D.name'], a1: en['action.mise'] }),
+    )
   })
 })
