@@ -16,7 +16,7 @@
   import { Rational } from '../core/num/rational'
   import { mulberry32 } from '../core/rng'
   import { t } from '../state/locale.svelte'
-  import { currentP1, scenario } from '../state/scenario.svelte'
+  import { currentP1, scenario, setA1 } from '../state/scenario.svelte'
   import Frac from './Frac.svelte'
 
   type Hand = { c1: Card; c2: Card; a1: A1; a2: A2 | null; a3: A3 | null }
@@ -78,7 +78,7 @@
 
   function analyse(): void {
     scenario.c2 = hand.c2
-    scenario.a1 = hand.a1
+    setA1(hand.a1)
   }
 </script>
 

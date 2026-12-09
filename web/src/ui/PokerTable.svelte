@@ -2,12 +2,12 @@
   /**
    * Table de poker stylisee (D-04) : l'apprenant choisit la carte de J2 et l'action observee de J1.
    * La carte de J1 reste de dos : le calculateur n'en montre que la loi a posteriori.
-   * Un clic assigne scenario.c2 ou scenario.a1 ; le module du store n'est pas modifie ici.
+   * Un clic assigne scenario.c2 ou passe par setA1 (qui remet les coups observes de l'exterieur a leur defaut).
    * La selection ne repose jamais sur la couleur seule : bordure epaissie, coche, libelle en gras.
    */
   import { CARDS } from '../core/kuhn/network'
   import { t } from '../state/locale.svelte'
-  import { scenario } from '../state/scenario.svelte'
+  import { scenario, setA1 } from '../state/scenario.svelte'
 
   const ACTIONS = ['mise', 'check'] as const
 
@@ -35,7 +35,7 @@
             class:selected
             aria-pressed={selected}
             data-testid={`a1-${action}`}
-            onclick={() => (scenario.a1 = action)}
+            onclick={() => setA1(action)}
           >
             <svg class="token" viewBox="0 0 24 24" width="12" height="12" aria-hidden="true" focusable="false">
               <circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2" />
