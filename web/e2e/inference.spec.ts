@@ -272,3 +272,56 @@ test('la bascule de langue garde l\'etape, la vitesse et l\'etat de lecture', as
   await expect(controls).toHaveAttribute('data-playing', 'false')
   await expect(page.getByTestId('ve-play')).toHaveText(en['ctl.play'])
 })
+
+// Figure animee du reseau (INF-04, WEB-08) : l'etat de chaque noeud vient du frame de l'etape courante.
+test('la figure animee montre l\'etat de chaque noeud : A2 en cours a la somme, puis elimine', async ({ page }) => {
+  await openAtStart(page)
+  await expect(page.getByTestId('ve-figure')).toBeVisible()
+  await expect(page.getByTestId('ve-figure')).toHaveAttribute('role', 'img')
+  for (const v of ['C1', 'C2', 'A1', 'A2', 'A3']) await expect(page.getByTestId(`ve-node-${v}`)).toBeVisible()
+
+  // Etape 0 : rien n'est observe, C1 est la requete.
+  await expect(page.getByTestId('ve-node-C1')).toHaveAttribute('data-state', 'query')
+  await expect(page.getByTestId('ve-node-A2')).toHaveAttribute('data-state', 'idle')
+
+  // Trois appuis : etape « Sommer (eliminer A2) » (ordre topologique A2, A3).
+  const next = page.getByTestId('ve-next')
+  for (let i = 0; i < 3; i += 1) await next.click()
+  await expect(page.getByTestId('ve-caption')).toHaveAttribute('data-kind', 'sum')
+  await expect(page.getByTestId('ve-node-A2')).toHaveAttribute('data-state', 'active')
+  await expect(page.getByTestId('ve-node-C2')).toHaveAttribute('data-state', 'observed')
+  await expect(page.getByTestId('ve-node-A1')).toHaveAttribute('data-state', 'observed')
+  await expect(page.getByTestId('ve-legend-active')).toContainText(fr['fig.state.active'])
+
+  // Une etape plus loin : A2 est elimine, A3 prend la main.
+  await next.click()
+  await expect(page.getByTestId('ve-node-A2')).toHaveAttribute('data-state', 'eliminated')
+  await expect(page.getByTestId('ve-node-A3')).toHaveAttribute('data-state', 'active')
+  await expect(page.getByTestId('ve-legend-eliminated')).toContainText(fr['fig.state.eliminated'])
+})
+
+test('la figure animee suit la langue et son nom accessible vient de la legende d\'etape', async ({ page }) => {
+  await openAtStart(page)
+  await expect(page.getByTestId('ve-figure')).toHaveAttribute('aria-labelledby', 've-caption-title')
+  await expect(page.locator('#ve-caption-title')).toHaveText(fr['ve.s.start.t'])
+  await page.getByTestId('lang-toggle').click()
+  await expect(page.locator('#ve-caption-title')).toHaveText(en['ve.s.start.t'])
+  await expect(page.getByTestId('ve-legend')).toContainText(en['fig.legend.title'])
+})
+
+test('les deux figures cohabitent : marqueurs et data-testid uniques, lien de #reseau vers #inference', async ({
+  page,
+}) => {
+  await page.goto('./')
+  await expect(page.locator('#ve-arrow')).toHaveCount(1)
+  await expect(page.locator('#net-arrow')).toHaveCount(1)
+  await expect(page.getByTestId('network-figure')).toHaveCount(1)
+  await expect(page.getByTestId('ve-figure')).toHaveCount(1)
+  await expect(page.getByTestId('node-A2')).toHaveCount(1)
+  await expect(page.getByTestId('ve-node-A2')).toHaveCount(1)
+
+  const link = page.locator('#reseau').getByRole('link', { name: fr['net.more'], exact: true })
+  await expect(link).toHaveAttribute('href', '#inference')
+  await link.click()
+  await expect(page).toHaveURL(/#inference$/)
+})

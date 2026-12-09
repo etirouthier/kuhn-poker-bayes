@@ -55,7 +55,7 @@
     </table>
   </div>
 
-  <p class="soon">{t('net.soon')}</p>
+  <p class="more"><a href="#inference">{t('net.more')}</a></p>
 </section>
 
 <style>
@@ -117,11 +117,15 @@
   tbody th {
     font-weight: var(--weight-regular);
   }
-  .soon {
+  .more {
     margin: var(--space-md) 0 0;
-    font-size: var(--size-label);
-    line-height: var(--lh-label);
-    color: var(--text-muted);
+  }
+  .more a {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--touch-min);
+    color: var(--accent);
+    text-decoration: underline;
   }
   @media (min-width: 640px) {
     section {
