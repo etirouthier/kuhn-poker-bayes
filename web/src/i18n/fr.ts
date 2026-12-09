@@ -191,6 +191,36 @@ export const fr = {
   've.intro':
     'On part des cinq CPD, vues comme des facteurs (des tables de nombres). On fixe l’évidence, puis on élimine une à une les variables ni observées ni demandées : {vars}. Il ne reste que C1, la carte cherchée.',
 
+  // Ordre d’élimination (INF-05) et tailles des facteurs intermédiaires.
+  've.order.title': 'Ordre d’élimination',
+  've.order.group': 'Choix de l’ordre',
+  've.order.topo': 'Topologique (parents d’abord)',
+  've.order.inverse': 'Inverse (enfants d’abord)',
+  've.order.libre': 'Libre',
+  've.order.hint': 'L’ordre ne change pas le résultat, seulement la taille des facteurs intermédiaires.',
+  've.order.current': 'Ordre actuel : {order}',
+  've.order.up': 'Monter {v} dans l’ordre',
+  've.order.down': 'Descendre {v} dans l’ordre',
+  've.order.moved': '{v} est maintenant en position {rank}.',
+  've.order.at.top': '{v} est déjà en tête de l’ordre.',
+  've.order.at.bottom': '{v} est déjà en dernière position.',
+  've.sizes.title': 'Taille des facteurs intermédiaires',
+  've.sizes.def':
+    'La taille d’un facteur est son nombre de cases : le produit des tailles des domaines de ses variables, cases impossibles comprises.',
+  've.sizes.step': 'Élimination',
+  've.sizes.product': 'Produit (avant la somme)',
+  've.sizes.result': 'Après la somme',
+  've.sizes.none': 'aucun',
+  've.sizes.cells': '{size} cases',
+  've.sizes.bar.note': 'La longueur d’une barre est proportionnelle au nombre de cases.',
+  've.sizes.compare': 'Comparaison des ordres',
+  've.sizes.max': 'Plus grand facteur',
+  've.sizes.total': 'Total des cases des tables créées',
+  've.sizes.best': 'plus économe',
+  've.sizes.tie': 'tailles égales',
+  've.sizes.current': 'ordre choisi',
+  've.sizes.now': 'en cours',
+
   // Légendes des étapes de l’élimination de variables.
   've.s.start.t': 'Le réseau au départ',
   've.s.start.c':

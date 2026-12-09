@@ -510,3 +510,108 @@ test('changer la situation ferme la bulle', async ({ page }) => {
   await expect(page.getByTestId('ve-bubble')).toHaveCount(0)
   await expect(page.getByTestId('ve-caption')).toHaveAttribute('data-step', '0')
 })
+
+// Ordre d'elimination et tailles (INF-05). Les tailles entieres sont fixees par les domaines et l'evidence, donc
+// identiques pour la situation par defaut : (36, 48) pour A2 puis A3, (36, 27) pour A3 puis A2 (testees aussi par
+// tests/order.test.ts sur les 66 situations). Les textes viennent des dictionnaires.
+const cells = (size: number): string => fr['ve.sizes.cells'].replace('{size}', String(size))
+const fill = (text: string, params: Record<string, string>): string =>
+  text.replace(/\{(\w+)\}/g, (whole, name: string) => params[name] ?? whole)
+
+test('la comparaison des ordres : « plus econome » sur l\'ordre inverse seulement, avec les tailles du moteur', async ({
+  page,
+}) => {
+  await openAtStart(page)
+  const sizes = page.getByTestId('ve-sizes')
+  await expect(sizes).toBeVisible()
+  const topo = sizes.getByTestId('ve-sizes-row-topo')
+  const inverse = sizes.getByTestId('ve-sizes-row-inverse')
+  await expect(inverse).toContainText(fr['ve.sizes.best'])
+  await expect(topo).not.toContainText(fr['ve.sizes.best'])
+  await expect(topo).toContainText(cells(36))
+  await expect(topo).toContainText(cells(48))
+  await expect(inverse).toContainText(cells(36))
+  await expect(inverse).toContainText(cells(27))
+  await expect(topo).toContainText(fr['ve.sizes.current'])
+  await expect(sizes.getByTestId('ve-sizes-tie')).toHaveCount(0)
+  await expect(sizes.locator('[data-testid^="ve-sizes-row-"]')).toHaveCount(2)
+})
+
+test('choisir l\'ordre inverse remet l\'animation a l\'etape 0, en pause, et l\'annonce', async ({ page }) => {
+  await openAtStart(page)
+  const next = page.getByTestId('ve-next')
+  await next.click()
+  await next.click()
+  await expect(page.getByTestId('ve-caption')).toHaveAttribute('data-step', '2')
+
+  await page.getByTestId('ve-order-inverse').check()
+  await expect(page.getByTestId('ve-caption')).toHaveAttribute('data-step', '0')
+  await expect(page.getByTestId('ve-controls')).toHaveAttribute('data-playing', 'false')
+  await expect(page.getByTestId('ve-status')).toHaveText(fr['ctl.reset.auto'])
+  await expect(page.getByTestId('ve-order-current')).toContainText('A3 → A2')
+  await expect(page.getByTestId('ve-sizes-row-inverse')).toContainText(fr['ve.sizes.current'])
+  // A3 est elimine en premier : un seul facteur le contient, donc aucun produit, et le facteur somme est celui de 36 cases.
+  const first = page.getByTestId('ve-sizes-product-A3')
+  await expect(first).toContainText(fr['ve.sizes.none'])
+  await expect(first).toContainText(cells(36))
+})
+
+test('avec l\'ordre inverse, la somme de A2 (cinq appuis) n\'a aucun arc en flux', async ({ page }) => {
+  await openAtStart(page)
+  await page.getByTestId('ve-order-inverse').check()
+  const next = page.getByTestId('ve-next')
+  for (let i = 0; i < 5; i += 1) await next.click()
+  await expect(page.getByTestId('ve-caption')).toHaveAttribute('data-step', '5')
+  await expect(page.getByTestId('ve-caption')).toHaveAttribute('data-kind', 'sum')
+  await expect(page.getByTestId('ve-sizes-step-A2')).toHaveAttribute('aria-current', 'step')
+  await expect(page.getByTestId('ve-figure').locator('[data-state="flow"]')).toHaveCount(0)
+})
+
+test('l\'ordre libre part de l\'ordre actif ; monter en tete et descendre en queue annoncent la borne', async ({
+  page,
+}) => {
+  await openAtStart(page)
+  await page.getByTestId('ve-order-inverse').check()
+  await page.getByTestId('ve-order-libre').check()
+  const items = page.getByTestId('ve-order-list').locator('.var')
+  await expect(items).toHaveText(['A3', 'A2'])
+
+  const up = page.getByTestId('ve-order-up-A3')
+  await expect(up).toHaveAttribute('aria-disabled', 'true')
+  await expect(up).not.toHaveAttribute('disabled', /.*/)
+  await up.click()
+  await expect(page.getByTestId('ve-order-status')).toHaveText(fill(fr['ve.order.at.top'], { v: 'A3' }))
+  await expect(items).toHaveText(['A3', 'A2'])
+
+  const bottom = page.getByTestId('ve-order-down-A2')
+  await expect(bottom).toHaveAttribute('aria-disabled', 'true')
+  await bottom.click()
+  await expect(page.getByTestId('ve-order-status')).toHaveText(fill(fr['ve.order.at.bottom'], { v: 'A2' }))
+})
+
+test('descendre A3 donne A2 puis A3, annonce la position, remet l\'animation a zero et garde deux lignes de comparaison', async ({
+  page,
+}) => {
+  await openAtStart(page)
+  await page.getByTestId('ve-order-inverse').check()
+  await page.getByTestId('ve-order-libre').check()
+  const next = page.getByTestId('ve-next')
+  await next.click()
+  await next.click()
+  await expect(page.getByTestId('ve-caption')).toHaveAttribute('data-step', '2')
+
+  await page.getByTestId('ve-order-down-A3').click()
+  await expect(page.getByTestId('ve-order-list').locator('.var')).toHaveText(['A2', 'A3'])
+  await expect(page.getByTestId('ve-order-status')).toHaveText(fill(fr['ve.order.moved'], { v: 'A3', rank: '2' }))
+  await expect(page.getByTestId('ve-caption')).toHaveAttribute('data-step', '0')
+  await expect(page.getByTestId('ve-order-current')).toContainText('A2 → A3')
+  await expect(page.getByTestId('ve-sizes').locator('[data-testid^="ve-sizes-row-"]')).toHaveCount(2)
+  await expect(page.getByTestId('ve-sizes-row-topo')).toContainText(fr['ve.sizes.current'])
+})
+
+test('un changement d\'ordre ferme la bulle ouverte', async ({ page }) => {
+  const { bubble } = await openTau1(page)
+  await expect(bubble).toBeVisible()
+  await page.getByTestId('ve-order-inverse').check()
+  await expect(page.getByTestId('ve-bubble')).toHaveCount(0)
+})

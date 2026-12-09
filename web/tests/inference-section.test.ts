@@ -3,10 +3,19 @@ import { render } from 'svelte/server'
 import { nashCursors } from '../src/core/kuhn/presets'
 import { en } from '../src/i18n/en'
 import { fr } from '../src/i18n/fr'
-import { veBubble, vePlayer, veSituationKey, veTrace } from '../src/state/inference.svelte'
+import {
+  moveFree,
+  setOrderMode,
+  veBubble,
+  vePlayer,
+  veOrderCosts,
+  veSituationKey,
+  veTrace,
+} from '../src/state/inference.svelte'
 import { setLocale } from '../src/state/locale.svelte'
 import { scenario, setCursor } from '../src/state/scenario.svelte'
 import Inference from '../src/ui/Inference.svelte'
+import SizeTable from '../src/ui/SizeTable.svelte'
 
 // Rendu serveur de la section #inference : le module lit le scenario du calculateur, ne l'ecrit jamais.
 
@@ -29,6 +38,7 @@ function resetScenario() {
   scenario.a1 = 'mise'
   scenario.profile = 'nash'
   scenario.cursors = nashCursors(2)
+  setOrderMode('topo')
   vePlayer.reset()
   veBubble.open = null
   setLocale('fr')
@@ -314,5 +324,178 @@ describe('section #inference, bulle d\'un facteur (INF-04)', () => {
     expect(bubbleTag(html())).toBeNull()
     vePlayer.goto(5)
     expect(bubbleTag(html())).toBeNull()
+  })
+})
+
+describe('section #inference, ordre d\'elimination et tailles (INF-05)', () => {
+  const blockOf = (markup: string, tag: string, testid: string): string =>
+    new RegExp(`<${tag}[^>]*data-testid="${testid}"[^>]*>[\\s\\S]*?</${tag}>`).exec(markup)?.[0] ?? ''
+  const rowOf = (markup: string, id: string): string => blockOf(markup, 'tr', `ve-sizes-row-${id}`)
+  const cells = (size: number): string => fill(fr['ve.sizes.cells'], { size: String(size) })
+
+  it('propose trois pastilles radio, la topologique cochee, et aucune liste libre', () => {
+    const out = html()
+    for (const m of ['topo', 'inverse', 'libre'] as const) {
+      expect(tagOf(out, `ve-order-${m}`)).toContain('type="radio"')
+      expect(out).toContain(fr[`ve.order.${m}`])
+    }
+    expect(tagOf(out, 've-order-topo')).toContain('checked')
+    expect(tagOf(out, 've-order-inverse')).not.toContain('checked')
+    expect(out).toContain(fr['ve.order.hint'])
+    expect(out).toContain(fill(fr['ve.order.current'], { order: 'A2 → A3' }))
+    expect(out).not.toContain('data-testid="ve-order-list"')
+    // L'ordre est place avant les controles du lecteur.
+    expect(out.indexOf('data-testid="ve-order"')).toBeLessThan(out.indexOf('data-testid="ve-controls"'))
+  })
+
+  it('le mode inverse coche sa pastille et nomme la sequence venue du moteur', () => {
+    setOrderMode('inverse')
+    const out = html()
+    expect(tagOf(out, 've-order-inverse')).toContain('checked')
+    expect(out).toContain(fill(fr['ve.order.current'], { order: 'A3 → A2' }))
+  })
+
+  it('le mode libre liste les variables, avec monter et descendre en aria-disabled aux bornes (jamais disabled)', () => {
+    setOrderMode('inverse')
+    setOrderMode('libre')
+    const out = html()
+    const list = blockOf(out, 'ol', 've-order-list')
+    expect(list.indexOf('ve-order-item-A3')).toBeGreaterThanOrEqual(0)
+    expect(list.indexOf('ve-order-item-A3')).toBeLessThan(list.indexOf('ve-order-item-A2'))
+    expect(tagOf(out, 've-order-up-A3')).toContain('aria-disabled="true"')
+    expect(tagOf(out, 've-order-down-A3')).not.toContain('aria-disabled')
+    expect(tagOf(out, 've-order-up-A2')).not.toContain('aria-disabled')
+    expect(tagOf(out, 've-order-down-A2')).toContain('aria-disabled="true"')
+    for (const id of ['up-A3', 'down-A3', 'up-A2', 'down-A2']) {
+      expect(tagOf(out, `ve-order-${id}`)).not.toMatch(/\sdisabled(=|\s|>)/)
+    }
+    expect(tagOf(out, 've-order-up-A3')).toContain(`aria-label="${fill(fr['ve.order.up'], { v: 'A3' })}"`)
+    expect(tagOf(out, 've-order-status')).toContain('role="status"')
+    expect(moveFree(0, 1)).toBe(true)
+    expect(html()).toContain(fill(fr['ve.order.current'], { order: 'A2 → A3' }))
+  })
+
+  it('la comparaison a deux lignes ; la pastille « plus econome » est sur l\'ordre inverse seulement, sans egalite', () => {
+    const out = html()
+    expect(rowOf(out, 'topo')).not.toBe('')
+    expect(rowOf(out, 'inverse')).not.toBe('')
+    expect(out).not.toContain('data-testid="ve-sizes-row-libre"')
+    expect(rowOf(out, 'inverse')).toContain(fr['ve.sizes.best'])
+    expect(rowOf(out, 'topo')).not.toContain(fr['ve.sizes.best'])
+    expect(out).not.toContain('data-testid="ve-sizes-tie"')
+    expect(out).not.toContain(fr['ve.sizes.tie'])
+  })
+
+  it('les lignes de comparaison montrent les entiers du moteur et marquent l\'ordre choisi', () => {
+    const out = html()
+    const costs = veOrderCosts()
+    for (const entry of costs) {
+      const row = rowOf(out, entry.id)
+      expect(row).toContain(cells(entry.cost.maxSize))
+      expect(row).toContain(cells(entry.cost.createdTotal))
+    }
+    // Plus grand facteur et total de la reference : (36, 48) puis (36, 27).
+    expect(rowOf(out, 'topo')).toContain(cells(48))
+    expect(rowOf(out, 'inverse')).toContain(cells(27))
+    expect(rowOf(out, 'topo')).toContain(fr['ve.sizes.current'])
+    expect(rowOf(out, 'inverse')).not.toContain(fr['ve.sizes.current'])
+    setOrderMode('inverse')
+    const inverse = html()
+    expect(rowOf(inverse, 'inverse')).toContain(fr['ve.sizes.current'])
+    expect(rowOf(inverse, 'topo')).not.toContain(fr['ve.sizes.current'])
+  })
+
+  it('la table de l\'ordre choisi a une ligne par variable, avec produit et resultat', () => {
+    const out = html()
+    expect(blockOf(out, 'tr', 've-sizes-step-A2')).toContain(cells(36))
+    expect(blockOf(out, 'td', 've-sizes-product-A2')).toContain('data-factor="pi_1"')
+    expect(blockOf(out, 'td', 've-sizes-result-A2')).toContain('data-factor="tau_1"')
+    expect(out.indexOf('ve-sizes-step-A2')).toBeLessThan(out.indexOf('ve-sizes-step-A3'))
+    // Une etape a facteur unique : « aucun » produit, puis le facteur somme et sa taille.
+    const single = blockOf(out, 'td', 've-sizes-product-A3')
+    expect(single).toContain(fr['ve.sizes.none'])
+    expect(single).toContain('data-factor="tau_1"')
+    expect(single).toContain(cells(9))
+    expect(out).toContain(fr['ve.sizes.bar.note'])
+    expect(out).toContain(fr['ve.sizes.def'])
+  })
+
+  it('avec l\'ordre inverse, A3 est en premier : aucun produit, le facteur unique f_A3|e de 36 cases', () => {
+    setOrderMode('inverse')
+    const out = html()
+    expect(out.indexOf('ve-sizes-step-A3')).toBeLessThan(out.indexOf('ve-sizes-step-A2'))
+    const product = blockOf(out, 'td', 've-sizes-product-A3')
+    expect(product).toContain(fr['ve.sizes.none'])
+    expect(product).toContain('data-factor="f_A3|e"')
+    expect(product).toContain(cells(36))
+    // La formule de la taille vient des domaines de la trace, en texte masque.
+    expect(product).toContain(fill(fr['fac.size.var'], { v: 'C1', n: '3' }))
+    expect(product).toContain('title=')
+  })
+
+  it('la ligne de l\'etape courante porte aria-current et « en cours » ; les autres restent lisibles', () => {
+    expect(html()).not.toContain('aria-current="step"')
+    vePlayer.goto(3)
+    const out = html()
+    const a2 = blockOf(out, 'tr', 've-sizes-step-A2')
+    const a3 = blockOf(out, 'tr', 've-sizes-step-A3')
+    expect(a2).toContain('aria-current="step"')
+    expect(a2).toContain(fr['ve.sizes.now'])
+    expect(a3).not.toContain('aria-current')
+    expect(a3).not.toContain(fr['ve.sizes.now'])
+    vePlayer.goto(4)
+    const next = html()
+    expect(blockOf(next, 'tr', 've-sizes-step-A3')).toContain('aria-current="step"')
+    expect(blockOf(next, 'tr', 've-sizes-step-A2')).not.toContain('aria-current')
+  })
+
+  it('des couts egaux affichent « tailles egales », sans aucune pastille (T-02-12)', () => {
+    const [first] = veOrderCosts()
+    const equal = veOrderCosts().map((entry) => ({ ...entry, cost: first!.cost }))
+    const out = render(SizeTable, { props: { trace: veTrace(), step: 0, costs: equal } }).body
+    expect(tagOf(out, 've-sizes-tie')).toContain('<p')
+    expect(out).toContain(fr['ve.sizes.tie'])
+    expect(out).not.toContain(fr['ve.sizes.best'])
+    expect(out).not.toContain('data-best="true"')
+  })
+
+  it('la barre est proportionnelle : la plus grande taille remplit la barre, les autres moins', () => {
+    const out = html()
+    expect(blockOf(out, 'td', 've-sizes-product-A2')).toContain('width: 100%')
+    const result = blockOf(out, 'td', 've-sizes-result-A2')
+    expect(result).toContain('width: 25%')
+    expect(result).not.toContain('width: 100%')
+  })
+
+  it('suit la langue : textes anglais, memes entiers', () => {
+    setLocale('en')
+    const out = html()
+    expect(out).toContain(en['ve.sizes.title'])
+    expect(out).toContain(en['ve.order.hint'])
+    expect(rowOf(out, 'inverse')).toContain(en['ve.sizes.best'])
+    expect(rowOf(out, 'inverse')).toContain(fill(en['ve.sizes.cells'], { size: '27' }))
+    expect(out).not.toContain(fr['ve.sizes.title'])
+  })
+
+  it('changer l\'ordre remet l\'animation a l\'etape 0, en pause, et annonce ctl.reset.auto', () => {
+    vePlayer.syncSituation(veSituationKey())
+    vePlayer.play()
+    vePlayer.goto(3)
+    setOrderMode('inverse')
+    expect(vePlayer.syncSituation(veSituationKey())).toBe(true)
+    expect(vePlayer.step).toBe(0)
+    expect(vePlayer.playing).toBe(false)
+    expect(html()).toContain(fr['ctl.reset.auto'])
+  })
+
+  it('la figure suit l\'ordre : avec l\'ordre inverse, la somme de A2 n\'a aucun arc en flux', () => {
+    setOrderMode('inverse')
+    const trace = veTrace()
+    const sumA2 = trace.steps.findIndex((s) => s.kind === 'sum' && s.focus === 'A2')
+    expect(sumA2).toBe(5)
+    vePlayer.goto(sumA2)
+    const out = html()
+    expect(tagOf(out, 've-caption')).toContain('data-kind="sum"')
+    expect(out).not.toContain('data-state="flow"')
   })
 })
