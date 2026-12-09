@@ -24,14 +24,14 @@ Requirements for initial release. Each maps to roadmap phases.
 - [ ] **WEB-05**: L'apprenant voit et peut fixer la graine ; la même graine rejoue la même session
 - [x] **WEB-06**: Chaque calcul animé se contrôle : lecture/pause, pas suivant et précédent, vitesse, remise à zéro
 - [x] **WEB-07**: Les valeurs exactes s'affichent en fractions avec bascule décimale ; une observation impossible est signalée explicitement
-- [ ] **WEB-08**: Le simulateur se navigue au clavier, respecte la préférence « mouvement réduit », et n'utilise jamais la couleur comme seul signal
+- [x] **WEB-08**: Le simulateur se navigue au clavier, respecte la préférence « mouvement réduit », et n'utilise jamais la couleur comme seul signal
 - [ ] **WEB-09**: Chaque module propose une courte visite guidée, avec une question « devinez avant de voir », puis un bac à sable
 
 ### Module 1 : inférence et espérance de gain (INF)
 
 - [x] **INF-01**: Point de vue de J2 : l'apprenant choisit la carte de J2, la CPD de J1 (Nash, profils, curseurs) et l'action observée de J1, et voit le posterior sur la carte de J1
 - [x] **INF-02**: L'apprenant voit l'espérance de gain exacte de chaque action de J2 ; une égalité est affichée « indifférent »
-- [ ] **INF-03**: Point de vue extérieur : à partir des coups observés de J1 et J2, l'apprenant voit la probabilité que J2 gagne (la CPD de J2 entre dans le calcul)
+- [x] **INF-03**: Point de vue extérieur : à partir des coups observés de J1 et J2, l'apprenant voit la probabilité que J2 gagne (la CPD de J2 entre dans le calcul)
 - [x] **INF-04**: L'élimination de variables s'affiche comme un flux de probabilités animé sur le graphe, avec chaque facteur consultable au clic
 - [x] **INF-05**: L'apprenant choisit l'ordre d'élimination et voit la taille des facteurs intermédiaires changer
 - [x] **INF-06**: Le passage de messages sur l'arbre de cliques ({C1, C2, A1, A2} et {C1, A1, A2, A3}, séparateur {C1, A1, A2}) est animé, avec les messages étiquetés comme non normalisés
@@ -117,11 +117,11 @@ Which phases cover which requirements. Updated during roadmap creation.
 | WEB-05 | Phase 3 | Pending |
 | WEB-06 | Phase 2 | Complete |
 | WEB-07 | Phase 1 | Complete |
-| WEB-08 | Phase 2 | Pending |
+| WEB-08 | Phase 2 | Complete |
 | WEB-09 | Phase 5 | Pending |
 | INF-01 | Phase 1 | Complete |
 | INF-02 | Phase 1 | Complete |
-| INF-03 | Phase 2 | Pending |
+| INF-03 | Phase 2 | Complete |
 | INF-04 | Phase 2 | Complete |
 | INF-05 | Phase 2 | Complete |
 | INF-06 | Phase 2 | Complete |
