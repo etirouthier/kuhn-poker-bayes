@@ -835,3 +835,73 @@ test.describe('mouvement reduit, arbre de cliques', () => {
     await expect(page.getByTestId('ct-msg-2-1').locator('.lane')).toHaveCSS('animation-name', 'none')
   })
 })
+
+// ---- Concordance (INF-07) : #inf-concord ----
+// Le posterior de V attendu vient de la fixture exportee par la reference Python (Nash, alpha = 1/6, Dame, mise).
+type SituationFixture = { profile: string; c2: string; a1: string; posterior: Record<string, string> | null }
+const situations = (
+  JSON.parse(readFileSync(new URL('../tests/fixtures/elimination.json', import.meta.url), 'utf-8')) as {
+    situations: SituationFixture[]
+  }
+).situations
+const defaultPosterior = situations.find((s) => s.profile === 'nash_alpha_1_6' && s.c2 === 'D' && s.a1 === 'mise')?.posterior
+if (defaultPosterior === null || defaultPosterior === undefined) throw new Error('situation par defaut absente de la fixture')
+
+test('le lien de concordance de la navigation interne mene a #inf-concord', async ({ page }) => {
+  await page.goto('./')
+  const nav = page.getByRole('navigation', { name: fr['inf.nav.aria'], exact: true })
+  const link = nav.getByRole('link', { name: fr['inf.nav.concord'], exact: true })
+  await expect(link).toHaveAttribute('href', '#inf-concord')
+  await link.click()
+  await expect(page).toHaveURL(/#inf-concord$/)
+  await expect(page.locator('#inf-concord')).toBeVisible()
+})
+
+test('situation par defaut : verdict « identiques », trois methodes egales entre elles et a la fixture, aucun ecart', async ({
+  page,
+}) => {
+  await page.goto('./')
+  const section = page.locator('#inf-concord')
+  await expect(section.getByTestId('concord-verdict')).toContainText(fr['cc.verdict.yes'])
+  await expect(section.getByTestId('concord-equal-z')).toHaveAttribute('data-equal', 'true')
+  const values = await section
+    .getByTestId('concord-row-V')
+    .locator('[data-value]')
+    .evaluateAll((els) => els.map((el) => el.getAttribute('data-value')))
+  expect(values).toHaveLength(3)
+  expect(new Set(values).size).toBe(1)
+  expect(Rational.parse(values[0] ?? '').toString()).toBe(Rational.parse(defaultPosterior.V).toString())
+  // Les tailles lues dans les traces : une par methode.
+  for (const size of ['36', '72', '216']) {
+    await expect(section.getByTestId('concord')).toContainText(fr['cc.maxsize'].replace('{size}', size))
+  }
+  // Aucun ecart ni alerte sur une situation reelle.
+  await expect(section.locator('[data-equal="false"]')).toHaveCount(0)
+  await expect(section.locator('[role="alert"]')).toHaveCount(0)
+  await expect(section.getByTestId('concord-row-D')).toHaveCount(0)
+})
+
+test('observation impossible : le bloc de concordance remplace les lignes de carte, le bloc du calculateur garde son texte', async ({
+  page,
+}) => {
+  await page.goto('./')
+  await page.getByTestId('cursor-bet-V').fill('0')
+  await page.getByTestId('cursor-bet-D').fill('0')
+  await page.getByTestId('c2-R').click()
+  await page.getByTestId('a1-mise').click()
+
+  const section = page.locator('#inf-concord')
+  await expect(section.getByTestId('concord-impossible')).toBeVisible()
+  await expect(section.getByTestId('concord-impossible')).toContainText(fr['cc.impossible.body'])
+  await expect(section.getByTestId('concord-row-z')).toBeVisible()
+  await expect(section.getByTestId('concord-row-V')).toHaveCount(0)
+  await expect(section.getByTestId('concord-row-R')).toHaveCount(0)
+  await expect(section.locator('[role="alert"]')).toHaveCount(0)
+  await expect(section).not.toContainText('NaN')
+
+  // Le bloc extrait garde son rendu et son texte de la phase 1.
+  const calculatorBlock = page.getByTestId('impossible')
+  await expect(calculatorBlock).toHaveCount(1)
+  await expect(calculatorBlock).toContainText(fr['bayes.impossible.title'])
+  await expect(calculatorBlock).toContainText(fr['bayes.impossible'].replace('{action}', fr['action.mise']))
+})
