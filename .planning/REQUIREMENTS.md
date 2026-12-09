@@ -22,7 +22,7 @@ Requirements for initial release. Each maps to roadmap phases.
 - [x] **WEB-03**: Les nombres du moteur web concordent avec les fixtures Python en CI (égalité exacte pour les rationnels, 1e-12 pour les flottants déterministes, test statistique pour les sorties aléatoires)
 - [x] **WEB-04**: Le jeu est défini une seule fois (réseau bayésien construit à partir des CPD) ; énumération, simulation et inférence en dérivent
 - [ ] **WEB-05**: L'apprenant voit et peut fixer la graine ; la même graine rejoue la même session
-- [ ] **WEB-06**: Chaque calcul animé se contrôle : lecture/pause, pas suivant et précédent, vitesse, remise à zéro
+- [x] **WEB-06**: Chaque calcul animé se contrôle : lecture/pause, pas suivant et précédent, vitesse, remise à zéro
 - [x] **WEB-07**: Les valeurs exactes s'affichent en fractions avec bascule décimale ; une observation impossible est signalée explicitement
 - [ ] **WEB-08**: Le simulateur se navigue au clavier, respecte la préférence « mouvement réduit », et n'utilise jamais la couleur comme seul signal
 - [ ] **WEB-09**: Chaque module propose une courte visite guidée, avec une question « devinez avant de voir », puis un bac à sable
@@ -115,7 +115,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | WEB-03 | Phase 1 | Complete |
 | WEB-04 | Phase 1 | Complete |
 | WEB-05 | Phase 3 | Pending |
-| WEB-06 | Phase 2 | Pending |
+| WEB-06 | Phase 2 | Complete |
 | WEB-07 | Phase 1 | Complete |
 | WEB-08 | Phase 2 | Pending |
 | WEB-09 | Phase 5 | Pending |
