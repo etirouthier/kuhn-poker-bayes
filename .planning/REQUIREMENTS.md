@@ -33,7 +33,7 @@ Requirements for initial release. Each maps to roadmap phases.
 - [x] **INF-02**: L'apprenant voit l'espérance de gain exacte de chaque action de J2 ; une égalité est affichée « indifférent »
 - [ ] **INF-03**: Point de vue extérieur : à partir des coups observés de J1 et J2, l'apprenant voit la probabilité que J2 gagne (la CPD de J2 entre dans le calcul)
 - [x] **INF-04**: L'élimination de variables s'affiche comme un flux de probabilités animé sur le graphe, avec chaque facteur consultable au clic
-- [ ] **INF-05**: L'apprenant choisit l'ordre d'élimination et voit la taille des facteurs intermédiaires changer
+- [x] **INF-05**: L'apprenant choisit l'ordre d'élimination et voit la taille des facteurs intermédiaires changer
 - [ ] **INF-06**: Le passage de messages sur l'arbre de cliques ({C1, C2, A1, A2} et {C1, A1, A2, A3}, séparateur {C1, A1, A2}) est animé, avec les messages étiquetés comme non normalisés
 - [ ] **INF-07**: La page montre que l'élimination de variables, l'arbre de cliques et l'énumération donnent exactement le même résultat
 - [ ] **INF-08**: Un tableau de la loi jointe C1 × C2 se met à jour avec l'évidence
@@ -123,7 +123,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | INF-02 | Phase 1 | Complete |
 | INF-03 | Phase 2 | Pending |
 | INF-04 | Phase 2 | Complete |
-| INF-05 | Phase 2 | Pending |
+| INF-05 | Phase 2 | Complete |
 | INF-06 | Phase 2 | Pending |
 | INF-07 | Phase 2 | Pending |
 | INF-08 | Phase 2 | Pending |
