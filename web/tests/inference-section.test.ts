@@ -688,3 +688,48 @@ describe('section #inference, sous-section #inf-cliques (INF-06)', () => {
     expect(JSON.stringify(scenario)).toBe(before)
   })
 })
+
+// ---- Concordance (INF-07) ------------------------------------------------------------------------------------
+
+describe('section #inference, sous-section #inf-concord (INF-07)', () => {
+  it('rend la sous-section apres les cliques, avec son lien de navigation, son titre et la table', () => {
+    const out = html()
+    expect(out).toContain('id="inf-concord"')
+    expect(out.indexOf('id="inf-cliques"')).toBeLessThan(out.indexOf('id="inf-concord"'))
+    expect(new RegExp(`<a href="#inf-concord"[^>]*>${fr['inf.nav.concord']}</a>`).test(out)).toBe(true)
+    expect(out).toContain(fr['cc.title'])
+    expect(out).toContain('data-testid="concord"')
+    expect(tagOf(out, 'concord-equal-z')).toContain('data-equal="true"')
+    expect(out).toContain(fr['cc.verdict.yes'])
+    expect(out).not.toContain('data-equal="false"')
+    expect(out).not.toContain('role="alert"')
+  })
+
+  it('la situation par defaut (Dame, mise) donne les lignes Z, V, R', () => {
+    const out = html()
+    for (const key of ['z', 'V', 'R']) expect(out).toContain(`data-testid="concord-row-${key}"`)
+    expect(out).not.toContain('data-testid="concord-row-D"')
+  })
+
+  it('une observation impossible rend le bloc de concordance, sans ligne de carte ni NaN', () => {
+    setCursor('bet', 'V', 0)
+    setCursor('bet', 'D', 0)
+    scenario.c2 = 'R'
+    scenario.a1 = 'mise'
+    const out = html()
+    expect(out).toContain('data-testid="concord-impossible"')
+    expect(out).not.toMatch(/data-testid="concord-row-[VDR]"/)
+    expect(out).not.toContain('NaN')
+    expect(out).toContain(fr['cc.impossible.body'])
+  })
+
+  it('suit la langue et l\'ordre d\'elimination, sans ecrire le scenario', () => {
+    const before = JSON.stringify(scenario)
+    setOrderMode('inverse')
+    setLocale('en')
+    const out = html()
+    expect(out).toContain(en['cc.title'])
+    expect(out).toContain(en['cc.verdict.yes'])
+    expect(JSON.stringify(scenario)).toBe(before)
+  })
+})

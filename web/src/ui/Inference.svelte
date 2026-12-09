@@ -17,16 +17,22 @@
    * memes composants (lecteur, legende, etagere, bulle, prefixe `ct`) et son propre lecteur, sa propre bulle et sa propre cle
    * de situation : les deux animations ne se pilotent jamais (T-02-33), et changer l'ordre d'elimination ne remet pas l'arbre
    * a zero. Un message est toujours une table brute avec sa masse totale (bulle), jamais une version normalisee.
-   * Les sous-sections suivantes (concordance, loi jointe, frequences, point de vue exterieur) viennent avec les plans suivants.
+   * La sous-section #inf-concord compare les trois methodes exactes (elimination, arbre de cliques, enumeration de la loi jointe)
+   * et le calculateur : concordance() calcule les egalites avec Rational.eq, le panneau les affiche. Aucune animation : l'etat
+   * change instantanement avec la situation et l'ordre d'elimination.
+   * Les sous-sections suivantes (loi jointe, frequences, point de vue exterieur) viennent avec les plans suivants.
    */
   import { tick, untrack } from 'svelte'
+  import { concordance } from '../core/kuhn/concordance'
   import {
     ctBubble,
     ctPlayer,
     ctSituationKey,
     ctTrace,
+    inferenceNetwork,
     veBubble,
     vePlayer,
+    veOrder,
     veOrderCosts,
     veSituationKey,
     veTrace,
@@ -38,6 +44,7 @@
   import { cliqueFrameAt } from './anim/cliqueFrame'
   import { frameAt, renderMsg } from './anim/frame'
   import CliqueFigure from './CliqueFigure.svelte'
+  import ConcordancePanel from './ConcordancePanel.svelte'
   import FactorBubble from './FactorBubble.svelte'
   import FactorShelf from './FactorShelf.svelte'
   import NetworkGraph from './NetworkGraph.svelte'
@@ -132,6 +139,9 @@
     })
   })
 
+  // ---- Concordance (INF-07) : trois methodes et le calculateur, comparees par le moteur ; aucun etat propre. ----
+  const concord = $derived(concordance(inferenceNetwork(), scenario.c2, scenario.a1, veOrder()))
+
   async function ctClose(id: string): Promise<void> {
     ctBubble.open = null
     await tick()
@@ -154,6 +164,7 @@
   <nav aria-label={t('inf.nav.aria')}>
     <a href="#inf-elimination">{t('inf.nav.elim')}</a>
     <a href="#inf-cliques">{t('inf.nav.cliques')}</a>
+    <a href="#inf-concord">{t('inf.nav.concord')}</a>
   </nav>
 
   <div class="recap" data-testid="inf-recap">
@@ -281,6 +292,11 @@
         <p class="note" data-testid="ct-size-note">{ctSizeNote}</p>
       </div>
     </div>
+  </section>
+
+  <section id="inf-concord" class="sub" aria-labelledby="inf-concord-title">
+    <h3 id="inf-concord-title">{t('cc.title')}</h3>
+    <ConcordancePanel data={concord} c2={scenario.c2} a1={scenario.a1} />
   </section>
 </section>
 

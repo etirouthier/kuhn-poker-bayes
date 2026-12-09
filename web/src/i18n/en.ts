@@ -153,6 +153,7 @@ export const en = {
   'inf.nav.aria': 'Parts of the Inference module',
   'inf.nav.elim': 'Elimination',
   'inf.nav.cliques': 'Cliques',
+  'inf.nav.concord': 'Agreement',
   'inf.recap.title': 'Situation taken from the calculator',
   'inf.recap.text': 'P2 holds the {card}, P1 played “{action}”, P1’s profile: {profile}.',
   'inf.recap.query': 'Question: what is the probability of each P1 card, given these two observations?',
@@ -308,4 +309,28 @@ export const en = {
   'fac.bubble.gone': 'This factor no longer exists at this step: its table is closed.',
   'fac.table.caption': 'Table of factor {name}',
   'val.aucun': 'none',
-} satisfies Record<MessageKey, string>
+
+  // Agreement of the three methods (INF-07). No game number: sizes and fractions come from the engine.
+  'cc.title': 'Three methods, one answer',
+  'cc.lead':
+    'Variable elimination, the clique tree and enumeration of the joint law are three exact paths to the same posterior. The page compares them cell by cell, in exact fractions.',
+  'cc.method.ve': 'Variable elimination',
+  'cc.method.ct': 'Clique tree',
+  'cc.method.enum': 'Enumeration',
+  'cc.enum.desc':
+    'Enumeration: we write the whole joint law, keep the cells compatible with the evidence, sum, then divide.',
+  'cc.maxsize': 'Largest table: {size} cells',
+  'cc.row.z': 'Z = P(C2 = {c2}, A1 = {a1})',
+  'cc.row.card': 'P(C1 = {card} | evidence)',
+  'cc.col.equal': 'Equal?',
+  'cc.equal.yes': 'identical',
+  'cc.equal.no': 'different',
+  'cc.verdict.yes': 'The three methods give exactly the same fraction for every row.',
+  'cc.verdict.no':
+    'Discrepancy detected: the methods do not agree. This is a simulator bug, not a property of the game.',
+  'cc.bayes.check': 'Posterior of {card} in the calculator’s Bayes table:',
+  'cc.z.note':
+    'Here Z is the probability of the evidence, P(C2, A1). In the calculator’s Bayes table the total is P(A1 | C2): it differs by a constant factor, which does not change the posterior.',
+  'cc.impossible.body':
+    'The three methods find Z = 0: none divides, none offers a posterior. Choose another observed action or another profile in the calculator.',
+} satisfies Record<MessageKey, string> satisfies Record<MessageKey, string>

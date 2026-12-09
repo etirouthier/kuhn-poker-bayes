@@ -9,6 +9,7 @@
   import { Rational } from '../core/num/rational'
   import { t } from '../state/locale.svelte'
   import Frac from './Frac.svelte'
+  import ImpossibleBlock from './ImpossibleBlock.svelte'
 
   let { table, action }: { table: BayesTableResult<Rational>; action: A1 } = $props()
 
@@ -62,16 +63,7 @@
   {#if table.ok}
     <p class="note">{t('bayes.note')}</p>
   {:else}
-    <div class="impossible" role="status" data-testid="impossible">
-      <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false">
-        <path d="M12 3L2 20h20L12 3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" />
-        <path d="M12 10v4M12 17.5v.01" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
-      </svg>
-      <div>
-        <p class="title">{t('bayes.impossible.title')}</p>
-        <p class="body">{t('bayes.impossible', { action: t(`action.${action}`) })}</p>
-      </div>
-    </div>
+    <ImpossibleBlock testid="impossible" body={t('bayes.impossible', { action: t(`action.${action}`) })} />
   {/if}
 </div>
 
@@ -126,30 +118,6 @@
     margin: var(--space-sm) 0 0;
     font-size: var(--size-label);
     line-height: var(--lh-label);
-  }
-  .impossible {
-    display: flex;
-    gap: var(--space-md);
-    align-items: flex-start;
-    margin-top: var(--space-md);
-    padding: var(--space-md);
-    background: var(--warning-soft);
-    border: 2px solid var(--warning-border);
-    border-radius: var(--radius-card);
-    color: var(--warning);
-  }
-  .impossible svg {
-    flex: none;
-  }
-  .impossible p {
-    margin: 0;
-  }
-  .title {
-    font-weight: var(--weight-semibold);
-    color: var(--warning);
-  }
-  .body {
-    color: var(--text);
   }
   @media (min-width: 480px) {
     th,
