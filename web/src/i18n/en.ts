@@ -155,6 +155,7 @@ export const en = {
   'inf.nav.cliques': 'Cliques',
   'inf.nav.concord': 'Agreement',
   'inf.nav.joint': 'Joint law',
+  'inf.nav.freq': 'Frequencies',
   'inf.recap.title': 'Situation taken from the calculator',
   'inf.recap.text': 'P2 holds the {card}, P1 played “{action}”, P1’s profile: {profile}.',
   'inf.recap.query': 'Question: what is the probability of each P1 card, given these two observations?',
@@ -354,6 +355,19 @@ export const en = {
   'jt.cell.out': 'ruled out by the evidence',
   'jt.cell.out.short': 'ruled out',
   'jt.link': 'In P2’s column, each row’s total is the posterior of P1’s card:',
+  'fq.title': 'In natural frequencies: out of {n} deals',
+  'fq.lead':
+    'Imagine {n} deals. We count how many fall into each case; the proportions are the probabilities.',
+  'fq.c2': 'deals where P2 gets {card}',
+  'fq.c1': 'deals where P1 gets {card}',
+  'fq.a1': 'deals where P1 plays “{action}”',
+  'fq.approx.note': '≈: count rounded to a whole number. Click a rounded count to see its exact fraction.',
+  'fq.count.show': 'Show the exact value: {label}',
+  'fq.count.hide': 'Back to the rounded count: {label}',
+  'fq.conclusion':
+    'Among the deals where P2 has {c2} and P1 played “{a1}”, the share where P1 has {card} is:',
+  'fq.exact': 'This proportion is computed exactly, not from the rounded counts.',
+  'fq.same': 'This is exactly the calculator’s posterior.',
   'fq.impossible':
     'No deal matches these observations: there is no proportion to compute. Choose another observed action or another profile in the calculator.',
 } satisfies Record<MessageKey, string> satisfies Record<MessageKey, string>

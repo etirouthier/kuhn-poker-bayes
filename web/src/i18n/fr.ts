@@ -161,6 +161,7 @@ export const fr = {
   'inf.nav.cliques': 'Cliques',
   'inf.nav.concord': 'Concordance',
   'inf.nav.joint': 'Loi jointe',
+  'inf.nav.freq': 'Fréquences',
   'inf.recap.title': 'Situation reprise du calculateur',
   'inf.recap.text': 'J2 a la carte {card}, J1 a joué « {action} », profil de J1 : {profile}.',
   'inf.recap.query':
@@ -366,6 +367,20 @@ export const fr = {
   'jt.cell.out': 'écartée par l’évidence',
   'jt.cell.out.short': 'écartée',
   'jt.link': 'Dans la colonne de J2, le total de chaque ligne est le posterior de la carte de J1 :',
+  'fq.title': 'En fréquences naturelles : sur {n} donnes',
+  'fq.lead':
+    'Imaginez {n} donnes. On compte combien tombent dans chaque cas ; les proportions sont les probabilités.',
+  'fq.c2': 'donnes où J2 reçoit {card}',
+  'fq.c1': 'donnes où J1 reçoit {card}',
+  'fq.a1': 'donnes où J1 joue « {action} »',
+  'fq.approx.note':
+    '≈ : effectif arrondi à l’entier. Cliquez sur un effectif arrondi pour voir sa fraction exacte.',
+  'fq.count.show': 'Voir la valeur exacte : {label}',
+  'fq.count.hide': 'Revenir à l’effectif arrondi : {label}',
+  'fq.conclusion':
+    'Parmi les donnes où J2 a {c2} et où J1 a joué « {a1} », la part où J1 a {card} est :',
+  'fq.exact': 'Cette proportion est calculée de façon exacte, pas à partir des effectifs arrondis.',
+  'fq.same': 'C’est exactement le posterior du calculateur.',
   'fq.impossible':
     'Aucune donne ne correspond à ces observations : il n’y a pas de proportion à calculer. Choisissez une autre action observée ou un autre profil dans le calculateur.',
 }

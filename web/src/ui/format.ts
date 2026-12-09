@@ -23,6 +23,12 @@ export function decimalSeparator(lang: string): string {
   return sep
 }
 
+/** Stub (RED, 02-16): the localised count is written in the GREEN step. */
+export function formatCount(n: bigint | number, lang: string): string {
+  void lang
+  return String(n)
+}
+
 /** Fraction parts with the U+2212 sign split off; `den` is null for an integer. */
 export function formatFraction(r: Rational): { sign: '' | '−'; num: string; den: string | null } {
   const abs = r.n < 0n ? -r.n : r.n
