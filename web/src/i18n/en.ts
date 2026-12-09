@@ -152,6 +152,7 @@ export const en = {
     'The calculator gives the posterior of P1’s card. Here we watch how it is computed, in three exact ways that give the same fraction, then we change point of view.',
   'inf.nav.aria': 'Parts of the Inference module',
   'inf.nav.elim': 'Elimination',
+  'inf.nav.cliques': 'Cliques',
   'inf.recap.title': 'Situation taken from the calculator',
   'inf.recap.text': 'P2 holds the {card}, P1 played “{action}”, P1’s profile: {profile}.',
   'inf.recap.query': 'Question: what is the probability of each P1 card, given these two observations?',
@@ -234,6 +235,36 @@ export const en = {
     'We divide each mass by their total Z: this is the posterior. It is identical to the calculator’s Bayes table.',
   've.s.impossible.t': 'Normalization refused',
   've.s.impossible.c': 'The total Z is 0: the observation is impossible. We do not divide, and there is no posterior.',
+
+  // Clique tree (INF-06): texts of 02-UI-SPEC.md. A message is a raw table, never a distribution.
+  'ct.title': 'Clique tree',
+  'ct.intro':
+    'Another exact method: we group the variables into two cliques that share a separator, and the cliques send each other messages. A message is a table that sums up what one clique knows about the other: it is not a probability distribution.',
+  'ct.clique': 'Clique {k}',
+  'ct.separator': 'Separator',
+  'ct.figure.alt': 'Animated clique tree, step {k} of {n}: {title}.',
+  'ct.msg.aria': 'Message from clique {from} to clique {to}, unnormalized',
+  'ct.box.send': 'sends',
+  'ct.box.absorb': 'absorbs',
+  'ct.box.calibrated': 'consistent',
+  'ct.size.note': 'Table sizes: cliques {clique}, separator {sep}.',
+
+  // Captions of the clique-tree steps.
+  'ct.s.start.t': 'The cliques at the start',
+  'ct.s.start.c':
+    'Each CPD is placed in a clique that contains all its variables. The evidence fixes C2 = {c2} and A1 = {a1}: incompatible cells become 0, the cliques keep their size.',
+  'ct.s.send.t': 'Message from clique {from} to clique {to}',
+  'ct.s.send.c':
+    'Clique {from} sends a message to clique {to}: it sums over {drop}, which is not in the separator. This message is unnormalized.',
+  'ct.s.absorb.t': 'Clique {to} absorbs the message',
+  'ct.s.absorb.c': 'Clique {to} multiplies its table by the message it received.',
+  'ct.s.calibrated':
+    'The two cliques are now consistent: over the separator, they give exactly the same table.',
+  'ct.s.read.t': 'Read C1',
+  'ct.s.read.c': 'In one clique we sum all variables except C1: we get one mass per P1 card, unnormalized.',
+  'ct.s.normalise.t': 'Normalize',
+  'ct.s.normalise.c': 'We divide by the total Z: this is the same posterior as with elimination.',
+  'ct.s.impossible.c': 'The total Z is 0: the observation is impossible, we do not divide.',
 
   'fig.legend.title': 'Figure legend',
   'fig.state.observed': 'observed',

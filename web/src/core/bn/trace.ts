@@ -86,6 +86,8 @@ export type CtStep = {
  * potentials, one message each way, beliefs, calibration, then the read of the masses.
  */
 export type CtTrace = {
+  /** The observation the potentials were restricted to (variable -> value), as in VeTrace: the screen names it from here. */
+  evidence: Record<string, string>
   cliques: { id: number; vars: string[]; size: number }[]
   separator: { vars: string[]; size: number }
   steps: CtStep[]

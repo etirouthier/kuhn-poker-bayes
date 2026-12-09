@@ -13,16 +13,31 @@
    * Le choix de l'ordre d'elimination (OrderPicker) est au-dessus des controles, la table des tailles et la comparaison
    * des ordres (SizeTable) sous la bulle. Changer l'ordre change la trace, donc la cle de situation : l'animation
    * repart de l'etape 0, en pause, et la bulle se ferme.
-   * Les sous-sections suivantes (cliques, concordance, loi jointe, frequences, point de vue exterieur) viennent
-   * avec les plans suivants.
+   * La sous-section #inf-cliques anime la meme question par le passage de messages sur l'arbre de cliques (INF-06) avec les
+   * memes composants (lecteur, legende, etagere, bulle, prefixe `ct`) et son propre lecteur, sa propre bulle et sa propre cle
+   * de situation : les deux animations ne se pilotent jamais (T-02-33), et changer l'ordre d'elimination ne remet pas l'arbre
+   * a zero. Un message est toujours une table brute avec sa masse totale (bulle), jamais une version normalisee.
+   * Les sous-sections suivantes (concordance, loi jointe, frequences, point de vue exterieur) viennent avec les plans suivants.
    */
   import { tick, untrack } from 'svelte'
-  import { veBubble, vePlayer, veOrderCosts, veSituationKey, veTrace } from '../state/inference.svelte'
+  import {
+    ctBubble,
+    ctPlayer,
+    ctSituationKey,
+    ctTrace,
+    veBubble,
+    vePlayer,
+    veOrderCosts,
+    veSituationKey,
+    veTrace,
+  } from '../state/inference.svelte'
   import { t } from '../state/locale.svelte'
   import { motionMode } from '../state/motion.svelte'
   import { scenario } from '../state/scenario.svelte'
   import { bubbleAfterStep } from './anim/bubble'
+  import { cliqueFrameAt } from './anim/cliqueFrame'
   import { frameAt, renderMsg } from './anim/frame'
+  import CliqueFigure from './CliqueFigure.svelte'
   import FactorBubble from './FactorBubble.svelte'
   import FactorShelf from './FactorShelf.svelte'
   import NetworkGraph from './NetworkGraph.svelte'
@@ -80,6 +95,57 @@
     veBubble.open = id
     notice = { seq: notice.seq + 1, on: false }
   }
+
+  // ---- Arbre de cliques (INF-06) : meme mecanique que l'elimination, etat et lecteur propres (prefixe `ct`). ----
+  const ct = $derived(ctTrace())
+  const ctFrame = $derived(cliqueFrameAt(ct, ctPlayer.step))
+  const ctTotal = $derived(ct.steps.length)
+  const ctFrameTitle = $derived(renderMsg(ctFrame.title, t))
+  // La mention de coherence suit la phrase de l'etape quand le moteur l'a etablie (ctFrame.extra non nul).
+  const ctCaption = $derived(
+    [renderMsg(ctFrame.caption, t), ctFrame.extra === null ? '' : renderMsg(ctFrame.extra, t)].filter((x) => x !== '').join(' '),
+  )
+  const ctShownId = $derived(bubbleAfterStep(ct, ctPlayer.step, ctBubble.open).open)
+  const ctOpenFactor = $derived(ctShownId === null ? null : (ct.factors[ctShownId] ?? null))
+  let ctNotice = $state({ seq: 0, on: false })
+  // Tailles lues dans la trace : une par valeur distincte, ecrites avec la meme phrase que les tables de l'elimination.
+  const cells = (size: number): string => t('ve.sizes.cells', { size: String(size) })
+  const ctSizeNote = $derived(
+    t('ct.size.note', {
+      clique: [...new Set(ct.cliques.map((c) => c.size))].map(cells).join(', '),
+      sep: cells(ct.separator.size),
+    }),
+  )
+
+  $effect(() => {
+    const key = ctSituationKey()
+    untrack(() => {
+      if (ctPlayer.syncSituation(key)) ctBubble.open = null
+    })
+  })
+
+  $effect(() => {
+    const next = bubbleAfterStep(ct, ctPlayer.step, untrack(() => ctBubble.open))
+    untrack(() => {
+      if (next.open !== ctBubble.open) ctBubble.open = next.open
+      if (next.gone) ctNotice = { seq: ctNotice.seq + 1, on: true }
+    })
+  })
+
+  async function ctClose(id: string): Promise<void> {
+    ctBubble.open = null
+    await tick()
+    document.getElementById(`ct-chip-${id}`)?.focus()
+  }
+
+  function ctToggle(id: string): void {
+    if (ctBubble.open === id) {
+      void ctClose(id)
+      return
+    }
+    ctBubble.open = id
+    ctNotice = { seq: ctNotice.seq + 1, on: false }
+  }
 </script>
 
 <section id="inference" aria-labelledby="inference-title">
@@ -87,6 +153,7 @@
   <p class="lead">{t('inf.lead')}</p>
   <nav aria-label={t('inf.nav.aria')}>
     <a href="#inf-elimination">{t('inf.nav.elim')}</a>
+    <a href="#inf-cliques">{t('inf.nav.cliques')}</a>
   </nav>
 
   <div class="recap" data-testid="inf-recap">
@@ -163,6 +230,58 @@
       </div>
     </div>
   </section>
+
+  <section
+    id="inf-cliques"
+    class="sub"
+    aria-labelledby="inf-cliques-title"
+    data-motion={motionMode()}
+  >
+    <h3 id="inf-cliques-title">{t('ct.title')}</h3>
+    <p>{t('ct.intro')}</p>
+
+    <div class="ve-layout">
+      <div class="ve-main">
+        <PlayerControls player={ctPlayer} prefix="ct" total={ctTotal} stepTitle={ctFrameTitle} motion={motionMode()} />
+
+        <StepCaption
+          prefix="ct"
+          step={ctPlayer.step}
+          total={ctTotal}
+          playing={ctPlayer.playing}
+          kind={ctFrame.kind}
+          title={ctFrameTitle}
+          caption={ctCaption}
+        />
+
+        <div>
+          <CliqueFigure
+            trace={ct}
+            frame={ctFrame}
+            motion={motionMode()}
+            playing={ctPlayer.playing}
+            labelledby="ct-caption-title"
+            step={ctPlayer.step}
+            total={ctTotal}
+            title={ctFrameTitle}
+          />
+        </div>
+      </div>
+
+      <div class="ve-side">
+        <FactorShelf trace={ct} step={ctPlayer.step} prefix="ct" open={ctBubble.open} ontoggle={ctToggle} />
+        {#if ctOpenFactor !== null}
+          {#key ctOpenFactor.id}
+            <FactorBubble factor={ctOpenFactor} prefix="ct" onclose={() => void ctClose(ctOpenFactor.id)} />
+          {/key}
+        {/if}
+        <p class="visually-hidden" role="status" data-testid="ct-bubble-status">
+          {#key ctNotice.seq}{ctNotice.on ? t('fac.bubble.gone') : ''}{/key}
+        </p>
+        <p class="note" data-testid="ct-size-note">{ctSizeNote}</p>
+      </div>
+    </div>
+  </section>
 </section>
 
 <style>
@@ -229,6 +348,12 @@
     flex-direction: column;
     gap: var(--space-md);
     min-width: 0;
+  }
+  .note {
+    margin: 0;
+    font-size: var(--size-label);
+    line-height: var(--lh-label);
+    color: var(--text-muted);
   }
   .visually-hidden {
     position: absolute;

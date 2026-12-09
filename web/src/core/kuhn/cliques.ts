@@ -197,6 +197,7 @@ export function cliqueTrace(net: KuhnNetwork<Rational>, c2: Card, a1: A1): CtTra
   }
 
   return {
+    evidence,
     cliques: CLIQUES.cliques.map((c) => ({ id: c.id, vars: inCanonicalOrder(c.vars), size: sizeOf(c.vars) })),
     separator: { vars: separator, size: sizeOf(separator) },
     steps,

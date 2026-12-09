@@ -4,7 +4,8 @@
  * locale.svelte.ts (la langue ne change ni l'etape ni la trace).
  * Pour l'instant J2 joue Nash comme dans le calculateur ; la CPD de J2 reglable vient avec le point de vue exterieur.
  */
-import type { VeTrace } from '../core/bn/trace'
+import type { CtTrace, VeTrace } from '../core/bn/trace'
+import { cliqueTrace } from '../core/kuhn/cliques'
 import { QUERY, eliminableVariables, eliminationTrace } from '../core/kuhn/elimination'
 import { comparisonEntries, moveInOrder, namedOrders, orderCost, type ComparisonEntry, type OrderCost } from '../core/kuhn/orders'
 import { NASH_P2, kuhnNetwork, type KuhnNetwork } from '../core/kuhn/network'
@@ -83,21 +84,25 @@ export function veTrace(): VeTrace {
   return eliminationTrace(inferenceNetwork(), scenario.c2, scenario.a1, veOrder())
 }
 
-/**
- * Cle de la situation qui pilote l'animation : carte de J2, action de J1, profil, curseurs et alpha de J1, et ordre
- * d'elimination (la sequence, pas le mode : un ordre libre egal a un ordre nomme ne remet rien a zero).
- * Ni l'affichage (fraction/decimal) ni la langue n'y entrent : les changer garde l'etape. Lue par un $effect
- * qui la passe a `vePlayer.syncSituation`.
- */
-export function veSituationKey(): string {
-  return JSON.stringify({
+/** Part de la cle de situation commune aux deux animations : ce qui change les tables, sans l'ordre d'elimination. */
+function situationBase() {
+  return {
     c2: scenario.c2,
     a1: scenario.a1,
     profile: scenario.profile,
     alphaK: scenario.alphaK,
     cursors: scenario.cursors,
-    order: veOrder(),
-  })
+  }
+}
+
+/**
+ * Cle de la situation qui pilote l'animation d'elimination : carte de J2, action de J1, profil, curseurs et alpha de J1,
+ * et ordre d'elimination (la sequence, pas le mode : un ordre libre egal a un ordre nomme ne remet rien a zero).
+ * Ni l'affichage (fraction/decimal) ni la langue n'y entrent : les changer garde l'etape. Lue par un $effect
+ * qui la passe a `vePlayer.syncSituation`.
+ */
+export function veSituationKey(): string {
+  return JSON.stringify({ ...situationBase(), order: veOrder() })
 }
 
 // Une seule trace calculee par changement de situation : le lecteur ne la recalcule pas a chaque lecture.
@@ -112,3 +117,24 @@ export const vePlayer = createPlayer(() => stepCount)
  * regle de bubbleAfterStep) ; la trace de l'etape courante dit si ce facteur existe encore.
  */
 export const veBubble = $state({ open: null as string | null })
+
+/** Trace de l'arbre de cliques de la situation du calculateur : elle ne depend pas de l'ordre d'elimination. */
+export function ctTrace(): CtTrace {
+  return cliqueTrace(inferenceNetwork(), scenario.c2, scenario.a1)
+}
+
+/**
+ * Cle de situation de l'arbre de cliques : celle de l'elimination sans l'ordre (l'arbre n'en depend pas, changer l'ordre
+ * ne remet donc pas l'arbre a zero, T-02-33). Meme regle pour l'affichage et la langue : ils ne la changent pas.
+ */
+export function ctSituationKey(): string {
+  return JSON.stringify(situationBase())
+}
+
+const ctStepCount = $derived(ctTrace().steps.length)
+
+/** Lecteur de l'arbre de cliques, distinct de `vePlayer` : les deux animations ne se pilotent jamais (T-02-33). */
+export const ctPlayer = createPlayer(() => ctStepCount)
+
+/** Facteur dont la bulle est ouverte dans l'arbre de cliques (id de la trace), ou null ; distinct de `veBubble`. */
+export const ctBubble = $state({ open: null as string | null })

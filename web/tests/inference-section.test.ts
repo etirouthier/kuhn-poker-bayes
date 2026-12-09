@@ -1,9 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { render } from 'svelte/server'
+import { Rational } from '../src/core/num/rational'
 import { nashCursors } from '../src/core/kuhn/presets'
 import { en } from '../src/i18n/en'
 import { fr } from '../src/i18n/fr'
 import {
+  ctBubble,
+  ctPlayer,
+  ctSituationKey,
+  ctTrace,
   moveFree,
   setOrderMode,
   veBubble,
@@ -41,6 +46,8 @@ function resetScenario() {
   setOrderMode('topo')
   vePlayer.reset()
   veBubble.open = null
+  ctPlayer.reset()
+  ctBubble.open = null
   setLocale('fr')
 }
 
@@ -497,5 +504,187 @@ describe('section #inference, ordre d\'elimination et tailles (INF-05)', () => {
     const out = html()
     expect(tagOf(out, 've-caption')).toContain('data-kind="sum"')
     expect(out).not.toContain('data-state="flow"')
+  })
+})
+
+// ---- Arbre de cliques (INF-06, WEB-06) -----------------------------------------------------------------------
+
+describe('section #inference, sous-section #inf-cliques (INF-06)', () => {
+  const sectionOf = (markup: string): string => /<section[^>]*id="inf-cliques"[\s\S]*?<\/section>\s*<\/section>/.exec(markup)?.[0] ?? ''
+  const absorbIntoFirst = (): number => ctTrace().steps.findIndex((s) => s.kind === 'absorb' && s.calibrated)
+
+  it('rend la sous-section apres l\'elimination, avec son lien de navigation, son titre, son introduction et sa figure', () => {
+    const out = html()
+    expect(out).toContain('id="inf-cliques"')
+    expect(out.indexOf('id="inf-elimination"')).toBeLessThan(out.indexOf('id="inf-cliques"'))
+    expect(new RegExp(`<a href="#inf-cliques"[^>]*>${fr['inf.nav.cliques']}</a>`).test(out)).toBe(true)
+    expect(out).toContain(fr['ct.title'])
+    expect(out).toContain(fr['ct.intro'])
+    expect(tagOf(out, 'ct-figure')).toContain('role="img"')
+    expect(tagOf(out, 'ct-figure')).toContain('aria-labelledby="ct-caption-title"')
+    expect(tagOf(out, 'ct-caption')).toContain('data-step="0"')
+    expect(tagOf(out, 'ct-caption')).toContain('data-kind="start"')
+    expect(out).toContain(fr['ct.s.start.t'])
+    expect(tagOf(out, 'ct-shelf')).toContain('<section')
+  })
+
+  it('le lecteur des cliques a les memes controles que celui de l\'elimination, prefixes ct', () => {
+    const out = html()
+    for (const id of ['reset', 'prev', 'play', 'next', 'scrub', 'status', 'speed-slow', 'speed-normal', 'speed-fast']) {
+      expect(out, id).toContain(`data-testid="ct-${id}"`)
+    }
+    const group = tagOf(out, 'ct-controls')
+    expect(group).toContain('data-step="0"')
+    expect(group).toContain('data-playing="false"')
+    expect(group).toContain('data-speed="normal"')
+    expect(tagOf(out, 'ct-prev')).toContain('aria-disabled="true"')
+    expect(tagOf(out, 'ct-prev')).not.toMatch(/\sdisabled(=|\s|>)/)
+  })
+
+  it('la note de taille donne les tailles des cliques et du separateur lues dans la trace', () => {
+    const trace = ctTrace()
+    const cells = (size: number): string => fill(fr['ve.sizes.cells'], { size: String(size) })
+    const sizes = [...new Set(trace.cliques.map((c) => c.size))].map(cells).join(', ')
+    expect(html()).toContain(fill(fr['ct.size.note'], { clique: sizes, sep: cells(trace.separator.size) }))
+  })
+
+  it('la mention « coherentes » et l\'etat des boites n\'apparaissent qu\'a l\'absorption qui etablit la coherence', () => {
+    const trace = ctTrace()
+    expect(trace.calibrated).toBe(true)
+    const calibratedAt = absorbIntoFirst()
+    expect(calibratedAt).toBeGreaterThan(0)
+    for (let k = 0; k < calibratedAt; k += 1) {
+      ctPlayer.goto(k)
+      const out = html()
+      expect(out, `etape ${k}`).not.toContain(fr['ct.s.calibrated'])
+      expect(tagOf(out, 'ct-clique-1'), `etape ${k}`).not.toContain('data-state="calibrated"')
+    }
+    ctPlayer.goto(calibratedAt)
+    const out = html()
+    expect(tagOf(out, 'ct-caption')).toContain('data-kind="absorb"')
+    expect(out).toContain(fr['ct.s.calibrated'])
+    expect(tagOf(out, 'ct-clique-1')).toContain('data-state="calibrated"')
+    expect(tagOf(out, 'ct-clique-2')).toContain('data-state="calibrated"')
+  })
+
+  it('les messages circulent dans le bon ordre : 1-2 d\'abord, puis 2-1', () => {
+    ctPlayer.goto(1)
+    let out = html()
+    expect(tagOf(out, 'ct-msg-1-2')).toContain('data-state="flow"')
+    expect(tagOf(out, 'ct-msg-2-1')).toContain('data-state="idle"')
+    ctPlayer.goto(3)
+    out = html()
+    expect(tagOf(out, 'ct-msg-1-2')).toContain('data-state="done"')
+    expect(tagOf(out, 'ct-msg-2-1')).toContain('data-state="flow"')
+  })
+
+  it('les deux lecteurs sont independants : avancer l\'un ne bouge pas l\'autre', () => {
+    vePlayer.goto(3)
+    let out = html()
+    expect(tagOf(out, 've-controls')).toContain('data-step="3"')
+    expect(tagOf(out, 'ct-controls')).toContain('data-step="0"')
+    vePlayer.reset()
+    ctPlayer.goto(2)
+    out = html()
+    expect(tagOf(out, 've-controls')).toContain('data-step="0"')
+    expect(tagOf(out, 'ct-controls')).toContain('data-step="2"')
+  })
+
+  it('changer l\'ordre d\'elimination ne change pas la cle de l\'arbre, changer la situation la change', () => {
+    const base = ctSituationKey()
+    const veBase = veSituationKey()
+    setOrderMode('inverse')
+    expect(ctSituationKey()).toBe(base)
+    expect(veSituationKey()).not.toBe(veBase)
+    ctPlayer.syncSituation(ctSituationKey())
+    ctPlayer.goto(3)
+    expect(ctPlayer.syncSituation(ctSituationKey())).toBe(false)
+    expect(ctPlayer.step).toBe(3)
+    scenario.c2 = 'R'
+    expect(ctSituationKey()).not.toBe(base)
+    scenario.c2 = 'D'
+    scenario.display = 'decimal'
+    setLocale('en')
+    expect(ctSituationKey()).toBe(base)
+  })
+
+  it('changer la situation remet l\'arbre a l\'etape 0, en pause, et annonce ctl.reset.auto', () => {
+    ctPlayer.syncSituation(ctSituationKey())
+    ctPlayer.play()
+    ctPlayer.goto(3)
+    scenario.a1 = 'check'
+    expect(ctPlayer.syncSituation(ctSituationKey())).toBe(true)
+    expect(ctPlayer.step).toBe(0)
+    expect(ctPlayer.playing).toBe(false)
+    expect(tagOf(html(), 'ct-controls')).toContain('data-step="0"')
+    expect(html()).toContain(fr['ctl.reset.auto'])
+  })
+
+  it('observation impossible : la derniere etape est « Normalisation refusee », sans posterior ni NaN', () => {
+    setCursor('bet', 'V', 0)
+    setCursor('bet', 'D', 0)
+    scenario.c2 = 'R'
+    scenario.a1 = 'mise'
+    const trace = ctTrace()
+    expect(trace.posterior).toBeNull()
+    ctPlayer.goto(trace.steps.length - 1)
+    const out = html()
+    expect(tagOf(out, 'ct-caption')).toContain('data-kind="impossible"')
+    const section = sectionOf(out)
+    expect(section).toContain(fr['ve.s.impossible.t'])
+    expect(section).toContain(fr['ct.s.impossible.c'])
+    expect(section).not.toContain('NaN')
+    expect(section).not.toContain(fr['ct.s.normalise.t'])
+    expect(section).not.toContain(fr['ct.s.normalise.c'])
+  })
+
+  it('la bulle d\'un message est une table brute avec sa masse totale, sans version normalisee ni mot de loi', () => {
+    ctPlayer.goto(absorbIntoFirst())
+    ctBubble.open = 'mu_2_1'
+    const out = html()
+    const bubble = /<[^>]*data-testid="ct-bubble"[^>]*>[\s\S]*?data-testid="ct-bubble-total"[\s\S]*?<\/tr>/.exec(out)?.[0] ?? ''
+    expect(bubble).toContain('data-factor="mu_2_1"')
+    expect(bubble).toContain('data-kind="raw"')
+    expect(bubble).toContain(fr['fac.kind.raw'])
+    expect(bubble).toContain(fr['fac.kind.raw.note'])
+    expect(bubble).not.toContain(fr['fac.kind.dist'])
+    expect(bubble).not.toContain(fr['fac.kind.dist.note'])
+    const message = ctTrace().factors['mu_2_1']!
+    expect(message.cells.every((x) => x.eq(Rational.ONE))).toBe(true)
+    expect(bubble).toContain(`data-value="${message.total.toString()}"`)
+    expect(message.total.eq(Rational.of(message.size))).toBe(true)
+    // L'etagere n'a aucune loi de probabilite a cette etape : seul le posterior en serait une.
+    expect(tagOf(out, 'ct-chip-mu_2_1')).toContain('data-kind="raw"')
+    expect(out).not.toContain('data-testid="ct-chip-post"')
+  })
+
+  it('une bulle ouverte sur un facteur qui n\'est plus vivant n\'est pas rendue (jamais la table d\'un facteur absent)', () => {
+    ctBubble.open = 'mu_1_2'
+    ctPlayer.goto(2)
+    expect(html()).toContain('data-testid="ct-bubble"')
+    ctPlayer.goto(ctTrace().steps.findIndex((s) => s.kind === 'read'))
+    expect(html()).not.toContain('data-testid="ct-bubble"')
+    ctPlayer.goto(0)
+    expect(html()).not.toContain('data-testid="ct-bubble"')
+  })
+
+  it('la zone d\'annonce de la bulle des cliques est distincte de celle de l\'elimination', () => {
+    const out = html()
+    expect(tagOf(out, 'ct-bubble-status')).toContain('role="status"')
+    expect(tagOf(out, 've-bubble-status')).toContain('role="status"')
+    expect(tagOf(out, 'ct-status')).toContain('role="status"')
+  })
+
+  it('pose data-motion sur la sous-section, suit la langue et n\'ecrit pas le scenario', () => {
+    const before = JSON.stringify(scenario)
+    const out = html()
+    expect(/<section[^>]*id="inf-cliques"[^>]*>/.exec(out)?.[0]).toContain('data-motion="full"')
+    ctPlayer.goto(1)
+    setLocale('en')
+    const english = html()
+    expect(english).toContain(fill(en['ct.s.send.t'], { from: '1', to: '2' }))
+    expect(english).not.toContain(fill(fr['ct.s.send.t'], { from: '1', to: '2' }))
+    expect(tagOf(english, 'ct-controls')).toContain('data-step="1"')
+    expect(JSON.stringify(scenario)).toBe(before)
   })
 })
