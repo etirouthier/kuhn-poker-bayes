@@ -133,7 +133,7 @@
               max={CURSOR_DEN}
               step="1"
               value={k}
-              data-testid={`p2-${kind}-${card}`}
+              data-testid={kind === 'call' ? `p2-call-${card}` : `p2-bet-${card}`}
               aria-valuetext={valueText(k)}
               oninput={(event) => setP2Cursor(kind, card, read(event))}
             />
