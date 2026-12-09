@@ -6,6 +6,7 @@
    * viennent de frameAt, qui ne lit que la trace du moteur ; aucun nombre du jeu n'est ecrit ici. Le scenario
    * est lu, jamais ecrit.
    * Sous la legende d'etape, la figure du reseau (NetworkGraph) montre l'etat de chaque variable d'apres le frame.
+   * L'etagere des facteurs vivants (FactorShelf) suit la trace : sous la figure en une colonne, a droite des 960 px.
    * Les sous-sections suivantes (cliques, concordance, loi jointe, frequences, point de vue exterieur) viennent
    * avec les plans suivants.
    */
@@ -15,6 +16,7 @@
   import { motionMode } from '../state/motion.svelte'
   import { scenario } from '../state/scenario.svelte'
   import { frameAt, renderMsg } from './anim/frame'
+  import FactorShelf from './FactorShelf.svelte'
   import NetworkGraph from './NetworkGraph.svelte'
   import PlayerControls from './PlayerControls.svelte'
   import StepCaption from './StepCaption.svelte'
@@ -88,6 +90,10 @@
           />
         </div>
       </div>
+
+      <div class="ve-side">
+        <FactorShelf {trace} step={vePlayer.step} prefix="ve" />
+      </div>
     </div>
   </section>
 </section>
@@ -150,7 +156,8 @@
     grid-template-columns: minmax(0, 1fr);
     gap: var(--space-lg);
   }
-  .ve-main {
+  .ve-main,
+  .ve-side {
     display: flex;
     flex-direction: column;
     gap: var(--space-md);
@@ -161,7 +168,7 @@
       margin-top: var(--space-2xl);
     }
   }
-  /* Deux colonnes au-dela de 960 px (02-UI-SPEC) : controles, legende et figure a gauche ; les facteurs viendront a droite. */
+  /* Deux colonnes au-dela de 960 px (02-UI-SPEC) : controles, legende et figure a gauche ; l'etagere des facteurs (puis la bulle et les tailles) a droite. */
   @media (min-width: 960px) {
     .ve-layout {
       grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);

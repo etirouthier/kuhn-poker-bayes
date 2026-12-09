@@ -9,17 +9,10 @@
   import { currentP1, scenario } from '../state/scenario.svelte'
   import Frac from './Frac.svelte'
   import NetworkGraph from './NetworkGraph.svelte'
+  import { withSubscripts } from './notation'
 
   const p1 = $derived(currentP1())
   const profileName = $derived(t(`profile.${scenario.profile}.name` as 'profile.nash.name'))
-
-  /** « θ_c » -> θ avec indice : les indices sont rendus en <sub>. */
-  function withSubscripts(text: string): { text: string; sub: boolean }[] {
-    return text
-      .split(/(_[A-Za-z])/)
-      .filter((part) => part !== '')
-      .map((part) => (/^_[A-Za-z]$/.test(part) ? { text: part.slice(1), sub: true } : { text: part, sub: false }))
-  }
 </script>
 
 <section id="reseau" aria-labelledby="reseau-title">

@@ -347,3 +347,21 @@ test('l\'arc A2-A3 est en flux a la somme de A2 puis revient au repos ; le marqu
   await expect(edge).toHaveAttribute('data-state', 'idle')
   await expect(page.locator('#ve-arrow-flow')).toHaveCount(1)
 })
+
+// Etagere des facteurs (INF-04) : les facteurs vivants de chaque etape, avec leur type et leur role en texte.
+test('l\'etagere des facteurs suit la trace : tau_1 est cree a la somme de A2 puis disparait', async ({ page }) => {
+  await openAtStart(page)
+  await expect(page.getByTestId('ve-shelf')).toBeVisible()
+  await expect(page.getByTestId('ve-chip-f_C1')).toBeVisible()
+  await expect(page.getByTestId('ve-chip-f_C1')).toHaveAttribute('data-kind', 'cpd')
+
+  // Trois appuis : etape « Sommer (eliminer A2) », tau_1 vient d'etre cree.
+  const next = page.getByTestId('ve-next')
+  for (let i = 0; i < 3; i += 1) await next.click()
+  await expect(page.getByTestId('ve-chip-tau_1')).toContainText(fr['fac.role.created'])
+  await expect(page.getByTestId('ve-chip-tau_1')).toHaveAttribute('data-kind', 'raw')
+
+  // Deux appuis plus loin (somme de A3) : tau_1 est consomme, il n'est plus sur l'etagere.
+  for (let i = 0; i < 2; i += 1) await next.click()
+  await expect(page.getByTestId('ve-chip-tau_1')).toHaveCount(0)
+})
