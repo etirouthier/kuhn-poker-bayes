@@ -1,51 +1,14 @@
 <script lang="ts">
   /**
-   * Section #reseau (D-02) : le reseau bayesien du Kuhn poker, schema statique dessine depuis PARENTS,
-   * puis la definition de la CPD de J1 (θ, φ) et ses valeurs pour le profil actif, via Frac (WEB-04).
-   * Seule la mise en page (positions des cinq noeuds) est ecrite a la main : les arcs sont calcules
-   * depuis PARENTS, un par couple (parent, enfant). C1 est en pointille : J2 ne voit jamais cette carte.
+   * Section #reseau (D-02) : le reseau bayesien du Kuhn poker (figure statique `NetworkGraph`, dessinee depuis
+   * PARENTS), puis la definition de la CPD de J1 (θ, φ) et ses valeurs pour le profil actif, via Frac (WEB-04).
+   * La mise en page de la figure vit dans graphLayout.ts.
    */
-  import { CARDS, PARENTS } from '../core/kuhn/network'
+  import { CARDS } from '../core/kuhn/network'
   import { t } from '../state/locale.svelte'
   import { currentP1, scenario } from '../state/scenario.svelte'
   import Frac from './Frac.svelte'
-
-  type Variable = keyof typeof PARENTS
-  const W = 128
-  const H = 48
-  const ROW_GAP = 88
-  const BYPASS = 20 // marge entre l'arc de contournement et le bord gauche des noeuds
-
-  // Colonne gauche : C1, A1, A3 ; colonne droite : C2, A2 (mise en page, pas une donnee du jeu).
-  const POS: Record<Variable, { x: number; y: number }> = {
-    C1: { x: 100, y: 48 },
-    A1: { x: 100, y: 48 + ROW_GAP },
-    A3: { x: 100, y: 48 + 2 * ROW_GAP },
-    C2: { x: 260, y: 48 },
-    A2: { x: 260, y: 48 + ROW_GAP },
-  }
-  const VARIABLES = Object.keys(POS) as Variable[]
-
-  /** Trace d'un arc selon la position relative des deux noeuds ; un arc qui saute un noeud le contourne. */
-  function arcPath(parent: Variable, child: Variable): string {
-    const a = POS[parent]
-    const b = POS[child]
-    if (a.y === b.y) {
-      return a.x < b.x ? `M${a.x + W / 2},${a.y} H${b.x - W / 2}` : `M${a.x - W / 2},${a.y} H${b.x + W / 2}`
-    }
-    if (a.x === b.x) {
-      if (b.y - a.y === ROW_GAP) return `M${a.x},${a.y + H / 2} V${b.y - H / 2}`
-      const left = a.x - W / 2 - BYPASS
-      return `M${a.x - W / 2},${a.y} H${left} V${b.y} H${b.x - W / 2}`
-    }
-    const side = b.x < a.x ? -1 : 1
-    return `M${a.x},${a.y + H / 2} V${b.y} H${b.x - (side * W) / 2}`
-  }
-
-  // Un arc par couple (parent, enfant) de PARENTS : jamais ecrit a la main.
-  const arcs = VARIABLES.flatMap((child) =>
-    (PARENTS[child] as readonly Variable[]).map((parent) => ({ parent, child, d: arcPath(parent, child) })),
-  )
+  import NetworkGraph from './NetworkGraph.svelte'
 
   const p1 = $derived(currentP1())
   const profileName = $derived(t(`profile.${scenario.profile}.name` as 'profile.nash.name'))
@@ -63,33 +26,7 @@
   <h2 id="reseau-title">{t('net.title')}</h2>
   <p class="lead">{t('net.lead')}</p>
 
-  <svg viewBox="0 0 360 272" role="group" aria-label={t('net.alt')} data-testid="network-figure">
-    <title>{t('net.alt')}</title>
-    <defs>
-      <marker id="net-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
-        <path class="head" d="M0,0 L10,5 L0,10 z" />
-      </marker>
-    </defs>
-    {#each arcs as arc (`${arc.parent}-${arc.child}`)}
-      <path class="arc" d={arc.d} marker-end="url(#net-arrow)" data-edge={`${arc.parent}-${arc.child}`} />
-    {/each}
-    {#each VARIABLES as v (v)}
-      {@const pos = POS[v]}
-      <g data-testid={`node-${v}`}>
-        <rect
-          class="box"
-          x={pos.x - W / 2}
-          y={pos.y - H / 2}
-          width={W}
-          height={H}
-          rx="8"
-          stroke-dasharray={v === 'C1' ? '6 4' : undefined}
-        />
-        <text class="name" x={pos.x} y={pos.y - 4} text-anchor="middle">{v}</text>
-        <text class="step" x={pos.x} y={pos.y + 14} text-anchor="middle">{t(`net.${v}.step` as 'net.C1.step')}</text>
-      </g>
-    {/each}
-  </svg>
+  <NetworkGraph />
   <p class="legend">{t('net.legend.hidden')}</p>
 
   <p class="def">{#each withSubscripts(t('net.theta')) as part}{#if part.sub}<sub>{part.text}</sub>{:else}{part.text}{/if}{/each}</p>
@@ -118,7 +55,7 @@
     </table>
   </div>
 
-  <p class="soon">{t('net.soon')}</p>
+  <p class="more"><a href="#inference">{t('net.more')}</a></p>
 </section>
 
 <style>
@@ -133,38 +70,6 @@
   }
   .lead {
     margin: 0 0 var(--space-md);
-  }
-  svg {
-    display: block;
-    width: 100%;
-    max-width: 560px;
-    height: auto;
-    background: var(--panel);
-    border-radius: var(--radius-card);
-    font-family: var(--font-family);
-  }
-  .arc {
-    fill: none;
-    stroke: var(--border-strong);
-    stroke-width: 2;
-  }
-  .head {
-    fill: var(--border-strong);
-  }
-  .box {
-    fill: var(--surface);
-    stroke: var(--border-strong);
-    stroke-width: 2;
-  }
-  .name {
-    fill: var(--text);
-    font-size: var(--size-body);
-    font-weight: var(--weight-semibold);
-  }
-  .step {
-    fill: var(--text);
-    font-size: var(--size-label);
-    font-weight: var(--weight-regular);
   }
   .legend {
     margin: var(--space-sm) 0 var(--space-md);
@@ -212,11 +117,15 @@
   tbody th {
     font-weight: var(--weight-regular);
   }
-  .soon {
+  .more {
     margin: var(--space-md) 0 0;
-    font-size: var(--size-label);
-    line-height: var(--lh-label);
-    color: var(--text-muted);
+  }
+  .more a {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--touch-min);
+    color: var(--accent);
+    text-decoration: underline;
   }
   @media (min-width: 640px) {
     section {

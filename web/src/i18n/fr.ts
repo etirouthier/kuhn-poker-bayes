@@ -126,7 +126,7 @@ export const fr = {
     'φ_c = P(suit | C1 = c, J1 a checké puis J2 a misé) : probabilité que J1 suive avec la carte c.',
   'net.legend.hidden': 'Pointillés : la carte de J1, que J2 ne voit pas.',
   'net.table.caption': 'θ et φ du profil {profile}',
-  'net.soon': 'L’animation du calcul sur ce réseau viendra dans un prochain module.',
+  'net.more': 'Voir ce calcul s’animer sur le réseau',
   'net.alt': 'Réseau bayésien à cinq variables, C1, C2, A1, A2, A3, et sept arcs.',
 
   'nav.hand': 'Main jouable',
@@ -215,6 +215,17 @@ export const fr = {
   've.s.impossible.t': 'Normalisation refusée',
   've.s.impossible.c':
     'Le total Z vaut 0 : l’observation est impossible. On ne divise pas, et il n’y a pas de posterior.',
+
+  'fig.legend.title': 'Légende de la figure',
+  'fig.state.observed': 'observé',
+  'fig.state.query': 'requête : la carte cherchée',
+  'fig.state.active': 'en cours d’élimination',
+  'fig.state.eliminated': 'éliminé',
+  'fig.state.idle': 'pas encore traité',
+  'fig.node.query': 'requête',
+  'fig.node.active': 'en cours',
+  'fig.node.aria': '{v} : {state}',
+  've.figure.alt': 'Réseau bayésien animé, étape {k} sur {n} : {title}.',
 }
 
 export type MessageKey = keyof typeof fr

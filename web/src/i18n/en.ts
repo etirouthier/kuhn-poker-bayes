@@ -121,7 +121,7 @@ export const en = {
   'net.phi': 'φ_c = P(call | C1 = c, P1 checked then P2 bet): probability that P1 calls with card c.',
   'net.legend.hidden': 'Dashed: P1’s card, which P2 cannot see.',
   'net.table.caption': 'θ and φ of the {profile} profile',
-  'net.soon': 'The animation of the computation on this network will come in a later module.',
+  'net.more': 'Watch this computation animate on the network',
   'net.alt': 'Bayesian network with five variables, C1, C2, A1, A2, A3, and seven arcs.',
 
   'nav.hand': 'Playable hand',
@@ -205,4 +205,15 @@ export const en = {
     'We divide each mass by their total Z: this is the posterior. It is identical to the calculator’s Bayes table.',
   've.s.impossible.t': 'Normalization refused',
   've.s.impossible.c': 'The total Z is 0: the observation is impossible. We do not divide, and there is no posterior.',
+
+  'fig.legend.title': 'Figure legend',
+  'fig.state.observed': 'observed',
+  'fig.state.query': 'query: the card we look for',
+  'fig.state.active': 'being eliminated',
+  'fig.state.eliminated': 'eliminated',
+  'fig.state.idle': 'not processed yet',
+  'fig.node.query': 'query',
+  'fig.node.active': 'in progress',
+  'fig.node.aria': '{v}: {state}',
+  've.figure.alt': 'Animated Bayesian network, step {k} of {n}: {title}.',
 } satisfies Record<MessageKey, string>

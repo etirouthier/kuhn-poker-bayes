@@ -5,6 +5,7 @@
    * curseur d'etape, remise a zero automatique quand la situation change. Le titre et la phrase de chaque etape
    * viennent de frameAt, qui ne lit que la trace du moteur ; aucun nombre du jeu n'est ecrit ici. Le scenario
    * est lu, jamais ecrit.
+   * Sous la legende d'etape, la figure du reseau (NetworkGraph) montre l'etat de chaque variable d'apres le frame.
    * Les sous-sections suivantes (cliques, concordance, loi jointe, frequences, point de vue exterieur) viennent
    * avec les plans suivants.
    */
@@ -14,6 +15,7 @@
   import { motionMode } from '../state/motion.svelte'
   import { scenario } from '../state/scenario.svelte'
   import { frameAt, renderMsg } from './anim/frame'
+  import NetworkGraph from './NetworkGraph.svelte'
   import PlayerControls from './PlayerControls.svelte'
   import StepCaption from './StepCaption.svelte'
 
@@ -59,17 +61,34 @@
     <h3 id="inf-elimination-title">{t('ve.title')}</h3>
     <p>{t('ve.intro', { vars: trace.eliminable.join(', ') })}</p>
 
-    <PlayerControls player={vePlayer} prefix="ve" {total} stepTitle={frameTitle} motion={motionMode()} />
+    <div class="ve-layout">
+      <div class="ve-main">
+        <PlayerControls player={vePlayer} prefix="ve" {total} stepTitle={frameTitle} motion={motionMode()} />
 
-    <StepCaption
-      prefix="ve"
-      step={vePlayer.step}
-      {total}
-      playing={vePlayer.playing}
-      kind={frame.kind}
-      title={frameTitle}
-      caption={renderMsg(frame.caption, t)}
-    />
+        <StepCaption
+          prefix="ve"
+          step={vePlayer.step}
+          {total}
+          playing={vePlayer.playing}
+          kind={frame.kind}
+          title={frameTitle}
+          caption={renderMsg(frame.caption, t)}
+        />
+
+        <div>
+          <NetworkGraph
+            {frame}
+            prefix="ve"
+            motion={motionMode()}
+            playing={vePlayer.playing}
+            labelledby="ve-caption-title"
+            step={vePlayer.step}
+            {total}
+            title={frameTitle}
+          />
+        </div>
+      </div>
+    </div>
   </section>
 </section>
 
@@ -126,9 +145,27 @@
     padding-top: var(--space-lg);
     border-top: 1px solid var(--border);
   }
+  .ve-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-lg);
+  }
+  .ve-main {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-md);
+    min-width: 0;
+  }
   @media (min-width: 640px) {
     section {
       margin-top: var(--space-2xl);
+    }
+  }
+  /* Deux colonnes au-dela de 960 px (02-UI-SPEC) : controles, legende et figure a gauche ; les facteurs viendront a droite. */
+  @media (min-width: 960px) {
+    .ve-layout {
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      column-gap: 32px;
     }
   }
 </style>

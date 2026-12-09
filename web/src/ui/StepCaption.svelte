@@ -29,7 +29,7 @@
   aria-live={playing ? 'off' : 'polite'}
 >
   <p class="count">{t('ctl.step', { k: String(step + 1), n: String(total) })}</p>
-  <p class="caption-title">{title}</p>
+  <p class="caption-title" id="{prefix}-caption-title">{title}</p>
   <p class="caption-text">{caption}</p>
 </div>
 
