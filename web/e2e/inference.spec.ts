@@ -1123,3 +1123,390 @@ test('la bascule de langue traduit le titre et formate la base selon la langue',
   await page.getByTestId('lang-toggle').click()
   await expect(page.locator('#inf-freq-title')).toHaveText(en['fq.title'].replace('{n}', '1,000'))
 })
+
+// ---- Point de vue exterieur (INF-03, WEB-06) : #inf-exterieur ----
+// Les probabilites attendues viennent de la fixture exportee par la reference Python (profil Nash, alpha = 1/6, J2 Nash) :
+// le test ne recopie aucun nombre. Une valeur « null » de la fixture est une sequence impossible, jamais lue ici.
+type OutsideCase = { profile: string; p2: string; a1: string; a2: string; a3: string | null; p_win: string | null }
+const outsideCases = (
+  JSON.parse(readFileSync(new URL('../tests/fixtures/outside.json', import.meta.url), 'utf-8')) as {
+    cases: OutsideCase[]
+  }
+).cases
+
+function outsideWin(a1: string, a2: string, a3: string | null): string {
+  const found = outsideCases.find(
+    (c) => c.profile === 'nash_alpha_1_6' && c.p2 === 'nash' && c.a1 === a1 && c.a2 === a2 && c.a3 === a3,
+  )
+  if (found === undefined || found.p_win === null) throw new Error(`cas ${a1}/${a2}/${String(a3)} absent de outside.json`)
+  return Rational.parse(found.p_win).toString()
+}
+
+test('le lien « Point de vue exterieur » de la navigation du module mene a #inf-exterieur', async ({ page }) => {
+  await page.goto('./')
+  const nav = page.getByRole('navigation', { name: fr['inf.nav.aria'], exact: true })
+  const link = nav.getByRole('link', { name: fr['inf.nav.outside'], exact: true })
+  await expect(link).toHaveAttribute('href', '#inf-exterieur')
+  await link.click()
+  await expect(page).toHaveURL(/#inf-exterieur$/)
+  await expect(page.locator('#inf-exterieur')).toBeVisible()
+  await expect(page.getByRole('heading', { name: fr['out.title'], exact: true })).toBeVisible()
+})
+
+test('mise puis « suit » donne la probabilite de la fixture ; « couche » donne 0 et le dit', async ({ page }) => {
+  await page.goto('./')
+  const section = page.locator('#inf-exterieur')
+  await expect(section.getByTestId('out-a2-suit')).toHaveAttribute('aria-pressed', 'true')
+  await expect(section.getByTestId('out-win')).toHaveAttribute('data-value', outsideWin('mise', 'suit', null))
+  await expect(section.getByText(fr['out.fold.note'], { exact: true })).toHaveCount(0)
+
+  await section.getByTestId('out-a2-couche').click()
+  await expect(section.getByTestId('out-a2-couche')).toHaveAttribute('aria-pressed', 'true')
+  await expect(section.getByTestId('out-win')).toHaveAttribute('data-value', outsideWin('mise', 'couche', null))
+  await expect(section.getByText(fr['out.fold.note'], { exact: true })).toBeVisible()
+  await expect(section).not.toContainText('NaN')
+})
+
+test('check puis mise de J2 : les jetons de A3 apparaissent, « pas encore joue » est le choix par defaut', async ({
+  page,
+}) => {
+  await page.goto('./')
+  const section = page.locator('#inf-exterieur')
+  await expect(section.locator('[data-testid^="out-a3-"]')).toHaveCount(0)
+
+  await page.getByTestId('a1-check').click()
+  // Changer l'action de J1 remet A2 au premier coup legal (check) ; A3 n'est pas encore legale.
+  await expect(section.getByTestId('out-a2-check')).toHaveAttribute('aria-pressed', 'true')
+  await expect(section.getByTestId('out-win')).toHaveAttribute('data-value', outsideWin('check', 'check', null))
+  await expect(section.locator('[data-testid^="out-a3-"]')).toHaveCount(0)
+
+  await section.getByTestId('out-a2-mise').click()
+  await expect(section.locator('[data-testid^="out-a3-"]')).toHaveCount(3)
+  await expect(section.getByTestId('out-a3-none')).toHaveAttribute('aria-pressed', 'true')
+  await expect(section.getByTestId('out-win')).toHaveAttribute('data-value', outsideWin('check', 'mise', null))
+
+  await section.getByTestId('out-a3-suit').click()
+  await expect(section.getByTestId('out-a3-suit')).toHaveAttribute('aria-pressed', 'true')
+  await expect(section.getByTestId('out-a3-none')).toHaveAttribute('aria-pressed', 'false')
+  await expect(section.getByTestId('out-win')).toHaveAttribute('data-value', outsideWin('check', 'mise', 'suit'))
+  await section.getByTestId('out-a3-couche').click()
+  await expect(section.getByTestId('out-win')).toHaveAttribute('data-value', outsideWin('check', 'mise', 'couche'))
+})
+
+test('la carte de J2 du calculateur est sans effet sur le resultat du point de vue exterieur', async ({ page }) => {
+  await page.goto('./')
+  const win = page.locator('#inf-exterieur').getByTestId('out-win')
+  const expected = outsideWin('mise', 'suit', null)
+  for (const card of ['V', 'D', 'R'] as const) {
+    await page.getByTestId(`c2-${card}`).click()
+    await expect(page.getByTestId(`c2-${card}`)).toHaveAttribute('aria-pressed', 'true')
+    await expect(win).toHaveAttribute('data-value', expected)
+  }
+  await expect(page.locator('#inf-exterieur')).toContainText(fr['out.note.c2'])
+})
+
+test('observation impossible : bloc d\'impossibilite sans NaN, curseurs et jetons actifs ; Nash rend le resultat', async ({
+  page,
+}) => {
+  await page.goto('./')
+  const section = page.locator('#inf-exterieur')
+  // J2 suit toujours : un coucher apres une mise est une sequence de probabilite nulle.
+  for (const card of ['V', 'D', 'R'] as const) await section.getByTestId(`p2-call-${card}`).fill('12')
+  await section.getByTestId('out-a2-couche').click()
+
+  await expect(section.getByTestId('out-impossible')).toBeVisible()
+  await expect(section.getByTestId('out-impossible')).toContainText(fr['out.impossible'])
+  await expect(section.getByTestId('out-win')).toHaveCount(0)
+  await expect(section.getByTestId('out-table')).toHaveCount(0)
+  await expect(section).not.toContainText('NaN')
+  await expect(section.getByTestId('p2-call-V')).toBeEnabled()
+  await expect(section.getByTestId('out-a2-suit')).toBeEnabled()
+  await expect(section.getByText(fr['out.p2.isnash'], { exact: true })).toHaveCount(0)
+
+  // Un jeton legal rend un resultat : la strategie de J2 est celle choisie, pas une valeur de repli.
+  await section.getByTestId('out-a2-suit').click()
+  await expect(section.getByTestId('out-impossible')).toHaveCount(0)
+  await expect(section.getByTestId('out-win')).toBeVisible()
+  await expect(section).not.toContainText('NaN')
+
+  await section.getByTestId('out-p2-nash').click()
+  await expect(section.getByText(fr['out.p2.isnash'], { exact: true })).toBeVisible()
+  await expect(section.getByTestId('p2-call-V')).toHaveValue('0')
+  await expect(section.getByTestId('p2-bet-V')).toHaveValue('4')
+  await expect(section.getByTestId('out-win')).toHaveAttribute('data-value', outsideWin('mise', 'suit', null))
+})
+
+test('« Strategie de Nash » n\'est affiche que pour la strategie de Nash de J2 ; le bouton la restaure', async ({ page }) => {
+  await page.goto('./')
+  const section = page.locator('#inf-exterieur')
+  await expect(section.getByText(fr['out.p2.isnash'], { exact: true })).toBeVisible()
+  await section.getByTestId('p2-bet-V').fill('6')
+  await expect(section.getByText(fr['out.p2.isnash'], { exact: true })).toHaveCount(0)
+  await section.getByTestId('out-p2-nash').click()
+  await expect(section.getByText(fr['out.p2.isnash'], { exact: true })).toBeVisible()
+  await expect(section.getByTestId('p2-bet-V')).toHaveValue('4')
+})
+
+test('changer un curseur de J2 remet les deux animations a l\'etape 0 et l\'annonce (WEB-06)', async ({ page }) => {
+  await page.goto('./')
+  await page.getByTestId('ve-next').click()
+  await page.getByTestId('ve-next').click()
+  await page.getByTestId('ct-next').click()
+  await expect(page.getByTestId('ve-controls')).toHaveAttribute('data-step', '2')
+  await expect(page.getByTestId('ct-controls')).toHaveAttribute('data-step', '1')
+
+  await page.locator('#inf-exterieur').getByTestId('p2-bet-V').fill('6')
+  await expect(page.getByTestId('ve-controls')).toHaveAttribute('data-step', '0')
+  await expect(page.getByTestId('ct-controls')).toHaveAttribute('data-step', '0')
+  await expect(page.getByTestId('ve-controls')).toHaveAttribute('data-playing', 'false')
+  await expect(page.getByTestId('ct-controls')).toHaveAttribute('data-playing', 'false')
+  await expect(page.getByTestId('ve-status')).toHaveText(fr['ctl.reset.auto'])
+  await expect(page.getByTestId('ct-status')).toHaveText(fr['ctl.reset.auto'])
+})
+
+test('la bascule de langue traduit le point de vue exterieur et garde les coups observes', async ({ page }) => {
+  await page.goto('./')
+  const section = page.locator('#inf-exterieur')
+  await section.getByTestId('out-a2-couche').click()
+  await page.getByTestId('lang-toggle').click()
+  await expect(section.getByRole('heading', { name: en['out.title'], exact: true })).toBeVisible()
+  await expect(section.getByTestId('out-a2-couche')).toHaveAttribute('aria-pressed', 'true')
+  await expect(section.getByText(en['out.fold.note'], { exact: true })).toBeVisible()
+})
+
+// ---- Cloture WEB-08 sur la page entiere : clavier seul, mouvement reduit, aucun etat porte par la couleur seule ----
+
+/** data-testid de l'element qui a le focus, '' sans identifiant. Lu sans attendre : le focus peut etre sur le corps. */
+async function focusedId(page: Page): Promise<string> {
+  return page.locator('html').evaluate((el) => el.ownerDocument.activeElement?.getAttribute('data-testid') ?? '')
+}
+
+/** Appuie sur Tab jusqu'a ce que le focus arrive sur le data-testid voulu (texte exact ou motif). */
+async function tabTo(page: Page, wanted: string | RegExp, max = 90): Promise<string> {
+  for (let i = 0; i < max; i += 1) {
+    await page.keyboard.press('Tab')
+    const id = await focusedId(page)
+    if (typeof wanted === 'string' ? id === wanted : wanted.test(id)) return id
+  }
+  throw new Error(`Tab n'a pas atteint ${String(wanted)} en ${max} appuis`)
+}
+
+/**
+ * Le focus est visible : l'element porte :focus-visible et un anneau (contour non nul), soit sur lui-meme, soit, pour une
+ * pastille radio dont l'entree est transparente, sur son etiquette.
+ */
+async function expectFocusRing(page: Page, testid: string): Promise<void> {
+  const target = page.getByTestId(testid)
+  await expect(target).toBeFocused()
+  const state = await target.evaluate((el) => {
+    const view = el.ownerDocument.defaultView
+    const ring = (node: typeof el): boolean => {
+      const style = view?.getComputedStyle(node)
+      return style !== undefined && style.outlineStyle !== 'none' && parseFloat(style.outlineWidth) > 0
+    }
+    const transparent = view?.getComputedStyle(el).opacity === '0'
+    const holder = el.closest('label')
+    return {
+      focusVisible: el.matches(':focus-visible'),
+      ring: (!transparent && ring(el)) || (holder !== null && holder.matches(':has(:focus-visible)') && ring(holder)),
+    }
+  })
+  expect(state.focusVisible, `${testid} : :focus-visible`).toBe(true)
+  expect(state.ring, `${testid} : anneau de focus`).toBe(true)
+}
+
+test('WEB-08 clavier seul : de la navigation du module au curseur de J2, focus visible et effet a chaque etape', async ({
+  page,
+}) => {
+  await page.goto('./')
+  const nav = page.getByRole('navigation', { name: fr['inf.nav.aria'], exact: true })
+  await nav.getByRole('link', { name: fr['inf.nav.elim'], exact: true }).focus()
+
+  // Elimination : Suivant (Entree) fait avancer l'etape.
+  await tabTo(page, 've-next')
+  await expectFocusRing(page, 've-next')
+  for (let i = 0; i < SUM_A2_PRESSES; i += 1) await page.keyboard.press('Enter')
+  await expect(page.getByTestId('ve-controls')).toHaveAttribute('data-step', String(SUM_A2_PRESSES))
+
+  // Facteur de l'etagere : Entree ouvre la bulle.
+  const chip = await tabTo(page, /^ve-chip-/)
+  await expectFocusRing(page, chip)
+  await page.keyboard.press('Enter')
+  await expect(page.getByTestId('ve-bubble')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.getByTestId('ve-bubble')).toHaveCount(0)
+  await expect(page.getByTestId(chip)).toBeFocused()
+
+  // Arbre de cliques : Espace lance la lecture, un second Espace la met en pause.
+  await tabTo(page, 'ct-play')
+  await expectFocusRing(page, 'ct-play')
+  await page.keyboard.press('Space')
+  await expect(page.getByTestId('ct-controls')).toHaveAttribute('data-playing', 'true')
+  await page.keyboard.press('Space')
+  await expect(page.getByTestId('ct-controls')).toHaveAttribute('data-playing', 'false')
+
+  // Loi jointe : Tab arrive sur la pastille cochee, les fleches changent de niveau (Aucune est deux crans avant).
+  await tabTo(page, 'jt-stage-all')
+  await expectFocusRing(page, 'jt-stage-all')
+  await page.keyboard.press('ArrowLeft')
+  await page.keyboard.press('ArrowLeft')
+  await expect(page.getByTestId('jt-stage-none')).toBeChecked()
+  await expect(page.getByTestId('jt')).toHaveAttribute('data-stage', 'none')
+  await expectFocusRing(page, 'jt-stage-none')
+
+  // Frequences naturelles : Espace sur un effectif « ≈ » montre la fraction exacte.
+  await tabTo(page, 'fq-count-a1-V')
+  await expectFocusRing(page, 'fq-count-a1-V')
+  await expect(page.getByTestId('fq-count-a1-V')).toHaveAttribute('aria-expanded', 'false')
+  await page.keyboard.press('Space')
+  await expect(page.getByTestId('fq-count-a1-V')).toHaveAttribute('aria-expanded', 'true')
+
+  // Point de vue exterieur : Entree choisit « couche », une fleche deplace le curseur de J2.
+  await tabTo(page, 'out-a2-couche')
+  await expectFocusRing(page, 'out-a2-couche')
+  await page.keyboard.press('Enter')
+  await expect(page.getByTestId('out-a2-couche')).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByTestId('out-win')).toHaveAttribute('data-value', outsideWin('mise', 'couche', null))
+
+  await tabTo(page, 'p2-call-V')
+  await expectFocusRing(page, 'p2-call-V')
+  await expect(page.getByTestId('p2-call-V')).toHaveValue('0')
+  await page.keyboard.press('ArrowRight')
+  await expect(page.getByTestId('p2-call-V')).toHaveValue('1')
+  await expect(page.locator('#inf-exterieur').getByText(fr['out.p2.isnash'], { exact: true })).toHaveCount(0)
+})
+
+/** Nombre d'animations (CSS ou transitions) en cours ou en pause dans #inference. */
+async function runningAnimations(page: Page): Promise<number> {
+  return page.locator('#inference').evaluate(
+    (el) => (el as unknown as { getAnimations(o: { subtree: boolean }): unknown[] }).getAnimations({ subtree: true }).length,
+  )
+}
+
+test('WEB-08 sans reduction du mouvement : un message en flux porte une animation CSS (la mesure voit les animations)', async ({
+  page,
+}) => {
+  await openCliquesAtStart(page)
+  await pressCt(page, CT_PRESSES_TO_FLOW_1_2)
+  await expect(page.getByTestId('ct-msg-1-2')).toHaveAttribute('data-state', 'flow')
+  expect(await runningAnimations(page)).toBeGreaterThan(0)
+})
+
+test.describe('WEB-08 mouvement reduit sur la page entiere', () => {
+  test.use({ reducedMotion: 'reduce' })
+
+  test('les deux lecteurs sont en mouvement reduit et aucune animation CSS ne tourne dans #inference', async ({
+    page,
+  }) => {
+    await openCliquesAtStart(page)
+    for (const prefix of ['ve', 'ct']) {
+      await expect(page.getByTestId(`${prefix}-controls`)).toHaveAttribute('data-motion', 'reduced')
+    }
+    await expect(page.getByTestId('ve-figure')).toHaveAttribute('data-motion', 'reduced')
+    await expect(page.getByTestId('ct-figure')).toHaveAttribute('data-motion', 'reduced')
+
+    // Un message en flux : meme etat que le test sans reduction, mais aucune animation.
+    await pressCt(page, CT_PRESSES_TO_FLOW_1_2)
+    await expect(page.getByTestId('ct-msg-1-2')).toHaveAttribute('data-state', 'flow')
+    expect(await runningAnimations(page)).toBe(0)
+    await page.getByTestId('ct-reset').click()
+    await expect(page.getByTestId('ct-controls')).toHaveAttribute('data-step', '0')
+
+    // Lecture rapide jusqu'a la fin des deux lecteurs : tous les controles restent disponibles, aucune animation.
+    for (const [prefix, last] of [
+      ['ve', PRESSES_TO_NORMALISE],
+      ['ct', CT_PRESSES_TO_END],
+    ] as const) {
+      await page.getByTestId(`${prefix}-speed-fast`).check()
+      await page.getByTestId(`${prefix}-play`).click()
+      expect(await runningAnimations(page)).toBe(0)
+      await expect(page.getByTestId(`${prefix}-controls`)).toHaveAttribute('data-step', String(last), {
+        timeout: PLAYBACK_TIMEOUT_MS,
+      })
+      await expect(page.getByTestId(`${prefix}-controls`)).toHaveAttribute('data-playing', 'false')
+    }
+    expect(await runningAnimations(page)).toBe(0)
+    await expect(page.locator('#inference')).not.toContainText('NaN')
+  })
+})
+
+// Pas de couleur seule : a chaque etape de chaque animation, chaque etat visible a un mot, un pictogramme ou une forme
+// (tirets et pointe), et les etats de la figure de l'elimination sont nommes par sa legende.
+test('WEB-08 couleur : chaque etat des deux figures a un texte, un pictogramme, une forme ou une legende', async ({
+  page,
+}) => {
+  await page.goto('./')
+
+  const ve = page.getByTestId('ve-figure')
+  for (let k = 0; k <= PRESSES_TO_NORMALISE; k += 1) {
+    await page.getByTestId('ve-scrub').fill(String(k))
+    await expect(page.getByTestId('ve-controls')).toHaveAttribute('data-step', String(k))
+
+    const nodes = await ve.locator('[data-testid^="ve-node-"]').evaluateAll((els) =>
+      els.map((el) => ({
+        state: el.getAttribute('data-state') ?? '',
+        text: (el.querySelector('text.step')?.textContent ?? '').trim(),
+        picto: el.querySelectorAll('path.icon, circle.icon').length,
+      })),
+    )
+    expect(nodes).toHaveLength(5)
+    const states = new Set<string>()
+    for (const node of nodes) {
+      states.add(node.state)
+      expect(node.state, `etape ${k} : etat de noeud`).not.toBe('')
+      expect(node.text, `etape ${k} : texte d'etat de ${node.state}`).not.toBe('')
+      if (node.state !== 'idle') expect(node.picto, `etape ${k} : pictogramme de ${node.state}`).toBeGreaterThan(0)
+    }
+    for (const state of states) {
+      await expect(page.getByTestId(`ve-legend-${state}`), `etape ${k} : legende de ${state}`).toContainText(
+        fr[`fig.state.${state}` as 'fig.state.idle'],
+      )
+    }
+    const arcs = await ve
+      .locator('path.arc[data-state]')
+      .evaluateAll((els) => els.map((el) => el.getAttribute('data-state') ?? ''))
+    for (const arc of new Set(arcs.filter((s) => s !== 'idle'))) {
+      await expect(page.getByTestId(`ve-legend-arc-${arc}`), `etape ${k} : legende de l'arc ${arc}`).toContainText(
+        fr[`fig.arc.${arc}` as 'fig.arc.flow'],
+      )
+    }
+  }
+
+  const ct = page.getByTestId('ct-figure')
+  for (let k = 0; k <= CT_PRESSES_TO_END; k += 1) {
+    await page.getByTestId('ct-scrub').fill(String(k))
+    await expect(page.getByTestId('ct-controls')).toHaveAttribute('data-step', String(k))
+
+    // Boites de cliques : un mot et un pictogramme des qu'elles ne sont plus au repos.
+    for (const id of ['1', '2']) {
+      const box = page.getByTestId(`ct-clique-${id}`)
+      const state = (await box.getAttribute('data-state')) ?? ''
+      if (state === 'idle') continue
+      await expect(box, `etape ${k} : mot d'etat de la clique ${id}`).toContainText(
+        fr[`ct.box.${state}` as 'ct.box.send'],
+      )
+      await expect(box.locator('path.icon'), `etape ${k} : pictogramme de la clique ${id}`).not.toHaveCount(0)
+    }
+    // Le separateur n'est « coherent » que si les deux cliques le disent en toutes lettres.
+    if ((await page.getByTestId('ct-separator').getAttribute('data-state')) === 'calibrated') {
+      for (const id of ['1', '2']) {
+        await expect(page.getByTestId(`ct-clique-${id}`)).toContainText(fr['ct.box.calibrated'])
+      }
+      await expect(page.getByTestId('ct-separator').locator('path.icon')).not.toHaveCount(0)
+    }
+    // Messages : en flux, tirets et pointe de flux ; arrives, une coche.
+    for (const key of ['1-2', '2-1']) {
+      const msg = ct.getByTestId(`ct-msg-${key}`)
+      const state = (await msg.getAttribute('data-state')) ?? ''
+      if (state === 'flow') {
+        await expect(msg.locator('.lane'), `etape ${k} : tirets du message ${key}`).toHaveCSS('stroke-dasharray', /\d/)
+        await expect(msg.locator('.lane')).toHaveAttribute('marker-end', 'url(#ct-arrow-flow)')
+      } else if (state === 'done') {
+        await expect(msg.locator('.done-mark'), `etape ${k} : coche du message ${key}`).toHaveCount(1)
+      }
+    }
+  }
+
+  // Aucun autre element de la page ne porte un etat par data-state : ni figure, ni legende, ni autre composant.
+  await expect(page.locator('#inference [data-state]:not(svg *):not([data-testid^="ve-legend-"])')).toHaveCount(0)
+})
