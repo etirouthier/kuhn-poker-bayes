@@ -35,7 +35,7 @@ Requirements for initial release. Each maps to roadmap phases.
 - [x] **INF-04**: L'élimination de variables s'affiche comme un flux de probabilités animé sur le graphe, avec chaque facteur consultable au clic
 - [x] **INF-05**: L'apprenant choisit l'ordre d'élimination et voit la taille des facteurs intermédiaires changer
 - [x] **INF-06**: Le passage de messages sur l'arbre de cliques ({C1, C2, A1, A2} et {C1, A1, A2, A3}, séparateur {C1, A1, A2}) est animé, avec les messages étiquetés comme non normalisés
-- [ ] **INF-07**: La page montre que l'élimination de variables, l'arbre de cliques et l'énumération donnent exactement le même résultat
+- [x] **INF-07**: La page montre que l'élimination de variables, l'arbre de cliques et l'énumération donnent exactement le même résultat
 - [ ] **INF-08**: Un tableau de la loi jointe C1 × C2 se met à jour avec l'évidence
 - [ ] **INF-09**: Une vue en fréquences naturelles (« sur 1 000 donnes ») montre les mêmes probabilités
 
@@ -125,7 +125,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | INF-04 | Phase 2 | Complete |
 | INF-05 | Phase 2 | Complete |
 | INF-06 | Phase 2 | Complete |
-| INF-07 | Phase 2 | Pending |
+| INF-07 | Phase 2 | Complete |
 | INF-08 | Phase 2 | Pending |
 | INF-09 | Phase 2 | Pending |
 | EST-01 | Phase 3 | Pending |
