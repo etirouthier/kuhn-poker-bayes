@@ -10,11 +10,14 @@
    * Chaque facteur est un bouton : il ouvre sa bulle (FactorBubble) sous l'etagere et, au survol ou au focus, met sa
    * portee en evidence sur la figure. La bulle reste ouverte tant que son facteur existe (bubbleAfterStep) ; sinon elle
    * se ferme et l'annonce. Le focus revient au facteur a la fermeture.
+   * Le choix de l'ordre d'elimination (OrderPicker) est au-dessus des controles, la table des tailles et la comparaison
+   * des ordres (SizeTable) sous la bulle. Changer l'ordre change la trace, donc la cle de situation : l'animation
+   * repart de l'etape 0, en pause, et la bulle se ferme.
    * Les sous-sections suivantes (cliques, concordance, loi jointe, frequences, point de vue exterieur) viennent
    * avec les plans suivants.
    */
   import { tick, untrack } from 'svelte'
-  import { veBubble, vePlayer, veSituationKey, veTrace } from '../state/inference.svelte'
+  import { veBubble, vePlayer, veOrderCosts, veSituationKey, veTrace } from '../state/inference.svelte'
   import { t } from '../state/locale.svelte'
   import { motionMode } from '../state/motion.svelte'
   import { scenario } from '../state/scenario.svelte'
@@ -23,10 +26,13 @@
   import FactorBubble from './FactorBubble.svelte'
   import FactorShelf from './FactorShelf.svelte'
   import NetworkGraph from './NetworkGraph.svelte'
+  import OrderPicker from './OrderPicker.svelte'
   import PlayerControls from './PlayerControls.svelte'
+  import SizeTable from './SizeTable.svelte'
   import StepCaption from './StepCaption.svelte'
 
   const trace = $derived(veTrace())
+  const orderCosts = $derived(veOrderCosts())
   const frame = $derived(frameAt(trace, vePlayer.step))
   const total = $derived(trace.steps.length)
   const frameTitle = $derived(renderMsg(frame.title, t))
@@ -107,6 +113,8 @@
 
     <div class="ve-layout">
       <div class="ve-main">
+        <OrderPicker />
+
         <PlayerControls player={vePlayer} prefix="ve" {total} stepTitle={frameTitle} motion={motionMode()} />
 
         <StepCaption
@@ -151,6 +159,7 @@
         <p class="visually-hidden" role="status" data-testid="ve-bubble-status">
           {#key notice.seq}{notice.on ? t('fac.bubble.gone') : ''}{/key}
         </p>
+        <SizeTable {trace} step={vePlayer.step} costs={orderCosts} />
       </div>
     </div>
   </section>
