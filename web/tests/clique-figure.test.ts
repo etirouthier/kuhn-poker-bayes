@@ -7,7 +7,7 @@ import { RationalField } from '../src/core/num/field'
 import { Rational } from '../src/core/num/rational'
 import { en } from '../src/i18n/en'
 import { fr } from '../src/i18n/fr'
-import { setLocale, t } from '../src/state/locale.svelte'
+import { setLocale } from '../src/state/locale.svelte'
 import { cliqueFrameAt, type CliqueFrame } from '../src/ui/anim/cliqueFrame'
 import CliqueFigure from '../src/ui/CliqueFigure.svelte'
 import { withSubscripts } from '../src/ui/notation'
@@ -101,7 +101,7 @@ describe('CliqueFigure : structure (INF-06)', () => {
     expect(svg).toContain('viewBox="0 0 360 296"')
     expect(svg).toContain('role="img"')
     expect(svg).toContain('aria-labelledby="ct-caption-title"')
-    expect(svg).not.toContain('aria-label="')
+    expect(tagOf(svg, 'ct-figure')).not.toContain('aria-label=')
   })
 
   it('sans labelledby, le nom de repli est ct.figure.alt avec l etape et le titre', () => {

@@ -158,6 +158,7 @@ export const fr = {
     'Le calculateur donne le posterior de la carte de J1. Ici, on regarde comment il se calcule, de trois façons exactes qui donnent la même fraction, puis on change de point de vue.',
   'inf.nav.aria': 'Parties du module Inférence',
   'inf.nav.elim': 'Élimination',
+  'inf.nav.cliques': 'Cliques',
   'inf.recap.title': 'Situation reprise du calculateur',
   'inf.recap.text': 'J2 a la carte {card}, J1 a joué « {action} », profil de J1 : {profile}.',
   'inf.recap.query':
@@ -245,6 +246,37 @@ export const fr = {
   've.s.impossible.t': 'Normalisation refusée',
   've.s.impossible.c':
     'Le total Z vaut 0 : l’observation est impossible. On ne divise pas, et il n’y a pas de posterior.',
+
+  // Arbre de cliques (INF-06) : textes de 02-UI-SPEC.md. Un message est une table brute, jamais une loi.
+  'ct.title': 'Arbre de cliques',
+  'ct.intro':
+    'Autre méthode exacte : on regroupe les variables en deux cliques qui partagent un séparateur, et les cliques s’envoient des messages. Un message est une table qui résume ce qu’une clique sait de l’autre : ce n’est pas une loi de probabilité.',
+  'ct.clique': 'Clique {k}',
+  'ct.separator': 'Séparateur',
+  'ct.figure.alt': 'Arbre de cliques animé, étape {k} sur {n} : {title}.',
+  'ct.msg.aria': 'Message de la clique {from} vers la clique {to}, non normalisé',
+  'ct.box.send': 'envoie',
+  'ct.box.absorb': 'absorbe',
+  'ct.box.calibrated': 'cohérente',
+  'ct.size.note': 'Taille des tables : cliques {clique}, séparateur {sep}.',
+
+  // Légendes des étapes de l’arbre de cliques.
+  'ct.s.start.t': 'Les cliques au départ',
+  'ct.s.start.c':
+    'Chaque CPD est rangée dans une clique qui contient toutes ses variables. L’évidence fixe C2 = {c2} et A1 = {a1} : les cases incompatibles passent à 0, la taille des cliques ne change pas.',
+  'ct.s.send.t': 'Message de la clique {from} vers la clique {to}',
+  'ct.s.send.c':
+    'La clique {from} envoie un message à la clique {to} : elle somme sur {drop}, qui n’est pas dans le séparateur. Ce message est non normalisé.',
+  'ct.s.absorb.t': 'La clique {to} absorbe le message',
+  'ct.s.absorb.c': 'La clique {to} multiplie sa table par le message reçu.',
+  'ct.s.calibrated':
+    'Les deux cliques sont maintenant cohérentes : sur le séparateur, elles donnent exactement la même table.',
+  'ct.s.read.t': 'Lire C1',
+  'ct.s.read.c':
+    'Dans une clique, on somme toutes les variables sauf C1 : on obtient une masse par carte de J1, non normalisée.',
+  'ct.s.normalise.t': 'Normaliser',
+  'ct.s.normalise.c': 'On divise par le total Z : c’est le même posterior que par l’élimination.',
+  'ct.s.impossible.c': 'Le total Z vaut 0 : l’observation est impossible, on ne divise pas.',
 
   'fig.legend.title': 'Légende de la figure',
   'fig.state.observed': 'observé',
