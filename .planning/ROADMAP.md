@@ -92,7 +92,7 @@ Plans:
   3. Point de vue extérieur : à partir des coups observés de J1 et J2, l'apprenant lit la probabilité que J2 gagne, calculée avec la CPD de J2.
   4. Le tableau de la loi jointe C1 × C2 et la vue « sur 1 000 donnes » se mettent à jour avec l'évidence et montrent les mêmes probabilités que le posterior.
   5. Tout le module se parcourt au clavier, les animations respectent la préférence « mouvement réduit », et aucune information ne passe par la couleur seule.
-**Plans**: 10/18 plans executed
+**Plans**: 11/18 plans executed
 
 Plans:
 **Wave 1**
@@ -118,7 +118,7 @@ Plans:
 - [x] 02-10-PLAN.md — Flux de probabilités orientés le long des arcs (vague 6)
 
 **Wave 7** *(blocked on Wave 6 completion)*
-- [ ] 02-11-PLAN.md — Étagère des facteurs vivants et notation des indices (vague 7)
+- [x] 02-11-PLAN.md — Étagère des facteurs vivants et notation des indices (vague 7)
 
 **Wave 8** *(blocked on Wave 7 completion)*
 - [ ] 02-12-PLAN.md — Bulle de facteur consultable au clic, table et type de chaque facteur (vague 8)
@@ -197,7 +197,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Socle vérifié et calculateur de J2 | 18/18 | In Progress | - |
-| 2. Module 1, inférence visualisée | 10/18 | In Progress | - |
+| 2. Module 1, inférence visualisée | 11/18 | In Progress | - |
 | 3. Module 2, estimation et match | 0/TBD | Not started | - |
 | 4. Module 3, posterior en ligne et partie humaine | 0/TBD | Not started | - |
 | 5. Agents, comparaison et visites guidées | 0/TBD | Not started | - |
