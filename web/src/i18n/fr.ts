@@ -236,6 +236,28 @@ export const fr = {
   'fac.kind.dist': 'loi de probabilité (somme 1)',
   'fac.role.created': 'créé',
   'fac.role.used': 'utilisé',
+  'fac.shelf.hint': 'Cliquez sur un facteur pour voir sa table.',
+  'fac.chip.aria': '{name}, sur {scope}, {size} cases, {kind}',
+  'fac.kind.cpd.note': 'Chaque tranche de cette table, à valeurs des parents fixées, somme à 1.',
+  'fac.kind.raw.note':
+    'Cette table n’est pas une loi de probabilité : ses cases ne somment pas à 1, ce sont des masses brutes.',
+  'fac.kind.dist.note': 'Les cases somment à 1 : c’est une loi de probabilité.',
+  'fac.bubble.title': 'Facteur {name}',
+  'fac.bubble.scope': 'Variables : {scope}',
+  'fac.bubble.size': 'Taille : {formula} = {size} cases',
+  'fac.size.var': '{v} ({n})',
+  'fac.bubble.value': 'Valeur',
+  'fac.bubble.mass': 'Masse totale',
+  'fac.bubble.total': 'Total des cases',
+  'fac.bubble.zeros': '{count} cases à 0 masquées',
+  'fac.bubble.showzeros': 'Afficher les cases à 0',
+  'fac.bubble.hidezeros': 'Masquer les cases à 0',
+  'fac.bubble.constant':
+    'Toutes les cases ont la même valeur : ce facteur n’apporte aucune information sur la requête.',
+  'fac.bubble.close': 'Fermer',
+  'fac.bubble.gone': 'Ce facteur n’existe plus à cette étape : sa table est fermée.',
+  'fac.table.caption': 'Table du facteur {name}',
+  'val.aucun': 'aucun',
 }
 
 export type MessageKey = keyof typeof fr
