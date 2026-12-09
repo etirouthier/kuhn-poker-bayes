@@ -7,7 +7,7 @@ import { RationalField } from '../src/core/num/field'
 import { Rational } from '../src/core/num/rational'
 import { en } from '../src/i18n/en'
 import { fr } from '../src/i18n/fr'
-import { setLocale } from '../src/state/locale.svelte'
+import { setLocale, t } from '../src/state/locale.svelte'
 import FactorShelf from '../src/ui/FactorShelf.svelte'
 
 // Rendu serveur de l'etagere (INF-04, T-02-30) : les elements sont exactement les facteurs vivants de la trace,
@@ -19,7 +19,8 @@ const LAST = trace.steps.length - 1
 
 type Chip = { id: string; tag: string; text: string }
 
-const html = (t: ShelfTrace, step: number): string => render(FactorShelf, { props: { trace: t, step, prefix: 've' } }).body
+const html = (t: ShelfTrace, step: number, open: string | null = null): string =>
+  render(FactorShelf, { props: { trace: t, step, prefix: 've', open } }).body
 
 function visibleText(markup: string): string {
   return markup
@@ -32,7 +33,7 @@ function visibleText(markup: string): string {
 /** Les elements de l'etagere, dans l'ordre du rendu. */
 function chips(markup: string): Chip[] {
   const out: Chip[] = []
-  for (const found of markup.matchAll(/<li\b[^>]*data-testid="ve-chip-([^"]*)"[^>]*>([\s\S]*?)<\/li>/g)) {
+  for (const found of markup.matchAll(/<button\b[^>]*data-testid="ve-chip-([^"]*)"[^>]*>([\s\S]*?)<\/button>/g)) {
     out.push({ id: found[1]!, tag: found[0].slice(0, found[0].indexOf('>') + 1), text: visibleText(found[2]!) })
   }
   return out
@@ -111,7 +112,7 @@ describe('FactorShelf sur la trace de (D, mise), Nash alpha = 1/6, ordre [A2, A3
 
   it('le nom τ_1 est rendu avec son indice en <sub>', () => {
     const bare = (markup: string): string => markup.replace(/<!--.*?-->/g, '')
-    const markup = /<li\b[^>]*data-testid="ve-chip-tau_1"[^>]*>[\s\S]*?<\/li>/.exec(bare(html(trace, 3)))?.[0] ?? ''
+    const markup = /<button\b[^>]*data-testid="ve-chip-tau_1"[^>]*>[\s\S]*?<\/button>/.exec(bare(html(trace, 3)))?.[0] ?? ''
     expect(markup).toContain('τ<sub>1</sub>')
     expect(bare(html(trace, 1))).toContain('f<sub>C2</sub>|e')
   })
@@ -140,5 +141,40 @@ describe('FactorShelf sur la trace de (D, mise), Nash alpha = 1/6, ordre [A2, A3
   it('une etape hors bornes est ramenee a la derniere ; jamais de NaN', () => {
     expect(chips(html(trace, LAST + 5)).map((c) => c.id)).toEqual(trace.steps[LAST]!.alive)
     for (let k = 0; k < trace.steps.length; k += 1) expect(html(trace, k)).not.toContain('NaN')
+  })
+})
+
+// Chaque facteur est un bouton natif (INF-04) : aria-expanded dit quelle bulle est ouverte, aria-label decrit le facteur.
+describe('FactorShelf : facteurs en boutons', () => {
+  it('chaque facteur est un <button type="button"> avec aria-controls vers la bulle, ferme par defaut', () => {
+    const out = html(trace, 3)
+    expect(out).toContain(fr['fac.shelf.hint'])
+    for (const c of chips(out)) {
+      expect(c.tag, c.id).toMatch(/^<button\b/)
+      expect(c.tag, c.id).toContain('type="button"')
+      expect(c.tag, c.id).toContain('aria-controls="ve-bubble"')
+      expect(c.tag, c.id).toContain('aria-expanded="false"')
+    }
+  })
+
+  it('seul le facteur ouvert a aria-expanded="true"', () => {
+    const out = html(trace, 3, 'tau_1')
+    for (const c of chips(out)) {
+      expect(c.tag, c.id).toContain(`aria-expanded="${c.id === 'tau_1' ? 'true' : 'false'}"`)
+    }
+  })
+
+  it('aria-label decrit le nom, la portee, la taille et le type du facteur, tires de la trace', () => {
+    const f = trace.factors['tau_1']!
+    const expected = t('fac.chip.aria', {
+      name: f.name,
+      scope: f.vars.map((v) => v.name).join(', '),
+      size: String(f.size),
+      kind: fr['fac.kind.raw'],
+    })
+    expect(chip(html(trace, 3), 'tau_1').tag).toContain(`aria-label="${expected}"`)
+    setLocale('en')
+    const en1 = t('fac.chip.aria', { name: f.name, scope: 'C1, A3', size: String(f.size), kind: en['fac.kind.raw'] })
+    expect(chip(html(trace, 3), 'tau_1').tag).toContain(`aria-label="${en1}"`)
   })
 })

@@ -45,3 +45,10 @@ const stepCount = $derived(veTrace().steps.length)
 
 /** Cree au niveau du module : la bascule de langue ne le recree jamais. */
 export const vePlayer = createPlayer(() => stepCount)
+
+/**
+ * Facteur dont la bulle est ouverte dans l'animation d'elimination (id de la trace), ou null. Au niveau du module,
+ * comme `vePlayer` : la bascule de langue ne le recree pas. Ecrit par Inference.svelte (ouverture, fermeture,
+ * regle de bubbleAfterStep) ; la trace de l'etape courante dit si ce facteur existe encore.
+ */
+export const veBubble = $state({ open: null as string | null })

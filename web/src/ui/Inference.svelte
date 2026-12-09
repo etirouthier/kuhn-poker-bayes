@@ -7,15 +7,20 @@
    * est lu, jamais ecrit.
    * Sous la legende d'etape, la figure du reseau (NetworkGraph) montre l'etat de chaque variable d'apres le frame.
    * L'etagere des facteurs vivants (FactorShelf) suit la trace : sous la figure en une colonne, a droite des 960 px.
+   * Chaque facteur est un bouton : il ouvre sa bulle (FactorBubble) sous l'etagere et, au survol ou au focus, met sa
+   * portee en evidence sur la figure. La bulle reste ouverte tant que son facteur existe (bubbleAfterStep) ; sinon elle
+   * se ferme et l'annonce. Le focus revient au facteur a la fermeture.
    * Les sous-sections suivantes (cliques, concordance, loi jointe, frequences, point de vue exterieur) viennent
    * avec les plans suivants.
    */
-  import { untrack } from 'svelte'
-  import { vePlayer, veSituationKey, veTrace } from '../state/inference.svelte'
+  import { tick, untrack } from 'svelte'
+  import { veBubble, vePlayer, veSituationKey, veTrace } from '../state/inference.svelte'
   import { t } from '../state/locale.svelte'
   import { motionMode } from '../state/motion.svelte'
   import { scenario } from '../state/scenario.svelte'
+  import { bubbleAfterStep } from './anim/bubble'
   import { frameAt, renderMsg } from './anim/frame'
+  import FactorBubble from './FactorBubble.svelte'
   import FactorShelf from './FactorShelf.svelte'
   import NetworkGraph from './NetworkGraph.svelte'
   import PlayerControls from './PlayerControls.svelte'
@@ -26,12 +31,49 @@
   const total = $derived(trace.steps.length)
   const frameTitle = $derived(renderMsg(frame.title, t))
 
-  // Changer la situation remet l'animation a l'etape 0, en pause (ctl.reset.auto). syncSituation ecrit dans le
-  // lecteur : l'appel est hors suivi, l'effet ne depend que de la cle.
+  // Facteur ouvert, juge par la regle de fermeture sur l'etape courante : un facteur qui n'existe pas a cette etape n'a
+  // pas de bulle, meme avant que l'effet ci-dessous ne l'ait fermee (jamais de table d'un facteur absent, T-02-32).
+  const shownId = $derived(bubbleAfterStep(trace, vePlayer.step, veBubble.open).open)
+  const openFactor = $derived(shownId === null ? null : (trace.factors[shownId] ?? null))
+  // Portee du facteur survole ou focalise, passee a la figure.
+  let hovered = $state<string[]>([])
+  // Annonce de fermeture automatique : `seq` recree le noeud, donc la phrase est relue meme repetee.
+  let notice = $state({ seq: 0, on: false })
+
+  // Changer la situation remet l'animation a l'etape 0, en pause (ctl.reset.auto), et ferme la bulle. syncSituation
+  // ecrit dans le lecteur : l'appel est hors suivi, l'effet ne depend que de la cle.
   $effect(() => {
     const key = veSituationKey()
-    untrack(() => vePlayer.syncSituation(key))
+    untrack(() => {
+      if (vePlayer.syncSituation(key)) veBubble.open = null
+    })
   })
+
+  // A chaque changement d'etape ou de trace : la bulle reste ouverte si son facteur existe, sinon elle se ferme et
+  // l'annonce (T-02-32). L'ecriture est hors suivi ; la bulle ouverte n'est pas une dependance de l'effet.
+  $effect(() => {
+    const next = bubbleAfterStep(trace, vePlayer.step, untrack(() => veBubble.open))
+    untrack(() => {
+      if (next.open !== veBubble.open) veBubble.open = next.open
+      if (next.gone) notice = { seq: notice.seq + 1, on: true }
+    })
+  })
+
+  /** Ferme la bulle et rend le focus au bouton du facteur (s'il est encore sur l'etagere). */
+  async function close(id: string): Promise<void> {
+    veBubble.open = null
+    await tick()
+    document.getElementById(`ve-chip-${id}`)?.focus()
+  }
+
+  function toggle(id: string): void {
+    if (veBubble.open === id) {
+      void close(id)
+      return
+    }
+    veBubble.open = id
+    notice = { seq: notice.seq + 1, on: false }
+  }
 </script>
 
 <section id="inference" aria-labelledby="inference-title">
@@ -84,6 +126,7 @@
             motion={motionMode()}
             playing={vePlayer.playing}
             labelledby="ve-caption-title"
+            highlight={hovered}
             step={vePlayer.step}
             {total}
             title={frameTitle}
@@ -92,7 +135,22 @@
       </div>
 
       <div class="ve-side">
-        <FactorShelf {trace} step={vePlayer.step} prefix="ve" />
+        <FactorShelf
+          {trace}
+          step={vePlayer.step}
+          prefix="ve"
+          open={veBubble.open}
+          ontoggle={toggle}
+          onhover={(vars) => (hovered = vars ?? [])}
+        />
+        {#if openFactor !== null}
+          {#key openFactor.id}
+            <FactorBubble factor={openFactor} prefix="ve" onclose={() => void close(openFactor.id)} />
+          {/key}
+        {/if}
+        <p class="visually-hidden" role="status" data-testid="ve-bubble-status">
+          {#key notice.seq}{notice.on ? t('fac.bubble.gone') : ''}{/key}
+        </p>
       </div>
     </div>
   </section>
@@ -162,6 +220,15 @@
     flex-direction: column;
     gap: var(--space-md);
     min-width: 0;
+  }
+  .visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
   @media (min-width: 640px) {
     section {
