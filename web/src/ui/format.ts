@@ -23,6 +23,15 @@ export function decimalSeparator(lang: string): string {
   return sep
 }
 
+/**
+ * A whole count ("out of 1 000 deals") in the given language, with the thousands separator of that language
+ * (a narrow no-break space in French, a comma in English). Display only: the rounding is the engine's
+ * (`roundCount`), this never rounds. `Intl.NumberFormat` is native, so no dependency.
+ */
+export function formatCount(n: bigint | number, lang: string): string {
+  return new Intl.NumberFormat(lang).format(n)
+}
+
 /** Fraction parts with the U+2212 sign split off; `den` is null for an integer. */
 export function formatFraction(r: Rational): { sign: '' | '−'; num: string; den: string | null } {
   const abs = r.n < 0n ? -r.n : r.n

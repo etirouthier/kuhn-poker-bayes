@@ -905,3 +905,221 @@ test('observation impossible : le bloc de concordance remplace les lignes de car
   await expect(calculatorBlock).toContainText(fr['bayes.impossible.title'])
   await expect(calculatorBlock).toContainText(fr['bayes.impossible'].replace('{action}', fr['action.mise']))
 })
+
+// ---- Loi jointe (INF-08) : #inf-joint ----
+// Les genres de cases et les masses attendus viennent de la fixture exportee par la reference Python : le test ne
+// recopie aucun nombre. Le niveau « tout » est le niveau par defaut de la table.
+type JointCellKind = 'same' | 'out' | 'live' | 'impossible'
+type JointLevelFixture = {
+  cells: Record<string, Record<string, string | null>>
+  kinds: Record<string, Record<string, JointCellKind>>
+  impossible: boolean
+}
+type CountFixture = { exact: string; rounded: number; approx: boolean }
+type JointSituation = {
+  profile: string
+  c2: string
+  a1: string
+  levels: { none: JointLevelFixture; a1: JointLevelFixture; all: JointLevelFixture }
+  frequencies: {
+    c2: CountFixture
+    c1: Record<string, CountFixture>
+    a1: Record<string, CountFixture>
+    posterior: Record<string, string> | null
+  }
+}
+const jointSituations = (
+  JSON.parse(readFileSync(new URL('../tests/fixtures/joint.json', import.meta.url), 'utf-8')) as {
+    situations: JointSituation[]
+  }
+).situations
+const jointSituation = (c2: string, a1: string): JointSituation => {
+  const found = jointSituations.find((s) => s.profile === 'nash_alpha_1_6' && s.c2 === c2 && s.a1 === a1)
+  if (found === undefined) throw new Error(`situation ${c2}/${a1} absente de joint.json`)
+  return found
+}
+const CARDS_ORDER = ['V', 'D', 'R'] as const
+
+/** Somme exacte des cases d'une ligne de la fixture. */
+const rowTotal = (level: JointLevelFixture, c1: string): string =>
+  CARDS_ORDER.reduce((sum, c2) => sum.add(Rational.parse(level.cells[c1]![c2] ?? '0')), Rational.ZERO).toString()
+
+async function expectJointAll(page: Page, situation: JointSituation) {
+  const section = page.locator('#inf-joint')
+  const level = situation.levels.all
+  for (const c1 of CARDS_ORDER) {
+    for (const c2 of CARDS_ORDER) {
+      await expect(section.getByTestId(`jt-cell-${c1}-${c2}`)).toHaveAttribute('data-kind', level.kinds[c1]![c2]!)
+    }
+    await expect(section.getByTestId(`jt-total-row-${c1}`).locator('[data-value]').first()).toHaveAttribute(
+      'data-value',
+      rowTotal(level, c1),
+    )
+  }
+}
+
+test('le lien « Loi jointe » de la navigation du module mene a #inf-joint', async ({ page }) => {
+  await page.goto('./')
+  const nav = page.getByRole('navigation', { name: fr['inf.nav.aria'], exact: true })
+  const link = nav.getByRole('link', { name: fr['inf.nav.joint'], exact: true })
+  await expect(link).toHaveAttribute('href', '#inf-joint')
+  await link.click()
+  await expect(page).toHaveURL(/#inf-joint$/)
+  await expect(page.locator('#inf-joint')).toBeVisible()
+  await expect(page.getByRole('heading', { name: fr['jt.title'], exact: true })).toBeVisible()
+})
+
+test('niveau par defaut : les genres de cases et les totaux de ligne sont ceux de la fixture, les totaux sont les posteriors', async ({
+  page,
+}) => {
+  await page.goto('./')
+  const section = page.locator('#inf-joint')
+  await expect(section.getByTestId('jt-stage-all')).toBeChecked()
+  await expectJointAll(page, jointSituation('D', 'mise'))
+  // Le total de la ligne V est le posterior de V, et le dit.
+  const posterior = jointSituation('D', 'mise').frequencies.posterior
+  expect(posterior).not.toBeNull()
+  await expect(section.getByTestId('jt-total-row-V').locator('[data-value]').first()).toHaveAttribute(
+    'data-value',
+    Rational.parse(posterior!['V']!).toString(),
+  )
+  await expect(section.getByTestId('jt-total-row-V')).toContainText(fr['cc.equal.yes'])
+  await expect(section.locator('[data-equal="false"]')).toHaveCount(0)
+  await expect(section).not.toContainText('NaN')
+})
+
+test('niveau « aucune » : neuf cases dont trois « meme carte » ; niveau « action de J1 » : les genres de la fixture', async ({
+  page,
+}) => {
+  await page.goto('./')
+  const section = page.locator('#inf-joint')
+  await section.getByTestId('jt-stage-none').check()
+  await expect(section.locator('[data-testid^="jt-cell-"]')).toHaveCount(9)
+  await expect(section.locator('[data-testid^="jt-cell-"][data-kind="same"]')).toHaveCount(3)
+  await expect(section.locator('[data-testid^="jt-cell-"][data-kind="out"]')).toHaveCount(0)
+  await expect(section.getByTestId('jt-total').locator('[data-value]').first()).toHaveAttribute('data-value', '1')
+
+  await section.getByTestId('jt-stage-a1').check()
+  const a1Level = jointSituation('D', 'mise').levels.a1
+  for (const c1 of CARDS_ORDER) {
+    for (const c2 of CARDS_ORDER) {
+      await expect(section.getByTestId(`jt-cell-${c1}-${c2}`)).toHaveAttribute('data-kind', a1Level.kinds[c1]![c2]!)
+    }
+  }
+})
+
+test('changer la carte de J2 ou l\'action de J1 dans le calculateur met la table a jour', async ({ page }) => {
+  await page.goto('./')
+  await page.getByTestId('c2-R').click()
+  await expectJointAll(page, jointSituation('R', 'mise'))
+  await page.getByTestId('a1-check').click()
+  await expectJointAll(page, jointSituation('R', 'check'))
+})
+
+test('observation impossible : le bloc remplace les totaux, chaque case a 0 garde son texte', async ({ page }) => {
+  await page.goto('./')
+  await page.getByTestId('cursor-bet-V').fill('0')
+  await page.getByTestId('cursor-bet-D').fill('0')
+  await page.getByTestId('c2-R').click()
+  await page.getByTestId('a1-mise').click()
+
+  const section = page.locator('#inf-joint')
+  await expect(section.getByTestId('jt-impossible')).toBeVisible()
+  await expect(section.getByTestId('jt-impossible')).toContainText(fr['fq.impossible'])
+  await expect(section.locator('[data-testid^="jt-total"]')).toHaveCount(0)
+  await expect(section.locator('[data-testid^="jt-cell-"]')).toHaveCount(9)
+  await expect(section.getByTestId('jt-cell-V-D')).toContainText(fr['jt.cell.out.short'])
+  await expect(section.getByTestId('jt-cell-R-R')).toContainText(fr['jt.cell.same.short'])
+  await expect(section).not.toContainText('NaN')
+})
+
+// ---- Frequences naturelles (INF-09) : #inf-freq ----
+// Effectifs, arrondis et posterior attendus : la fixture de la reference Python (joint.json), situation par defaut.
+
+test('le lien « Frequences » de la navigation du module mene a #inf-freq', async ({ page }) => {
+  await page.goto('./')
+  const nav = page.getByRole('navigation', { name: fr['inf.nav.aria'], exact: true })
+  const link = nav.getByRole('link', { name: fr['inf.nav.freq'], exact: true })
+  await expect(link).toHaveAttribute('href', '#inf-freq')
+  await link.click()
+  await expect(page).toHaveURL(/#inf-freq$/)
+  await expect(page.locator('#inf-freq')).toBeVisible()
+  await expect(page.locator('#inf-freq-title')).toBeVisible()
+})
+
+test('un effectif non entier est un bouton « ≈ » ; un clic montre la fraction exacte de la fixture, un second revient', async ({
+  page,
+}) => {
+  await page.goto('./')
+  const situation = jointSituation('D', 'mise')
+  const valet = situation.frequencies.a1['V']!
+  expect(valet.approx).toBe(true)
+
+  const section = page.locator('#inf-freq')
+  const button = section.getByTestId('fq-count-a1-V')
+  await expect(button).toHaveText(new RegExp(`≈\\s*${valet.rounded}`))
+  await expect(button).toHaveAttribute('aria-expanded', 'false')
+  await expect(button).toHaveAttribute('data-value', Rational.parse(valet.exact).toString())
+
+  await button.click()
+  await expect(button).toHaveAttribute('aria-expanded', 'true')
+  await expect(button.getByRole('math')).toHaveAttribute('data-value', Rational.parse(valet.exact).toString())
+
+  await button.click()
+  await expect(button).toHaveAttribute('aria-expanded', 'false')
+  await expect(button).toHaveText(new RegExp(`≈\\s*${valet.rounded}`))
+  await expect(section.getByTestId('fq-approx-note')).toContainText(fr['fq.approx.note'])
+})
+
+test('la conclusion est le posterior exact de la fixture, pas la proportion des effectifs arrondis', async ({ page }) => {
+  await page.goto('./')
+  const posterior = jointSituation('D', 'mise').frequencies.posterior
+  expect(posterior).not.toBeNull()
+  const section = page.locator('#inf-freq')
+  for (const card of ['V', 'R'] as const) {
+    const conclusion = section.getByTestId(`fq-conclusion-${card}`)
+    await expect(conclusion).toHaveAttribute('data-value', Rational.parse(posterior![card]!).toString())
+    await expect(conclusion).toContainText(fr['fq.same'])
+  }
+  await expect(section.getByTestId('fq-conclusion-D')).toHaveCount(0)
+  await expect(section.locator('[data-same="false"]')).toHaveCount(0)
+  await expect(section).not.toContainText('NaN')
+})
+
+test('un effectif entier n\'a pas de bouton : la Dame du Valet (mise) vaut 0', async ({ page }) => {
+  await page.goto('./')
+  await page.getByTestId('c2-V').click()
+  const zero = jointSituation('V', 'mise').frequencies.a1['D']!
+  expect(zero.approx).toBe(false)
+  const count = page.locator('#inf-freq').getByTestId('fq-count-a1-D')
+  await expect(count).toHaveAttribute('data-value', Rational.parse(zero.exact).toString())
+  expect(await count.evaluate((el) => el.tagName)).toBe('SPAN')
+  await expect(count).not.toContainText('≈')
+})
+
+test('observation impossible : l\'arbre s\'arrete a l\'effectif nul, bloc d\'impossibilite, aucune conclusion', async ({
+  page,
+}) => {
+  await page.goto('./')
+  await page.getByTestId('cursor-bet-V').fill('0')
+  await page.getByTestId('cursor-bet-D').fill('0')
+  await page.getByTestId('c2-R').click()
+  await page.getByTestId('a1-mise').click()
+
+  const section = page.locator('#inf-freq')
+  await expect(section.getByTestId('fq-impossible')).toBeVisible()
+  await expect(section.getByTestId('fq-impossible')).toContainText(fr['fq.impossible'])
+  await expect(section.locator('[data-testid^="fq-conclusion-"]')).toHaveCount(0)
+  await expect(section.getByTestId('fq-count-a1-V')).toHaveAttribute('data-value', '0')
+  await expect(section.getByTestId('fq-approx-note')).toBeVisible()
+  await expect(section).not.toContainText('NaN')
+})
+
+test('la bascule de langue traduit le titre et formate la base selon la langue', async ({ page }) => {
+  await page.goto('./')
+  await expect(page.locator('#inf-freq-title')).toHaveText(
+    fr['fq.title'].replace('{n}', new Intl.NumberFormat('fr').format(1000)),
+  )
+  await page.getByTestId('lang-toggle').click()
+  await expect(page.locator('#inf-freq-title')).toHaveText(en['fq.title'].replace('{n}', '1,000'))
+})

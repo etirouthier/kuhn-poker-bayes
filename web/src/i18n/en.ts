@@ -154,6 +154,8 @@ export const en = {
   'inf.nav.elim': 'Elimination',
   'inf.nav.cliques': 'Cliques',
   'inf.nav.concord': 'Agreement',
+  'inf.nav.joint': 'Joint law',
+  'inf.nav.freq': 'Frequencies',
   'inf.recap.title': 'Situation taken from the calculator',
   'inf.recap.text': 'P2 holds the {card}, P1 played “{action}”, P1’s profile: {profile}.',
   'inf.recap.query': 'Question: what is the probability of each P1 card, given these two observations?',
@@ -333,4 +335,39 @@ export const en = {
     'Here Z is the probability of the evidence, P(C2, A1). In the calculator’s Bayes table the total is P(A1 | C2): it differs by a constant factor, which does not change the posterior.',
   'cc.impossible.body':
     'The three methods find Z = 0: none divides, none offers a posterior. Choose another observed action or another profile in the calculator.',
+
+  'jt.title': 'Joint law of the cards (C1 × C2)',
+  'jt.lead':
+    'Each cell is the probability that P1 holds the row’s card and P2 the column’s. The evidence rules out cells; what remains, renormalized, is the posterior.',
+  'jt.stage.group': 'Evidence taken into account',
+  'jt.stage.none': 'None',
+  'jt.stage.a1': 'P1’s action',
+  'jt.stage.all': 'P1’s action and P2’s card',
+  'jt.caption.none': 'Joint law P(C1, C2), before any observation',
+  'jt.caption.a1': 'P(C1, C2 | A1 = {a1}), after P1’s action',
+  'jt.caption.all': 'P(C1, C2 | A1 = {a1}, C2 = {c2}), after P1’s action and P2’s card',
+  'jt.row': 'P1 has',
+  'jt.col': 'P2 has',
+  'jt.col.mark': 'P2',
+  'jt.total': 'Total',
+  'jt.cell.same': 'impossible: the two players cannot hold the same card',
+  'jt.cell.same.short': 'same card',
+  'jt.cell.out': 'ruled out by the evidence',
+  'jt.cell.out.short': 'ruled out',
+  'jt.link': 'In P2’s column, each row’s total is the posterior of P1’s card:',
+  'fq.title': 'In natural frequencies: out of {n} deals',
+  'fq.lead':
+    'Imagine {n} deals. We count how many fall into each case; the proportions are the probabilities.',
+  'fq.c2': 'deals where P2 gets {card}',
+  'fq.c1': 'deals where P1 gets {card}',
+  'fq.a1': 'deals where P1 plays “{action}”',
+  'fq.approx.note': '≈: count rounded to a whole number. Click a rounded count to see its exact fraction.',
+  'fq.count.show': 'Show the exact value: {label}',
+  'fq.count.hide': 'Back to the rounded count: {label}',
+  'fq.conclusion':
+    'Among the deals where P2 has {c2} and P1 played “{a1}”, the share where P1 has {card} is:',
+  'fq.exact': 'This proportion is computed exactly, not from the rounded counts.',
+  'fq.same': 'This is exactly the calculator’s posterior.',
+  'fq.impossible':
+    'No deal matches these observations: there is no proportion to compute. Choose another observed action or another profile in the calculator.',
 } satisfies Record<MessageKey, string> satisfies Record<MessageKey, string>
