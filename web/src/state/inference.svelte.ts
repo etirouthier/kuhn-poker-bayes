@@ -6,7 +6,7 @@
  */
 import type { VeTrace } from '../core/bn/trace'
 import { QUERY, eliminableVariables, eliminationTrace } from '../core/kuhn/elimination'
-import type { OrderCost } from '../core/kuhn/orders'
+import { comparisonEntries, moveInOrder, namedOrders, orderCost, type ComparisonEntry, type OrderCost } from '../core/kuhn/orders'
 import { NASH_P2, kuhnNetwork, type KuhnNetwork } from '../core/kuhn/network'
 import { RationalField } from '../core/num/field'
 import type { Rational } from '../core/num/rational'
@@ -17,9 +17,66 @@ export function inferenceNetwork(): KuhnNetwork<Rational> {
   return kuhnNetwork(RationalField, currentP1(), NASH_P2)
 }
 
-/** Ordre d'elimination : variables ni observees ni demandees, en ordre topologique (parents d'abord). */
+export type OrderMode = 'topo' | 'inverse' | 'libre'
+
+// Choix de l'ordre d'elimination : le mode et, en mode libre, la sequence. Au niveau du module, comme `vePlayer` : la
+// bascule de langue ne les recree pas. La sequence libre n'evolue que par moveInOrder (echange de voisins), donc c'est
+// toujours une permutation des variables a eliminer.
+const orderState = $state({ mode: 'topo' as OrderMode, free: [] as string[] })
+
+const eliminable = (): string[] => eliminableVariables({ C2: scenario.c2, A1: scenario.a1 }, QUERY)
+
+/** Sequence libre si c'est une permutation des variables a eliminer ; sinon null (l'ordre topologique la remplace). */
+function validFree(): string[] | null {
+  const wanted = [...eliminable()].sort()
+  const given = [...orderState.free].sort()
+  return wanted.length === given.length && wanted.every((v, k) => v === given[k]) ? [...orderState.free] : null
+}
+
+export function veOrderMode(): OrderMode {
+  return orderState.mode
+}
+
+/** Sequence de l'ordre libre (vide tant qu'on n'est jamais passe en mode libre). */
+export function veFreeOrder(): string[] {
+  return [...orderState.free]
+}
+
+/**
+ * Ordre d'elimination actif : variables ni observees ni demandees. Les ordres nommes viennent du moteur (namedOrders :
+ * parents d'abord, puis l'inverse) ; l'ordre libre est la sequence choisie par l'apprenant.
+ */
 export function veOrder(): string[] {
-  return eliminableVariables({ C2: scenario.c2, A1: scenario.a1 }, QUERY)
+  const named = namedOrders(eliminable())
+  if (orderState.mode === 'inverse') return named.inverse
+  if (orderState.mode === 'libre') return validFree() ?? named.topo
+  return named.topo
+}
+
+/** Change de mode. Entrer en mode libre part de la sequence active : rien ne saute au changement de mode. */
+export function setOrderMode(mode: OrderMode): void {
+  if (mode === orderState.mode) return
+  if (mode === 'libre') orderState.free = veOrder()
+  orderState.mode = mode
+}
+
+/** Echange la variable `index` de l'ordre libre avec son voisin ; false (rien ne change) aux bornes ou hors du mode libre. */
+export function moveFree(index: number, dir: -1 | 1): boolean {
+  if (orderState.mode !== 'libre') return false
+  const next = moveInOrder(veOrder(), index, dir)
+  if (next === null) return false
+  orderState.free = next
+  return true
+}
+
+/** Les ordres a comparer (nommes, plus le libre s'il differe) et le cout de chacun, lu dans la trace du moteur. */
+export function veOrderCosts(): (ComparisonEntry & { cost: OrderCost })[] {
+  const net = inferenceNetwork()
+  const free = orderState.mode === 'libre' ? veOrder() : null
+  return comparisonEntries(namedOrders(eliminable()), free).map((entry) => ({
+    ...entry,
+    cost: orderCost(eliminationTrace(net, scenario.c2, scenario.a1, entry.order)),
+  }))
 }
 
 export function veTrace(): VeTrace {
@@ -27,7 +84,8 @@ export function veTrace(): VeTrace {
 }
 
 /**
- * Cle de la situation qui pilote l'animation : carte de J2, action de J1, profil, curseurs et alpha de J1.
+ * Cle de la situation qui pilote l'animation : carte de J2, action de J1, profil, curseurs et alpha de J1, et ordre
+ * d'elimination (la sequence, pas le mode : un ordre libre egal a un ordre nomme ne remet rien a zero).
  * Ni l'affichage (fraction/decimal) ni la langue n'y entrent : les changer garde l'etape. Lue par un $effect
  * qui la passe a `vePlayer.syncSituation`.
  */
@@ -38,6 +96,7 @@ export function veSituationKey(): string {
     profile: scenario.profile,
     alphaK: scenario.alphaK,
     cursors: scenario.cursors,
+    order: veOrder(),
   })
 }
 
@@ -53,19 +112,3 @@ export const vePlayer = createPlayer(() => stepCount)
  * regle de bubbleAfterStep) ; la trace de l'etape courante dit si ce facteur existe encore.
  */
 export const veBubble = $state({ open: null as string | null })
-
-// Stub for the RED commit: the order state is not written yet.
-export type OrderMode = 'topo' | 'inverse' | 'libre'
-export function veOrderMode(): OrderMode {
-  return 'topo'
-}
-export function veFreeOrder(): string[] {
-  return []
-}
-export function setOrderMode(_mode: OrderMode): void {}
-export function moveFree(_index: number, _dir: -1 | 1): boolean {
-  return false
-}
-export function veOrderCosts(): { id: 'topo' | 'inverse' | 'libre'; order: string[]; cost: OrderCost }[] {
-  return []
-}
