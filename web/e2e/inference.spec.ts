@@ -244,7 +244,7 @@ test('sans reduction du mouvement : data-motion="full" et aucune mention', async
   await openAtStart(page)
   await expect(page.getByTestId('ve-controls')).toHaveAttribute('data-motion', 'full')
   await expect(page.locator('#inf-elimination')).toHaveAttribute('data-motion', 'full')
-  await expect(page.getByText(fr['ctl.reduced'], { exact: true })).toHaveCount(0)
+  await expect(page.locator('#inf-elimination').getByText(fr['ctl.reduced'], { exact: true })).toHaveCount(0)
 })
 
 test.describe('mouvement reduit', () => {
@@ -257,7 +257,7 @@ test.describe('mouvement reduit', () => {
     const controls = page.getByTestId('ve-controls')
     await expect(controls).toHaveAttribute('data-motion', 'reduced')
     await expect(page.locator('#inf-elimination')).toHaveAttribute('data-motion', 'reduced')
-    await expect(page.getByText(fr['ctl.reduced'], { exact: true })).toHaveCount(1)
+    await expect(page.locator('#inf-elimination').getByText(fr['ctl.reduced'], { exact: true })).toHaveCount(1)
 
     await page.getByTestId('ve-speed-fast').check()
     await page.getByTestId('ve-play').click()
@@ -266,7 +266,7 @@ test.describe('mouvement reduit', () => {
     })
     await expect(controls).toHaveAttribute('data-playing', 'false')
     await expect(page.getByTestId('ve-play')).toHaveText(fr['ctl.replay'])
-    await expect(page.getByText(fr['ctl.reduced'], { exact: true })).toHaveCount(1)
+    await expect(page.locator('#inf-elimination').getByText(fr['ctl.reduced'], { exact: true })).toHaveCount(1)
   })
 })
 
@@ -614,4 +614,224 @@ test('un changement d\'ordre ferme la bulle ouverte', async ({ page }) => {
   await expect(bubble).toBeVisible()
   await page.getByTestId('ve-order-inverse').check()
   await expect(page.getByTestId('ve-bubble')).toHaveCount(0)
+})
+
+// ---- Arbre de cliques (INF-06, WEB-06) ------------------------------------------------------------------------
+// Messages bruts de la fixture de la reference Python : mu_{2->1} de la situation par defaut, 24 cases a 1, masse 24.
+const mu21 = (
+  eliminationFixture as unknown as { cases: { name: string; cliques: Record<string, TableFixture> }[] }
+).cases
+  .find((c) => c.name === 'nash_alpha_1_6_D_mise')!
+  .cliques['mu_2_1']!
+const mu21Mass = mu21.cells.reduce((sum, cell) => sum.add(Rational.parse(cell)), Rational.ZERO).toString()
+
+// Depart, message 1 -> 2, absorption par 2, message 2 -> 1, absorption par 1 (coherence), lecture, normalisation.
+const CT_PRESSES_TO_FLOW_1_2 = 1
+const CT_PRESSES_TO_CALIBRATED = 4
+const CT_PRESSES_TO_END = 6
+
+async function openCliquesAtStart(page: Page) {
+  await page.goto('./')
+  await expect(page.getByTestId('ct-caption')).toHaveAttribute('data-step', '0')
+}
+
+async function pressCt(page: Page, times: number) {
+  const next = page.getByTestId('ct-next')
+  for (let i = 0; i < times; i += 1) await next.click()
+}
+
+test('le lien « Cliques » de la navigation du module mene a #inf-cliques', async ({ page }) => {
+  await page.goto('./')
+  const nav = page.getByRole('navigation', { name: fr['inf.nav.aria'], exact: true })
+  const link = nav.getByRole('link', { name: fr['inf.nav.cliques'], exact: true })
+  await expect(link).toHaveAttribute('href', '#inf-cliques')
+  await link.click()
+  await expect(page).toHaveURL(/#inf-cliques$/)
+  await expect(page.locator('#inf-cliques')).toBeVisible()
+  await expect(page.getByRole('heading', { name: fr['ct.title'], exact: true })).toBeVisible()
+})
+
+test('a l\'ouverture : arbre de cliques a l\'etape 0, en pause, figure nommee par la legende d\'etape', async ({ page }) => {
+  await openCliquesAtStart(page)
+  await expect(page.getByTestId('ct-caption')).toContainText(fr['ct.s.start.t'])
+  await expect(page.getByTestId('ct-controls')).toHaveAttribute('data-playing', 'false')
+  await expect(page.getByTestId('ct-prev')).toHaveAttribute('aria-disabled', 'true')
+  const figure = page.getByTestId('ct-figure')
+  await expect(figure).toHaveAttribute('role', 'img')
+  await expect(figure).toHaveAttribute('aria-labelledby', 'ct-caption-title')
+  for (const id of ['ct-clique-1', 'ct-clique-2', 'ct-separator', 'ct-msg-1-2', 'ct-msg-2-1']) {
+    await expect(page.getByTestId(id)).toBeVisible()
+  }
+  await expect(page.locator('#ct-arrow')).toHaveCount(1)
+  await expect(page.locator('#ct-arrow-flow')).toHaveCount(1)
+})
+
+test('un appui sur Suivant envoie le message 1-2 ; l\'elimination n\'a pas bouge', async ({ page }) => {
+  await openCliquesAtStart(page)
+  await expect(page.getByTestId('ct-msg-1-2')).toHaveAttribute('data-state', 'idle')
+  await pressCt(page, CT_PRESSES_TO_FLOW_1_2)
+  await expect(page.getByTestId('ct-msg-1-2')).toHaveAttribute('data-state', 'flow')
+  await expect(page.getByTestId('ct-msg-2-1')).toHaveAttribute('data-state', 'idle')
+  await expect(page.getByTestId('ct-clique-1')).toHaveAttribute('data-state', 'send')
+  await expect(page.getByTestId('ct-clique-1')).toContainText(fr['ct.box.send'])
+  await expect(page.getByTestId('ve-controls')).toHaveAttribute('data-step', '0')
+})
+
+test('a l\'absorption par la clique 1, les cliques sont coherentes : mention, boites et mots, calcules par le moteur', async ({
+  page,
+}) => {
+  await openCliquesAtStart(page)
+  await pressCt(page, CT_PRESSES_TO_CALIBRATED - 1)
+  await expect(page.getByTestId('ct-caption')).not.toContainText(fr['ct.s.calibrated'])
+  await expect(page.getByTestId('ct-clique-1')).not.toHaveAttribute('data-state', 'calibrated')
+
+  await pressCt(page, 1)
+  await expect(page.getByTestId('ct-caption')).toHaveAttribute('data-kind', 'absorb')
+  await expect(page.getByTestId('ct-caption')).toContainText(fr['ct.s.calibrated'])
+  for (const id of ['ct-clique-1', 'ct-clique-2']) {
+    await expect(page.getByTestId(id)).toHaveAttribute('data-state', 'calibrated')
+    await expect(page.getByTestId(id)).toContainText(fr['ct.box.calibrated'])
+  }
+  await expect(page.getByTestId('ct-separator')).toHaveAttribute('data-state', 'calibrated')
+  await expect(page.getByTestId('ct-msg-1-2')).toHaveAttribute('data-state', 'done')
+  await expect(page.getByTestId('ct-msg-2-1')).toHaveAttribute('data-state', 'done')
+})
+
+test('un message est une table brute : sa bulle montre « non normalise », la note et la masse totale de la reference', async ({
+  page,
+}) => {
+  await openCliquesAtStart(page)
+  await pressCt(page, CT_PRESSES_TO_CALIBRATED)
+  const chip = page.getByTestId('ct-chip-mu_2_1')
+  await expect(chip).toHaveAttribute('data-kind', 'raw')
+  await chip.click()
+
+  const bubble = page.getByTestId('ct-bubble')
+  await expect(bubble).toBeVisible()
+  await expect(bubble).toHaveAttribute('data-factor', 'mu_2_1')
+  await expect(bubble).toContainText(fr['fac.kind.raw'])
+  await expect(bubble).toContainText(fr['fac.kind.raw.note'])
+  await expect(bubble).not.toContainText(fr['fac.kind.dist'])
+  await expect(bubble.getByTestId('ct-bubble-total').locator('[data-value]')).toHaveAttribute('data-value', mu21Mass)
+  // La bulle de l'elimination n'est pas touchee.
+  await expect(page.getByTestId('ve-bubble')).toHaveCount(0)
+
+  await page.keyboard.press('Escape')
+  await expect(page.getByTestId('ct-bubble')).toHaveCount(0)
+  await expect(chip).toBeFocused()
+  await expect(page.locator('#inference')).not.toContainText('NaN')
+})
+
+test('la bulle d\'un message se ferme et l\'annonce quand le message n\'est plus sur l\'etagere', async ({ page }) => {
+  await openCliquesAtStart(page)
+  await pressCt(page, CT_PRESSES_TO_FLOW_1_2)
+  await page.getByTestId('ct-chip-mu_1_2').click()
+  await expect(page.getByTestId('ct-bubble')).toBeVisible()
+  await expect(page.getByTestId('ct-bubble-status')).toHaveText('')
+
+  // Lecture de C1 : il ne reste que la croyance et la masse sur l'etagere.
+  await pressCt(page, CT_PRESSES_TO_END - CT_PRESSES_TO_FLOW_1_2 - 1)
+  await expect(page.getByTestId('ct-chip-mu_1_2')).toHaveCount(0)
+  await expect(page.getByTestId('ct-bubble')).toHaveCount(0)
+  await expect(page.getByTestId('ct-bubble-status')).toHaveText(fr['fac.bubble.gone'])
+})
+
+test('lecture rapide : l\'arbre s\'arrete de lui-meme a la derniere etape et le bouton devient « Rejouer »', async ({
+  page,
+}) => {
+  await openCliquesAtStart(page)
+  await page.getByTestId('ct-speed-fast').check()
+  const controls = page.getByTestId('ct-controls')
+  await expect(controls).toHaveAttribute('data-speed', 'fast')
+  await page.getByTestId('ct-play').click()
+  await expect(controls).toHaveAttribute('data-step', String(CT_PRESSES_TO_END), { timeout: PLAYBACK_TIMEOUT_MS })
+  await expect(controls).toHaveAttribute('data-playing', 'false')
+  await expect(page.getByTestId('ct-play')).toHaveText(fr['ctl.replay'])
+  await expect(page.getByTestId('ct-caption')).toHaveAttribute('data-kind', 'normalise')
+  await expect(page.getByTestId('ct-next')).toHaveAttribute('aria-disabled', 'true')
+  // Le lecteur de l'elimination n'a pas bouge.
+  await expect(page.getByTestId('ve-controls')).toHaveAttribute('data-step', '0')
+  await expect(page.getByTestId('ve-controls')).toHaveAttribute('data-speed', 'normal')
+})
+
+test('observation impossible : l\'arbre se termine par « Normalisation refusee », sans posterior ni NaN', async ({
+  page,
+}) => {
+  await openCliquesAtStart(page)
+  await page.getByTestId('cursor-bet-V').fill('0')
+  await page.getByTestId('cursor-bet-D').fill('0')
+  await page.getByTestId('c2-R').click()
+  await page.getByTestId('a1-mise').click()
+
+  await pressCt(page, CT_PRESSES_TO_END)
+  const caption = page.getByTestId('ct-caption')
+  await expect(caption).toHaveAttribute('data-kind', 'impossible')
+  await expect(caption).toContainText(fr['ve.s.impossible.t'])
+  await expect(caption).toContainText(fr['ct.s.impossible.c'])
+  await expect(page.getByTestId('ct-next')).toHaveAttribute('aria-disabled', 'true')
+  await expect(page.locator('#inf-cliques')).not.toContainText('NaN')
+  await expect(page.locator('#inf-cliques')).not.toContainText(fr['ct.s.normalise.t'])
+})
+
+test('changer la carte de J2 remet l\'arbre a l\'etape 0, en pause, et l\'annonce', async ({ page }) => {
+  await openCliquesAtStart(page)
+  await pressCt(page, 2)
+  await expect(page.getByTestId('ct-controls')).toHaveAttribute('data-step', '2')
+  await page.getByTestId('c2-R').click()
+  await expect(page.getByTestId('ct-controls')).toHaveAttribute('data-step', '0')
+  await expect(page.getByTestId('ct-controls')).toHaveAttribute('data-playing', 'false')
+  await expect(page.getByTestId('ct-status')).toHaveText(fr['ctl.reset.auto'])
+})
+
+test('les deux lecteurs sont independants : changer l\'ordre d\'elimination ne remet pas l\'arbre a zero', async ({
+  page,
+}) => {
+  await openCliquesAtStart(page)
+  await page.getByTestId('ve-next').click()
+  await page.getByTestId('ve-next').click()
+  await expect(page.getByTestId('ve-controls')).toHaveAttribute('data-step', '2')
+  await expect(page.getByTestId('ct-controls')).toHaveAttribute('data-step', '0')
+
+  await pressCt(page, 3)
+  await expect(page.getByTestId('ct-controls')).toHaveAttribute('data-step', '3')
+  await expect(page.getByTestId('ve-controls')).toHaveAttribute('data-step', '2')
+
+  await page.getByTestId('ve-order-inverse').check()
+  await expect(page.getByTestId('ve-controls')).toHaveAttribute('data-step', '0')
+  await expect(page.getByTestId('ct-controls')).toHaveAttribute('data-step', '3')
+})
+
+test('la bascule de langue garde l\'etape de l\'arbre et traduit sa legende et ses mots d\'etat', async ({ page }) => {
+  await openCliquesAtStart(page)
+  await pressCt(page, CT_PRESSES_TO_FLOW_1_2)
+  await expect(page.locator('#ct-caption-title')).toContainText(
+    fr['ct.s.send.t'].replace('{from}', '1').replace('{to}', '2'),
+  )
+  await page.getByTestId('lang-toggle').click()
+  await expect(page.getByTestId('ct-controls')).toHaveAttribute('data-step', String(CT_PRESSES_TO_FLOW_1_2))
+  await expect(page.locator('#ct-caption-title')).toContainText(
+    en['ct.s.send.t'].replace('{from}', '1').replace('{to}', '2'),
+  )
+  await expect(page.getByTestId('ct-clique-1')).toContainText(en['ct.box.send'])
+})
+
+test.describe('mouvement reduit, arbre de cliques', () => {
+  test.use({ reducedMotion: 'reduce' })
+
+  test('data-motion="reduced" sur la figure et la sous-section, mention affichee une fois, lecture rapide jusqu\'a la fin', async ({
+    page,
+  }) => {
+    await openCliquesAtStart(page)
+    await expect(page.getByTestId('ct-figure')).toHaveAttribute('data-motion', 'reduced')
+    await expect(page.locator('#inf-cliques')).toHaveAttribute('data-motion', 'reduced')
+    await expect(page.locator('#inf-cliques').getByText(fr['ctl.reduced'], { exact: true })).toHaveCount(1)
+
+    await page.getByTestId('ct-speed-fast').check()
+    await page.getByTestId('ct-play').click()
+    await expect(page.getByTestId('ct-controls')).toHaveAttribute('data-step', String(CT_PRESSES_TO_END), {
+      timeout: PLAYBACK_TIMEOUT_MS,
+    })
+    // Les messages ne s'animent pas : aucune animation sur la voie d'un message, meme en lecture.
+    await expect(page.getByTestId('ct-msg-2-1').locator('.lane')).toHaveCSS('animation-name', 'none')
+  })
 })
