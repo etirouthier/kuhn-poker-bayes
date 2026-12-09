@@ -6,6 +6,7 @@
  */
 import type { VeTrace } from '../core/bn/trace'
 import { QUERY, eliminableVariables, eliminationTrace } from '../core/kuhn/elimination'
+import type { OrderCost } from '../core/kuhn/orders'
 import { NASH_P2, kuhnNetwork, type KuhnNetwork } from '../core/kuhn/network'
 import { RationalField } from '../core/num/field'
 import type { Rational } from '../core/num/rational'
@@ -52,3 +53,19 @@ export const vePlayer = createPlayer(() => stepCount)
  * regle de bubbleAfterStep) ; la trace de l'etape courante dit si ce facteur existe encore.
  */
 export const veBubble = $state({ open: null as string | null })
+
+// Stub for the RED commit: the order state is not written yet.
+export type OrderMode = 'topo' | 'inverse' | 'libre'
+export function veOrderMode(): OrderMode {
+  return 'topo'
+}
+export function veFreeOrder(): string[] {
+  return []
+}
+export function setOrderMode(_mode: OrderMode): void {}
+export function moveFree(_index: number, _dir: -1 | 1): boolean {
+  return false
+}
+export function veOrderCosts(): { id: 'topo' | 'inverse' | 'libre'; order: string[]; cost: OrderCost }[] {
+  return []
+}
