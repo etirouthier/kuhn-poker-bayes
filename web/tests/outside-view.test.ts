@@ -7,6 +7,7 @@ import { NASH_P2_CURSORS, nashCursors } from '../src/core/kuhn/presets'
 import { Rational } from '../src/core/num/rational'
 import { setLocale } from '../src/state/locale.svelte'
 import { scenario, setA1, setA2, setA3, setP2Cursor } from '../src/state/scenario.svelte'
+import Inference from '../src/ui/Inference.svelte'
 import OutsideView from '../src/ui/OutsideView.svelte'
 import outsideFixture from './fixtures/outside.json'
 
@@ -173,5 +174,20 @@ describe('OutsideView, observation impossible (sonde INF-03 vide)', () => {
       expect(has(out, id)).toBe(true)
       expect(tagOf(out, id)).not.toMatch(/\sdisabled(\s|=|>)/)
     }
+  })
+})
+
+describe('sous-section #inf-exterieur dans Inference', () => {
+  it('est presente apres #inf-freq, avec son lien de navigation et le resultat du moteur', () => {
+    const out = render(Inference).body
+    expect(out).toContain('id="inf-exterieur"')
+    expect(out).toContain('href="#inf-exterieur"')
+    expect(out.indexOf('id="inf-exterieur"')).toBeGreaterThan(out.indexOf('id="inf-freq"'))
+    expect(valueOf(out, 'out-win')).toBe(expected('mise', 'suit', null).p_win)
+  })
+
+  it('ne leve pas si a1 est ecrit directement (a2 illegal) : les coups reviennent aux valeurs par defaut', () => {
+    scenario.a1 = 'check'
+    expect(valueOf(html(), 'out-win')).toBe(expected('check', 'check', null).p_win)
   })
 })
