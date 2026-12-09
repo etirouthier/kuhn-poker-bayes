@@ -4,7 +4,7 @@
  * Every CPD value is built as Rational.of(k, 12), never from a float (INF-01).
  * Pure module: no browser access, no import of state, ui or i18n.
  */
-import type { Card, P1Cpd } from './network'
+import type { Card, P1Cpd, P2Cpd } from './network'
 import { CARDS } from './network'
 import { Rational } from '../num/rational'
 
@@ -42,6 +42,29 @@ export function nashCursors(alphaK: number): Cursors {
     bet: { V: alphaK, D: 0, R: 3 * alphaK },
     call: { V: 0, D: alphaK + 4, R: CURSOR_DEN },
   }
+}
+
+/** Nash CPD of J2 on the 1/12 grid (call V 0, D 1/3, R 1 ; bet V 1/3, D 0, R 1). */
+export const NASH_P2_CURSORS: Cursors = { call: { V: 0, D: 4, R: 12 }, bet: { V: 4, D: 0, R: 12 } }
+
+/** Exact CPD of J2: each value is Rational.of(k, 12). `bet` = P(A2 = mise | C2, check), `call` = P(A2 = suit | C2, mise). */
+export function toP2Cpd(c: Cursors): P2Cpd<Rational> {
+  const out: P2Cpd<Rational> = {
+    call: { V: Rational.ZERO, D: Rational.ZERO, R: Rational.ZERO },
+    bet: { V: Rational.ZERO, D: Rational.ZERO, R: Rational.ZERO },
+  }
+  for (const card of CARDS) {
+    assertGridValue(c.call[card], CURSOR_DEN, `toP2Cpd call.${card}`)
+    assertGridValue(c.bet[card], CURSOR_DEN, `toP2Cpd bet.${card}`)
+    out.call[card] = Rational.of(c.call[card], CURSOR_DEN)
+    out.bet[card] = Rational.of(c.bet[card], CURSOR_DEN)
+  }
+  return out
+}
+
+/** True when the six cursors give exactly the Nash CPD of J2 (integer numerators over the same 1/12 grid). */
+export function isNashP2(c: Cursors): boolean {
+  return CARDS.every((card) => c.call[card] === NASH_P2_CURSORS.call[card] && c.bet[card] === NASH_P2_CURSORS.bet[card])
 }
 
 /** Exact CPD of J1: each value is Rational.of(k, 12). */

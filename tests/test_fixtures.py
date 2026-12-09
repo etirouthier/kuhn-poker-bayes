@@ -31,8 +31,21 @@ class FixtureTests(unittest.TestCase):
     def test_every_builder_is_rendered(self):
         self.assertEqual(set(render_all()), set(BUILDERS))
         self.assertTrue(
-            {"payoffs.json", "outcomes.json", "calculator.json", "elimination.json", "joint.json"} <= set(BUILDERS)
+            {"payoffs.json", "outcomes.json", "calculator.json", "elimination.json", "joint.json", "outside.json"}
+            <= set(BUILDERS)
         )
+
+    def test_outside_shape_and_impossible_cases(self):
+        outside = json.loads(render_all()["outside.json"])
+        self.assertEqual(len(outside["profiles"]), 11)
+        self.assertEqual(sorted(outside["p2"]), ["nash", "toujours_suit", "uniforme"])
+        self.assertEqual(outside["prior_nash"], "55/108")
+        self.assertEqual(len(outside["cases"]), 198)
+        for case in outside["cases"]:
+            # p_win is null exactly when the observed path has no mass (D-15)
+            self.assertEqual(case["p_win"] is None, case["z"] == "0", case["profile"])
+        impossible = [c for c in outside["cases"] if c["p_win"] is None]
+        self.assertTrue(any(c["p2"] == "toujours_suit" and (c["a1"], c["a2"]) == ("mise", "couche") for c in impossible))
 
     def test_estimation_fixtures_are_rendered(self):
         rendered = render_all()
