@@ -159,6 +159,7 @@ export const fr = {
   'inf.nav.aria': 'Parties du module Inférence',
   'inf.nav.elim': 'Élimination',
   'inf.nav.cliques': 'Cliques',
+  'inf.nav.concord': 'Concordance',
   'inf.recap.title': 'Situation reprise du calculateur',
   'inf.recap.text': 'J2 a la carte {card}, J1 a joué « {action} », profil de J1 : {profile}.',
   'inf.recap.query':
@@ -320,6 +321,30 @@ export const fr = {
   'fac.bubble.gone': 'Ce facteur n’existe plus à cette étape : sa table est fermée.',
   'fac.table.caption': 'Table du facteur {name}',
   'val.aucun': 'aucun',
+
+  // Concordance des trois méthodes (INF-07). Aucun nombre du jeu : les tailles et les fractions viennent du moteur.
+  'cc.title': 'Trois méthodes, une seule réponse',
+  'cc.lead':
+    'L’élimination de variables, l’arbre de cliques et l’énumération de la loi jointe sont trois chemins exacts vers le même posterior. La page les compare case par case, en fractions exactes.',
+  'cc.method.ve': 'Élimination de variables',
+  'cc.method.ct': 'Arbre de cliques',
+  'cc.method.enum': 'Énumération',
+  'cc.enum.desc':
+    'Énumération : on écrit toute la loi jointe, on garde les cases compatibles avec l’évidence, on somme, puis on divise.',
+  'cc.maxsize': 'Plus grande table : {size} cases',
+  'cc.row.z': 'Z = P(C2 = {c2}, A1 = {a1})',
+  'cc.row.card': 'P(C1 = {card} | évidence)',
+  'cc.col.equal': 'Égales ?',
+  'cc.equal.yes': 'identiques',
+  'cc.equal.no': 'différentes',
+  'cc.verdict.yes': 'Les trois méthodes donnent exactement la même fraction pour chaque ligne.',
+  'cc.verdict.no':
+    'Écart détecté : les méthodes ne concordent pas. C’est un bogue du simulateur, pas une propriété du jeu.',
+  'cc.bayes.check': 'Posterior de {card} dans la table de Bayes du calculateur :',
+  'cc.z.note':
+    'Ici Z est la probabilité de l’évidence, P(C2, A1). Dans la table de Bayes du calculateur, le total est P(A1 | C2) : il diffère d’un facteur constant, ce qui ne change pas le posterior.',
+  'cc.impossible.body':
+    'Les trois méthodes trouvent Z = 0 : aucune ne divise, aucune ne propose de posterior. Choisissez une autre action observée ou un autre profil dans le calculateur.',
 }
 
 export type MessageKey = keyof typeof fr
