@@ -25,7 +25,9 @@
    * situation est lue du calculateur ; aucune animation.
    * La sous-section #inf-freq compte les memes probabilites sur 1 000 donnes (INF-09) : naturalFrequencies() donne les
    * effectifs exacts, leur arrondi et le posterior exact, FrequencyTree les affiche ; aucune animation.
-   * La sous-section suivante (point de vue exterieur) vient avec les plans suivants.
+   * La sous-section #inf-exterieur change de question (INF-03) : un observateur voit les coups des deux joueurs, aucune carte,
+   * et se demande si J2 gagne. OutsideView lit les coups observes et la strategie de J2 (six curseurs) dans le store, le moteur
+   * (outside) donne le resultat et le detail ; la CPD de J2 entre dans toute la chaine du module. Aucune animation.
    */
   import { tick, untrack } from 'svelte'
   import { bayesTable } from '../core/kuhn/calculator'
@@ -60,6 +62,7 @@
   import JointTable from './JointTable.svelte'
   import NetworkGraph from './NetworkGraph.svelte'
   import OrderPicker from './OrderPicker.svelte'
+  import OutsideView from './OutsideView.svelte'
   import PlayerControls from './PlayerControls.svelte'
   import SizeTable from './SizeTable.svelte'
   import StepCaption from './StepCaption.svelte'
@@ -185,6 +188,7 @@
     <a href="#inf-concord">{t('inf.nav.concord')}</a>
     <a href="#inf-joint">{t('inf.nav.joint')}</a>
     <a href="#inf-freq">{t('inf.nav.freq')}</a>
+    <a href="#inf-exterieur">{t('inf.nav.outside')}</a>
   </nav>
 
   <div class="recap" data-testid="inf-recap">
@@ -334,6 +338,12 @@
 
   <section id="inf-freq" class="sub" aria-labelledby="inf-freq-title">
     <FrequencyTree data={frequencies} c2={scenario.c2} a1={scenario.a1} {bayes} />
+  </section>
+
+  <section id="inf-exterieur" class="sub" aria-labelledby="inf-exterieur-title">
+    <h3 id="inf-exterieur-title">{t('out.title')}</h3>
+    <p>{t('out.lead')}</p>
+    <OutsideView />
   </section>
 </section>
 

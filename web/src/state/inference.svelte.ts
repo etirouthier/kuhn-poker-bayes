@@ -2,21 +2,46 @@
  * Etat du module Inference : le reseau, l'ordre et la trace d'elimination de la situation du calculateur,
  * et le lecteur de l'animation. Le scenario est lu ici, jamais ecrit ; ce module n'importe rien de
  * locale.svelte.ts (la langue ne change ni l'etape ni la trace).
- * Pour l'instant J2 joue Nash comme dans le calculateur ; la CPD de J2 reglable vient avec le point de vue exterieur.
+ * La CPD de J2 est celle des six curseurs du scenario (currentP2, Nash par defaut) : toute la chaine d'inference du module
+ * (elimination, cliques, enumeration, loi jointe, frequences, point de vue exterieur) en derive. Le calculateur de
+ * phase 1 garde NASH_P2 et ne lit pas ce module.
  */
 import type { CtTrace, VeTrace } from '../core/bn/trace'
 import { cliqueTrace } from '../core/kuhn/cliques'
 import { QUERY, eliminableVariables, eliminationTrace } from '../core/kuhn/elimination'
 import type { JointLevelName } from '../core/kuhn/jointTable'
 import { comparisonEntries, moveInOrder, namedOrders, orderCost, type ComparisonEntry, type OrderCost } from '../core/kuhn/orders'
-import { NASH_P2, kuhnNetwork, type KuhnNetwork } from '../core/kuhn/network'
+import { kuhnNetwork, legalA2, legalA3, type KuhnNetwork } from '../core/kuhn/network'
+import { outsideView, type OutsideView } from '../core/kuhn/outside'
+import type { A2 } from '../core/kuhn/payoff'
 import { RationalField } from '../core/num/field'
 import type { Rational } from '../core/num/rational'
 import { createPlayer } from './player.svelte'
-import { currentP1, scenario } from './scenario.svelte'
+import { currentP1, currentP2, scenario } from './scenario.svelte'
 
 export function inferenceNetwork(): KuhnNetwork<Rational> {
-  return kuhnNetwork(RationalField, currentP1(), NASH_P2)
+  return kuhnNetwork(RationalField, currentP1(), currentP2())
+}
+
+/**
+ * Coups observes (A2, A3) lus dans le scenario, ramenes a un etat legal apres l'action de J1. setA1/setA2/setA3 ne
+ * produisent jamais d'etat illegal ; ce garde ne sert qu'a une ecriture directe de scenario.a1 (tests, outils), pour que
+ * le calcul ne leve pas : le premier coup legal et « pas encore jouee » sont les valeurs par defaut du module.
+ */
+export function observedMoves(): { a2: A2; a3: 'suit' | 'couche' | null } {
+  const legal = legalA2(scenario.a1) as readonly A2[]
+  const a2 = legal.includes(scenario.a2) ? scenario.a2 : legal[0]!
+  const a3 = scenario.a3 !== null && legalA3(scenario.a1, a2).includes(scenario.a3) ? scenario.a3 : null
+  return { a2, a3 }
+}
+
+/**
+ * Point de vue exterieur : P(J2 gagne | coups observes), pour un observateur qui ne voit aucune carte. La carte de J2 du
+ * calculateur n'est pas lue (outsideView ne la recoit pas) ; la CPD de J2 est celle des curseurs.
+ */
+export function outside(): OutsideView {
+  const { a2, a3 } = observedMoves()
+  return outsideView(inferenceNetwork(), scenario.a1, a2, a3)
 }
 
 export type OrderMode = 'topo' | 'inverse' | 'libre'
@@ -93,11 +118,13 @@ function situationBase() {
     profile: scenario.profile,
     alphaK: scenario.alphaK,
     cursors: scenario.cursors,
+    p2: scenario.p2,
   }
 }
 
 /**
  * Cle de la situation qui pilote l'animation d'elimination : carte de J2, action de J1, profil, curseurs et alpha de J1,
+ * strategie de J2 (six curseurs),
  * et ordre d'elimination (la sequence, pas le mode : un ordre libre egal a un ordre nomme ne remet rien a zero).
  * Ni l'affichage (fraction/decimal) ni la langue n'y entrent : les changer garde l'etape. Lue par un $effect
  * qui la passe a `vePlayer.syncSituation`.

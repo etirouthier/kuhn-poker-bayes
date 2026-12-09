@@ -162,6 +162,7 @@ export const fr = {
   'inf.nav.concord': 'Concordance',
   'inf.nav.joint': 'Loi jointe',
   'inf.nav.freq': 'Fréquences',
+  'inf.nav.outside': 'Point de vue extérieur',
   'inf.recap.title': 'Situation reprise du calculateur',
   'inf.recap.text': 'J2 a la carte {card}, J1 a joué « {action} », profil de J1 : {profile}.',
   'inf.recap.query':
@@ -383,6 +384,40 @@ export const fr = {
   'fq.same': 'C’est exactement le posterior du calculateur.',
   'fq.impossible':
     'Aucune donne ne correspond à ces observations : il n’y a pas de proportion à calculer. Choisissez une autre action observée ou un autre profil dans le calculateur.',
+  'out.title': 'Point de vue extérieur',
+  'out.lead':
+    'Un observateur voit les coups des deux joueurs, mais aucune carte. Il se demande si J2 va gagner. Il lui faut les deux stratégies : celle de J1 (le profil du calculateur) et celle de J2 (ci-dessous).',
+  'out.note.c2':
+    'La carte de J2 choisie dans le calculateur n’est pas utilisée ici : l’observateur ne la voit pas.',
+  'out.moves.title': 'Coups observés',
+  'out.a1': 'Action de J1 : « {action} » (reprise du calculateur)',
+  'out.a2.group': 'Action observée de J2',
+  'out.a3.group': 'Réponse observée de J1',
+  'out.a3.none': 'pas encore jouée',
+  'out.p2.title': 'Stratégie de J2',
+  'out.p2.lead': 'Nash par défaut. Réglez chaque probabilité au douzième.',
+  'out.p2.group': 'Les six probabilités de J2',
+  'out.p2.call': 'J2 suit avec {name} (après une mise de J1)',
+  'out.p2.bet': 'J2 mise avec {name} (après un check de J1)',
+  'out.p2.nash': 'Remettre Nash',
+  'out.p2.isnash': 'Stratégie de Nash',
+  'out.result.title': 'Probabilité que J2 gagne',
+  'out.result.given': 'sachant les coups observés',
+  'out.table.caption':
+    'Cas de cartes compatibles avec les coups observés ; la CPD de J2 est la colonne P(A2 | C2, A1)',
+  'out.col.cards': 'Cartes (J1, J2)',
+  'out.col.mass': 'Masse',
+  'out.col.winner': 'Qui gagne ?',
+  'out.col.p2cpd': 'CPD de J2',
+  'out.win.j2': 'J2 gagne',
+  'out.win.j1': 'J1 gagne',
+  'out.sum.j2': 'Masse où J2 gagne',
+  'out.sum.total': 'Masse totale Z',
+  'out.sum.ratio': 'Probabilité que J2 gagne = masse où J2 gagne ÷ Z',
+  'out.fold.note': 'J2 s’est couché : il ne peut plus gagner.',
+  'out.impossible':
+    'Avec ces deux stratégies, la séquence observée ne peut pas se produire : la masse totale vaut 0, il n’y a donc pas de probabilité à calculer. Changez un coup observé, une probabilité de J2 ou le profil de J1.',
+  'out.reason.fold.j2': 'J2 se couche',
 }
 
 export type MessageKey = keyof typeof fr
