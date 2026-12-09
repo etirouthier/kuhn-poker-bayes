@@ -3,7 +3,7 @@ import { render } from 'svelte/server'
 import { nashCursors } from '../src/core/kuhn/presets'
 import { en } from '../src/i18n/en'
 import { fr } from '../src/i18n/fr'
-import { vePlayer, veSituationKey, veTrace } from '../src/state/inference.svelte'
+import { veBubble, vePlayer, veSituationKey, veTrace } from '../src/state/inference.svelte'
 import { setLocale } from '../src/state/locale.svelte'
 import { scenario, setCursor } from '../src/state/scenario.svelte'
 import Inference from '../src/ui/Inference.svelte'
@@ -30,6 +30,7 @@ function resetScenario() {
   scenario.profile = 'nash'
   scenario.cursors = nashCursors(2)
   vePlayer.reset()
+  veBubble.open = null
   setLocale('fr')
 }
 
@@ -283,5 +284,35 @@ describe('mouvement (WEB-08), rendu serveur sans preference de reduction', () =>
     expect(/<section[^>]*id="inf-elimination"[^>]*>/.exec(out)?.[0]).toContain('data-motion="full"')
     expect(out).not.toContain(fr['ctl.reduced'])
     expect(out).not.toContain(en['ctl.reduced'])
+  })
+})
+
+describe('section #inference, bulle d\'un facteur (INF-04)', () => {
+  const bubbleTag = (markup: string): string | null =>
+    new RegExp('<[^>]*data-testid="ve-bubble"[^>]*>').exec(markup)?.[0] ?? null
+
+  it('aucune bulle a l\'ouverture ; les facteurs de l\'etagere sont des boutons et la zone de statut de la bulle est vide', () => {
+    const out = html()
+    expect(bubbleTag(out)).toBeNull()
+    expect(tagOf(out, 've-chip-f_C1')).toMatch(/^<button\b/)
+    expect(tagOf(out, 've-bubble-status')).toContain('role="status"')
+    expect(out).toContain(fr['fac.shelf.hint'])
+  })
+
+  it('une bulle ouverte sur un facteur vivant est rendue sous l\'etagere, avec le facteur de la trace', () => {
+    vePlayer.goto(3)
+    veBubble.open = 'tau_1'
+    const out = html()
+    expect(bubbleTag(out)).toContain('data-factor="tau_1"')
+    expect(out.indexOf('data-testid="ve-shelf"')).toBeLessThan(out.indexOf('data-testid="ve-bubble"'))
+    expect(tagOf(out, 've-chip-tau_1')).toContain('aria-expanded="true"')
+  })
+
+  it('un facteur qui n\'existe pas (encore ou plus) a l\'etape courante n\'a pas de bulle', () => {
+    veBubble.open = 'tau_1'
+    vePlayer.goto(0)
+    expect(bubbleTag(html())).toBeNull()
+    vePlayer.goto(5)
+    expect(bubbleTag(html())).toBeNull()
   })
 })

@@ -1,10 +1,24 @@
+import { readFileSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
+import { Rational } from '../src/core/num/rational'
 import { en } from '../src/i18n/en'
 import { fr } from '../src/i18n/fr'
 import { STEP_DELAY_MS } from '../src/ui/anim/timing'
 
 // Module 1, section #inference : l'elimination de variables pas a pas pour la situation du calculateur.
 // Les textes sont importes des dictionnaires ; le test ne recopie aucune phrase.
+
+// Table de tau_1 (somme de A2) lue dans la fixture exportee par la reference Python, pour la situation par defaut du
+// calculateur : Nash, alpha = 1/6, Dame, mise. Le test ne recopie aucun nombre.
+type TableFixture = { vars: string[]; cells: string[] }
+const eliminationFixture = JSON.parse(
+  readFileSync(new URL('../tests/fixtures/elimination.json', import.meta.url), 'utf-8'),
+) as { cases: { name: string; orders: Record<string, { steps: { eliminate: string; result: TableFixture }[] }> }[] }
+const tau1: TableFixture = eliminationFixture.cases
+  .find((c) => c.name === 'nash_alpha_1_6_D_mise')!
+  .orders['A2,A3']!.steps.find((step) => step.eliminate === 'A2')!.result
+const tau1Mass = tau1.cells.reduce((sum, cell) => sum.add(Rational.parse(cell)), Rational.ZERO).toString()
+const tau1NonZero = tau1.cells.filter((cell) => !Rational.parse(cell).isZero()).length
 
 // Elimination de A2 puis A3 : depart, evidence, (multiplier, sommer) x 2, combiner, normaliser.
 const PRESSES_TO_NORMALISE = 7
@@ -364,4 +378,135 @@ test('l\'etagere des facteurs suit la trace : tau_1 est cree a la somme de A2 pu
   // Deux appuis plus loin (somme de A3) : tau_1 est consomme, il n'est plus sur l'etagere.
   for (let i = 0; i < 2; i += 1) await next.click()
   await expect(page.getByTestId('ve-chip-tau_1')).toHaveCount(0)
+})
+
+// Bulle d'un facteur (INF-04, « chaque facteur consultable au clic ») : table de la trace, type, fermeture.
+const SUM_A2_PRESSES = 3
+
+async function openTau1(page: Page) {
+  await openAtStart(page)
+  const next = page.getByTestId('ve-next')
+  for (let i = 0; i < SUM_A2_PRESSES; i += 1) await next.click()
+  const chip = page.getByTestId('ve-chip-tau_1')
+  await chip.click()
+  return { next, chip, bubble: page.getByTestId('ve-bubble') }
+}
+
+test('un clic sur tau_1 ouvre sa bulle : masse brute, masse totale de la reference, cases non nulles puis toutes', async ({
+  page,
+}) => {
+  await openAtStart(page)
+  const next = page.getByTestId('ve-next')
+  for (let i = 0; i < SUM_A2_PRESSES; i += 1) await next.click()
+  const chip = page.getByTestId('ve-chip-tau_1')
+  await expect(chip).toHaveAttribute('aria-expanded', 'false')
+  await expect(page.getByTestId('ve-bubble')).toHaveCount(0)
+
+  await chip.click()
+  const bubble = page.getByTestId('ve-bubble')
+  await expect(bubble).toBeVisible()
+  await expect(chip).toHaveAttribute('aria-expanded', 'true')
+  await expect(bubble).toContainText(fr['fac.kind.raw'])
+  await expect(bubble).toContainText(fr['fac.kind.raw.note'])
+  await expect(bubble).not.toContainText(fr['fac.kind.dist'])
+  await expect(bubble.getByTestId('ve-bubble-total').locator('[data-value]')).toHaveAttribute('data-value', tau1Mass)
+
+  const rows = bubble.locator('tbody tr')
+  await expect(rows).toHaveCount(tau1NonZero)
+  await bubble.getByRole('button', { name: fr['fac.bubble.showzeros'], exact: true }).click()
+  await expect(rows).toHaveCount(tau1.cells.length)
+  await expect(bubble.getByRole('button', { name: fr['fac.bubble.hidezeros'], exact: true })).toHaveAttribute(
+    'aria-expanded',
+    'true',
+  )
+  await expect(page.locator('#inference')).not.toContainText('NaN')
+})
+
+test('un clic sur un autre facteur remplace la bulle, un clic sur le facteur ouvert la ferme', async ({ page }) => {
+  const { chip, bubble } = await openTau1(page)
+  await expect(bubble).toHaveAttribute('data-factor', 'tau_1')
+  await page.getByTestId('ve-chip-f_C1').click()
+  await expect(bubble).toHaveAttribute('data-factor', 'f_C1')
+  await expect(bubble).toContainText(fr['fac.kind.cpd.note'])
+  await expect(bubble).toContainText(fr['fac.bubble.constant'])
+  await expect(page.getByTestId('ve-bubble')).toHaveCount(1)
+
+  await page.getByTestId('ve-chip-f_C1').click()
+  await expect(page.getByTestId('ve-bubble')).toHaveCount(0)
+  await expect(page.getByTestId('ve-chip-f_C1')).toBeFocused()
+  await expect(chip).toHaveAttribute('aria-expanded', 'false')
+})
+
+test('Echap ferme la bulle depuis la bulle et rend le focus au bouton du facteur', async ({ page }) => {
+  const { chip, bubble } = await openTau1(page)
+  await bubble.getByRole('button', { name: fr['fac.bubble.showzeros'], exact: true }).click()
+  await page.keyboard.press('Escape')
+  await expect(page.getByTestId('ve-bubble')).toHaveCount(0)
+  await expect(chip).toBeFocused()
+  await expect(chip).toHaveAttribute('aria-expanded', 'false')
+})
+
+test('le bouton Fermer ferme la bulle et rend le focus au bouton du facteur', async ({ page }) => {
+  const { chip, bubble } = await openTau1(page)
+  await bubble.getByRole('button', { name: fr['fac.bubble.close'], exact: true }).click()
+  await expect(page.getByTestId('ve-bubble')).toHaveCount(0)
+  await expect(chip).toBeFocused()
+})
+
+test('la bulle reste ouverte tant que tau_1 existe, puis se ferme quand il est consomme et l\'annonce', async ({ page }) => {
+  const { next, bubble } = await openTau1(page)
+  // Multiplication de A3 : tau_1 est encore sur l'etagere.
+  await next.click()
+  await expect(page.getByTestId('ve-chip-tau_1')).toHaveCount(1)
+  await expect(bubble).toBeVisible()
+  await expect(page.getByTestId('ve-bubble-status')).toHaveText('')
+
+  // Somme de A3 : tau_1 est consomme.
+  await next.click()
+  await expect(page.getByTestId('ve-chip-tau_1')).toHaveCount(0)
+  await expect(page.getByTestId('ve-bubble')).toHaveCount(0)
+  await expect(page.getByTestId('ve-bubble-status')).toHaveText(fr['fac.bubble.gone'])
+})
+
+test('au clavier seul : Tab jusqu\'a un facteur, Entree ouvre la bulle, Echap la ferme', async ({ page }) => {
+  await openAtStart(page)
+  await page.getByTestId('ve-next').focus()
+  let focused = ''
+  for (let i = 0; i < 40 && !focused.startsWith('ve-chip-'); i += 1) {
+    await page.keyboard.press('Tab')
+    focused = (await page.locator(':focus').getAttribute('data-testid')) ?? ''
+  }
+  expect(focused).toMatch(/^ve-chip-/)
+  const chip = page.getByTestId(focused)
+  await page.keyboard.press('Enter')
+  await expect(page.getByTestId('ve-bubble')).toBeVisible()
+  await expect(chip).toHaveAttribute('aria-expanded', 'true')
+  await page.keyboard.press('Escape')
+  await expect(page.getByTestId('ve-bubble')).toHaveCount(0)
+  await expect(chip).toBeFocused()
+})
+
+test('survoler un facteur met sa portee en evidence sur la figure, la sortie l\'efface', async ({ page }) => {
+  await openAtStart(page)
+  const next = page.getByTestId('ve-next')
+  for (let i = 0; i < SUM_A2_PRESSES; i += 1) await next.click()
+  const marks = page.getByTestId('ve-figure').locator('[data-highlight="true"]')
+  await expect(marks).toHaveCount(0)
+
+  await page.getByTestId('ve-chip-tau_1').hover()
+  await expect(marks).toHaveCount(tau1.vars.length)
+  for (const v of tau1.vars) {
+    await expect(page.getByTestId(`ve-node-${v}`).locator('[data-highlight="true"]')).toHaveCount(1)
+  }
+
+  await page.mouse.move(0, 0)
+  await expect(marks).toHaveCount(0)
+})
+
+test('changer la situation ferme la bulle', async ({ page }) => {
+  const { bubble } = await openTau1(page)
+  await expect(bubble).toBeVisible()
+  await page.getByTestId('c2-R').click()
+  await expect(page.getByTestId('ve-bubble')).toHaveCount(0)
+  await expect(page.getByTestId('ve-caption')).toHaveAttribute('data-step', '0')
 })

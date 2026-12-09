@@ -5,7 +5,11 @@
    * Tout vient de la trace : les elements sont les ids de `steps[step].alive` dans cet ordre, le type est le
    * `kind` du facteur, le role est lu dans `created` et `involved` de l'etape (T-02-30). Rien n'est calcule ici.
    * Le type et le role sont ecrits en texte ; le trait (tiretes = non normalise) et la bordure doublent le texte,
-   * jamais l'inverse (WEB-08). Le plan 02-12 transforme chaque element en bouton qui ouvre la table du facteur.
+   * jamais l'inverse (WEB-08).
+   * Chaque facteur est un bouton natif (INF-04, « consultable au clic ») : clic ou Entree ouvre ou ferme sa bulle
+   * (`ontoggle`, `aria-expanded`, `aria-controls`), Echap sur le facteur ouvert la ferme, et survol ou focus
+   * annoncent la portee du facteur (`onhover`) pour la mettre en evidence sur la figure. Sans ces rappels, l'etagere
+   * reste une simple liste de boutons inertes.
    */
   import type { FactorKind, ShelfTrace } from '../core/bn/trace'
   import { t } from '../state/locale.svelte'
@@ -17,8 +21,14 @@
     step: number
     /** Prefixe des data-testid : les deux animations partagent des ids de facteurs (`mass`, `post`). */
     prefix: 've' | 'ct'
+    /** Id du facteur dont la bulle est ouverte, ou null. */
+    open?: string | null
+    /** Clic ou Entree sur un facteur : l'appelant ouvre sa bulle, ou la ferme si c'est deja la sienne. */
+    ontoggle?: (id: string) => void
+    /** Variables de la portee du facteur survole ou focalise ; null a la sortie. */
+    onhover?: (vars: string[] | null) => void
   }
-  let { trace, step, prefix }: Props = $props()
+  let { trace, step, prefix, open = null, ontoggle, onhover }: Props = $props()
 
   type Role = 'created' | 'used'
 
@@ -35,31 +45,53 @@
       const factor = trace.factors[id]
       if (factor === undefined) throw new Error(`FactorShelf : facteur absent de la trace : ${id}`)
       const role: Role | null = current!.created.includes(id) ? 'created' : current!.involved.includes(id) ? 'used' : null
-      return { id, name: withSubscripts(factor.name), kind: factor.kind, role }
+      const vars = factor.vars.map((v) => v.name)
+      return { id, name: withSubscripts(factor.name), plain: factor.name, vars, size: factor.size, kind: factor.kind, role }
     }),
   )
 </script>
 
 <section class="shelf" data-testid="{prefix}-shelf" aria-labelledby="{prefix}-shelf-title">
   <h4 id="{prefix}-shelf-title">{t('fac.shelf.title')}</h4>
+  <p class="hint">{t('fac.shelf.hint')}</p>
   {#if chips.length === 0}
     <p class="none">{t('fac.shelf.none')}</p>
   {:else}
     <ul>
       {#each chips as chip (chip.id)}
-        <li
-          class="chip"
-          class:raw={chip.kind === 'raw'}
-          class:marked={chip.role !== null}
-          data-testid="{prefix}-chip-{chip.id}"
-          data-kind={chip.kind}
-          data-role={chip.role ?? undefined}
-        >
-          <span class="name">{#each chip.name as part}{#if part.sub}<sub>{part.text}</sub>{:else}{part.text}{/if}{/each}</span>
-          <span class="badge badge-{chip.kind}">{#if chip.kind === 'raw'}<span class="sigma" aria-hidden="true">Σ</span> {/if}{t(KIND_KEY[chip.kind])}</span>
-          {#if chip.role !== null}
-            <span class="role">{t(chip.role === 'created' ? 'fac.role.created' : 'fac.role.used')}</span>
-          {/if}
+        <li>
+          <button
+            type="button"
+            class="chip"
+            class:raw={chip.kind === 'raw'}
+            class:marked={chip.role !== null}
+            id="{prefix}-chip-{chip.id}"
+            data-testid="{prefix}-chip-{chip.id}"
+            data-kind={chip.kind}
+            data-role={chip.role ?? undefined}
+            aria-expanded={open === chip.id}
+            aria-controls="{prefix}-bubble"
+            aria-label={t('fac.chip.aria', {
+              name: chip.plain,
+              scope: chip.vars.join(', '),
+              size: String(chip.size),
+              kind: t(KIND_KEY[chip.kind]),
+            })}
+            onclick={() => ontoggle?.(chip.id)}
+            onkeydown={(event) => {
+              if (event.key === 'Escape' && open === chip.id) ontoggle?.(chip.id)
+            }}
+            onmouseenter={() => onhover?.(chip.vars)}
+            onmouseleave={() => onhover?.(null)}
+            onfocus={() => onhover?.(chip.vars)}
+            onblur={() => onhover?.(null)}
+          >
+            <span class="name">{#each chip.name as part}{#if part.sub}<sub>{part.text}</sub>{:else}{part.text}{/if}{/each}</span>
+            <span class="badge badge-{chip.kind}">{#if chip.kind === 'raw'}<span class="sigma" aria-hidden="true">Σ</span> {/if}{t(KIND_KEY[chip.kind])}</span>
+            {#if chip.role !== null}
+              <span class="role">{t(chip.role === 'created' ? 'fac.role.created' : 'fac.role.used')}</span>
+            {/if}
+          </button>
         </li>
       {/each}
     </ul>
@@ -80,6 +112,12 @@
     margin: 0;
     color: var(--text-muted);
   }
+  .hint {
+    margin: 0 0 var(--space-sm);
+    font-size: var(--size-label);
+    line-height: var(--lh-label);
+    color: var(--text-muted);
+  }
   ul {
     display: flex;
     flex-wrap: wrap;
@@ -87,6 +125,11 @@
     margin: 0;
     padding: 0;
     list-style: none;
+  }
+  li {
+    display: flex;
+    min-width: 0;
+    max-width: 100%;
   }
   .chip {
     box-sizing: border-box;
@@ -101,12 +144,27 @@
     border: 2px solid var(--border-strong);
     border-radius: var(--radius-pill);
     background: var(--surface);
+    color: var(--text);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
     overflow-wrap: anywhere;
+  }
+  .chip:hover {
+    background: var(--panel);
+  }
+  /* Facteur dont la bulle est ouverte : bordure pleine d'accent, doublee par aria-expanded et par la bulle elle-meme. */
+  .chip[aria-expanded='true'] {
+    border-color: var(--accent);
+    background: var(--accent-soft);
   }
   /* Non normalise : trait tirete et fond de panneau, en plus du texte du badge. */
   .chip.raw {
     border-style: dashed;
     background: var(--panel);
+  }
+  .chip.raw[aria-expanded='true'] {
+    background: var(--accent-soft);
   }
   /* Cree ou utilise a cette etape : bordure d'accent, doublee par le texte du role. */
   .chip.marked {
