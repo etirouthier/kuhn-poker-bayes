@@ -154,7 +154,41 @@ Plans:
   2. L'apprenant compare naïf, EM et vraie CPD avec le nombre de mains informatives par paramètre ; il voit une main cachée se découper en complétions pondérées à l'étape E, et suit la courbe de log-vraisemblance de l'EM, croissante jusqu'au critère d'arrêt.
   3. En répétant l'expérience 100 à 500 fois, l'apprenant voit le biais du naïf persister alors que la variance baisse.
   4. L'apprenant voit la meilleure réponse de J2 à la CPD estimée (« indifférent » et tirage au hasard entre actions égales), joue le match sur les mêmes donnes, et compare le gain de la stratégie préparée à Nash et à l'oracle, avec lignes d'espérance exactes et intervalle de confiance.
-**Plans**: TBD
+**Plans**: 17 plans
+
+Plans:
+**Wave 1**
+- [ ] 03-01-PLAN.md — Référence Python : comptes informatifs et attendus, arrêt de l'EM, stratégie préparée, match ; fixtures em_stop, best_response, match (vague 1)
+- [ ] 03-15-PLAN.md — Rendu des flottants : formatFloat, formatSci, Flt, FltInterval, garde statique exact contre flottant (vague 1)
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- [ ] 03-02-PLAN.md — Moteur d'apprentissage TS : motifs, naïf, EM, étape E, historique, flux de la graine (vague 2)
+- [ ] 03-03-PLAN.md — Moteur de meilleure réponse : conversion exacte, marges, égalités, valeur de départ, repli Nash (vague 2)
+- [ ] 03-04-PLAN.md — Moteur du match : scripts de donnes communs, jeu des quatre J2, statistiques et IC (vague 2)
+
+**Wave 3** *(blocked on Wave 2 completion)*
+- [ ] 03-05-PLAN.md — Traceur écran : section #estimation, table de comparaison, catalogue i18n complet du module (vague 3)
+- [ ] 03-06-PLAN.md — Moteur des répétitions et calcul par lots interruptibles (vague 3)
+
+**Wave 4** *(blocked on Wave 3 completion)*
+- [ ] 03-07-PLAN.md — Réglages : profils et curseurs de J1 et J2, taille, graine (vague 4)
+- [ ] 03-08-PLAN.md — Section #match et table de meilleure réponse des quatre J2 (vague 4)
+
+**Wave 5** *(blocked on Wave 4 completion)*
+- [ ] 03-09-PLAN.md — Courbe EM pilotée par le lecteur, graphique de comparaison, vocabulaire des graphiques (vague 5)
+- [ ] 03-10-PLAN.md — Table du match, IC, écart apparié à Nash, valeur focale (vague 5)
+
+**Wave 6** *(blocked on Wave 5 completion)*
+- [ ] 03-11-PLAN.md — Historique paginé et panneau de l'étape E (vague 6)
+- [ ] 03-12-PLAN.md — Courbe du gain cumulé, parcours et détail des donnes (vague 6)
+- [ ] 03-16-PLAN.md — E2e de la courbe EM et du graphique de comparaison (vague 6)
+
+**Wave 7** *(blocked on Wave 6 completion)*
+- [ ] 03-13-PLAN.md — Répétitions : nuage de points, table, annulation, état périmé (vague 7)
+
+**Wave 8** *(blocked on Wave 7 completion)*
+- [ ] 03-14-PLAN.md — Clôture : rejeu par la graine, 390 px, clavier, mouvement réduit, README (vague 8)
+- [ ] 03-17-PLAN.md — E2e des répétitions : non-gel, annulation, langue, périmé, durée mesurée (vague 8)
 **UI hint**: yes
 **Research flag**: Pas de recherche d'algorithme. Choix pédagogiques à trancher en discussion : profil de J1 par défaut (non Nash, ex. θ_D nettement positif), politique de J2 qui produit l'historique (identifiabilité de φ_R). Mesurer le coût des 100 à 500 répliques avant de recourir à un Web Worker.
 

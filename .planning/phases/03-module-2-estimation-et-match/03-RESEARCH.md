@@ -565,7 +565,7 @@ export function normalCi(xs: readonly number[]): { mean: number; se: number; lo:
 | A5 | Un `<progress>` + `setTimeout(0)`/budget suffit à garder l'interface réactive à l'e2e CI | Q3 | À confirmer en CI (Chromium ne démarre pas dans ce conteneur, d'après l'UI-SPEC) |
 | A6 | Le garde « arête de couteau » à 1e-3·tol suffit à rendre l'itération d'arrêt exacte entre Python et TS | Q1 | À re-vérifier à la génération ; sinon changer de graine du jeu (patron de l'exporteur, ligne 614) |
 
-## Open Questions
+## Open Questions (RESOLVED)
 
 > **Résolues le 2026-12-11** (voir CONTEXT D-01 révisé, D-15, D-16, D-17) : (1) le défaut passe à « trop prudent » ; (2) Nash : probabilités sans marge ; (3) repli : action de Nash, marque distincte ; (4) drapeau `degenerate` et texte dédié ; (5) nombre de répétitions non convergées affiché sans alarme ; (6) laissé au planificateur.
 
