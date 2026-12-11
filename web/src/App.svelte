@@ -111,7 +111,8 @@
   }
   .segment input {
     position: absolute;
-    inset: 0;
+    /* Couvre aussi la bordure de 2 px : la cible tactile est la pastille entiere (44 px), pas sa boite interne. */
+    inset: -2px;
     margin: 0;
     opacity: 0;
     cursor: pointer;

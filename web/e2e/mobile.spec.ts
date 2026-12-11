@@ -263,6 +263,22 @@ test('390 px : barres de controle, curseurs de J2 et effectifs cliquables garden
     )
   }
 
+  // Les autres pastilles radio (meme motif .segment que la vitesse) : l'entree couvre la pastille entiere, 44 px.
+  await expectTouchTargets(
+    page,
+    [
+      'display-fraction',
+      'display-decimal',
+      've-order-topo',
+      've-order-inverse',
+      've-order-libre',
+      'jt-stage-none',
+      'jt-stage-a1',
+      'jt-stage-all',
+    ],
+    'pastilles radio',
+  )
+
   // Effectifs « ≈ » : chaque bouton fait 44 px, ouvert comme ferme.
   const approx = page.locator('#inf-freq button[data-testid^="fq-count-"]')
   expect(await approx.count()).toBeGreaterThan(0)
