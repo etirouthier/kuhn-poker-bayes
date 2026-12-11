@@ -579,13 +579,13 @@ test('l\'ordre libre part de l\'ordre actif ; monter en tete et descendre en que
   const up = page.getByTestId('ve-order-up-A3')
   await expect(up).toHaveAttribute('aria-disabled', 'true')
   await expect(up).not.toHaveAttribute('disabled', /.*/)
-  await up.click()
+  await up.click({ force: true }) // aria-disabled : Playwright attendrait un etat actif
   await expect(page.getByTestId('ve-order-status')).toHaveText(fill(fr['ve.order.at.top'], { v: 'A3' }))
   await expect(items).toHaveText(['A3', 'A2'])
 
   const bottom = page.getByTestId('ve-order-down-A2')
   await expect(bottom).toHaveAttribute('aria-disabled', 'true')
-  await bottom.click()
+  await bottom.click({ force: true })
   await expect(page.getByTestId('ve-order-status')).toHaveText(fill(fr['ve.order.at.bottom'], { v: 'A2' }))
 })
 
