@@ -129,7 +129,11 @@ export function eliminationTrace(net: KuhnNetwork<Rational>, c2: Card, a1: A1, o
   const mass = live.slice(1).reduce((acc, x) => acc.product(x.factor), live[0].factor)
   freeze('mass', 'm', 'raw', mass)
   steps.push({ kind: 'combine', focus: null, involved: ids(live), created: ['mass'], single: false, fillIn: [], alive: ['mass'] })
-  const domain = mass.vars.find((v) => v.name === QUERY)?.domain ?? []
+  // Same invariant as cliqueTrace: no empty posterior in place of a malformed factor (a bug must not look like data).
+  if (mass.vars.length !== 1 || mass.vars[0]!.name !== QUERY) {
+    throw new Error(`eliminationTrace: les masses ne portent pas sur ${QUERY}`)
+  }
+  const domain = mass.vars[0]!.domain
   const masses: Record<string, Rational> = {}
   for (const value of domain) masses[value] = mass.get({ [QUERY]: value })
 

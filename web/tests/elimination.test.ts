@@ -1,6 +1,7 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { RationalField } from '../src/core/num/field'
 import { Rational } from '../src/core/num/rational'
+import { Factor } from '../src/core/bn/factor'
 import { CARDS, NASH_P2, kuhnNetwork, nashP1, type Card, type P1Cpd, type P2Cpd } from '../src/core/kuhn/network'
 import { bayesTable, type A1 } from '../src/core/kuhn/calculator'
 import { QUERY, VARIABLE_ORDER, eliminableVariables, eliminationTrace } from '../src/core/kuhn/elimination'
@@ -133,4 +134,19 @@ describe('independance vis-a-vis de J2 (Pitfall 13)', () => {
       })
     }
   }
+})
+
+describe('eliminationTrace, facteur final mal forme', () => {
+  afterEach(() => vi.restoreAllMocks())
+
+  it('leve une erreur au lieu de rendre un posterior vide', () => {
+    const product = Factor.prototype.product
+    const sumOut = Factor.prototype.sumOut
+    // Un moteur casse : le produit final efface la requete, donc les masses ne portent plus sur C1.
+    vi.spyOn(Factor.prototype, 'product').mockImplementation(function (this: Factor<Rational>, other: Factor<Rational>) {
+      const out = product.call(this, other)
+      return out.vars.length === 1 && out.vars[0]!.name === QUERY ? sumOut.call(out, QUERY) : out
+    })
+    expect(() => eliminationTrace(nashNet, 'D', 'mise', ORDER_TOPO)).toThrow(/masses ne portent pas sur C1/)
+  })
 })
