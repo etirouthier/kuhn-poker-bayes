@@ -8,7 +8,7 @@ import { Rational } from '../src/core/num/rational'
 import { en } from '../src/i18n/en'
 import { fr } from '../src/i18n/fr'
 import { setLocale, t } from '../src/state/locale.svelte'
-import { bubbleAfterStep } from '../src/ui/anim/bubble'
+import { bubbleAfterStep, hoverScope } from '../src/ui/anim/bubble'
 import FactorBubble from '../src/ui/FactorBubble.svelte'
 import FactorTable from '../src/ui/FactorTable.svelte'
 
@@ -89,6 +89,35 @@ describe('bubbleAfterStep : regle de fermeture pure', () => {
     const before = JSON.stringify(trace.steps)
     expect(bubbleAfterStep(trace, 5, 'tau_1')).toEqual(bubbleAfterStep(trace, 5, 'tau_1'))
     expect(JSON.stringify(trace.steps)).toBe(before)
+  })
+})
+
+describe('hoverScope : la mise en evidence ne survit pas a son facteur (B1-WR-01)', () => {
+  it('sans facteur survole : aucune portee', () => {
+    for (let k = 0; k <= LAST; k += 1) expect(hoverScope(trace, k, null)).toEqual([])
+  })
+
+  it('un facteur vivant donne sa portee, lue dans la trace', () => {
+    expect(hoverScope(trace, 5, 'tau_1')).toEqual([])
+    expect(hoverScope(trace, 3, 'tau_1')).toEqual(trace.factors['tau_1']!.vars.map((v) => v.name))
+    expect(hoverScope(trace, 3, 'tau_1').length).toBeGreaterThan(0)
+  })
+
+  it('quand le facteur est consomme (tau_1 a l\'etape 5) ou pas encore cree, la portee s\'efface', () => {
+    expect(hoverScope(trace, 0, 'tau_1')).toEqual([])
+    expect(hoverScope(trace, 5, 'tau_1')).toEqual([])
+    expect(hoverScope(trace, 0, 'absent')).toEqual([])
+  })
+
+  it('a chaque etape, la portee n\'est non vide que pour un facteur vivant', () => {
+    for (let k = 0; k <= LAST; k += 1) {
+      for (const id of Object.keys(trace.factors)) {
+        const alive = trace.steps[k]!.alive.includes(id)
+        const scope = hoverScope(trace, k, id)
+        if (!alive) expect(scope, `etape ${k} ${id}`).toEqual([])
+        else expect(scope, `etape ${k} ${id}`).toEqual(trace.factors[id]!.vars.map((v) => v.name))
+      }
+    }
   })
 })
 

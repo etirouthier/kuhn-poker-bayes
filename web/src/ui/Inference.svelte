@@ -51,7 +51,7 @@
   import { t } from '../state/locale.svelte'
   import { motionMode } from '../state/motion.svelte'
   import { scenario } from '../state/scenario.svelte'
-  import { bubbleAfterStep } from './anim/bubble'
+  import { bubbleAfterStep, hoverScope } from './anim/bubble'
   import { cliqueFrameAt } from './anim/cliqueFrame'
   import { frameAt, renderMsg } from './anim/frame'
   import CliqueFigure from './CliqueFigure.svelte'
@@ -77,8 +77,10 @@
   // pas de bulle, meme avant que l'effet ci-dessous ne l'ait fermee (jamais de table d'un facteur absent, T-02-32).
   const shownId = $derived(bubbleAfterStep(trace, vePlayer.step, veBubble.open).open)
   const openFactor = $derived(shownId === null ? null : (trace.factors[shownId] ?? null))
-  // Portee du facteur survole ou focalise, passee a la figure.
-  let hovered = $state<string[]>([])
+  // Facteur survole ou focalise (son id) ; la portee passee a la figure est lue sur l'etape courante, donc un facteur
+  // consomme ou une trace qui change efface la mise en evidence sans attendre un mouseleave qui ne viendra pas.
+  let hoveredId = $state<string | null>(null)
+  const hovered = $derived(hoverScope(trace, vePlayer.step, hoveredId))
   // Annonce de fermeture automatique : `seq` recree le noeud, donc la phrase est relue meme repetee.
   let notice = $state({ seq: 0, on: false })
 
@@ -251,7 +253,7 @@
           prefix="ve"
           open={veBubble.open}
           ontoggle={toggle}
-          onhover={(vars) => (hovered = vars ?? [])}
+          onhover={(id) => (hoveredId = id)}
         />
         {#if openFactor !== null}
           {#key openFactor.id}

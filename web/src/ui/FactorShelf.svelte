@@ -8,7 +8,8 @@
    * jamais l'inverse (WEB-08).
    * Chaque facteur est un bouton natif (INF-04, « consultable au clic ») : clic ou Entree ouvre ou ferme sa bulle
    * (`ontoggle`, `aria-expanded`, `aria-controls`), Echap sur le facteur ouvert la ferme, et survol ou focus
-   * annoncent la portee du facteur (`onhover`) pour la mettre en evidence sur la figure. Sans ces rappels, l'etagere
+   * annoncent l'id du facteur (`onhover`) pour mettre sa portee en evidence sur la figure ; la sortie de la souris
+   * ne retire pas le focus du clavier, et inversement. Sans ces rappels, l'etagere
    * reste une simple liste de boutons inertes.
    */
   import type { FactorKind, ShelfTrace } from '../core/bn/trace'
@@ -25,8 +26,8 @@
     open?: string | null
     /** Clic ou Entree sur un facteur : l'appelant ouvre sa bulle, ou la ferme si c'est deja la sienne. */
     ontoggle?: (id: string) => void
-    /** Variables de la portee du facteur survole ou focalise ; null a la sortie. */
-    onhover?: (vars: string[] | null) => void
+    /** Id du facteur survole ou focalise ; null a la sortie. L'appelant en tire la portee sur l'etape courante. */
+    onhover?: (id: string | null) => void
   }
   let { trace, step, prefix, open = null, ontoggle, onhover }: Props = $props()
 
@@ -81,10 +82,10 @@
             onkeydown={(event) => {
               if (event.key === 'Escape' && open === chip.id) ontoggle?.(chip.id)
             }}
-            onmouseenter={() => onhover?.(chip.vars)}
-            onmouseleave={() => onhover?.(null)}
-            onfocus={() => onhover?.(chip.vars)}
-            onblur={() => onhover?.(null)}
+            onmouseenter={() => onhover?.(chip.id)}
+            onmouseleave={(event) => onhover?.(event.currentTarget === document.activeElement ? chip.id : null)}
+            onfocus={() => onhover?.(chip.id)}
+            onblur={(event) => onhover?.(event.currentTarget.matches(':hover') ? chip.id : null)}
           >
             <span class="name">{#each chip.name as part}{#if part.sub}<sub>{part.text}</sub>{:else}{part.text}{/if}{/each}</span>
             <span class="badge badge-{chip.kind}">{#if chip.kind === 'raw'}<span class="sigma" aria-hidden="true">Σ</span> {/if}{t(KIND_KEY[chip.kind])}</span>
