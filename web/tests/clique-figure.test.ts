@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { afterEach, describe, expect, it } from 'vitest'
 import { render } from 'svelte/server'
 import type { CtTrace } from '../src/core/bn/trace'
@@ -246,5 +247,20 @@ describe('CliqueFigure : mouvement (WEB-08)', () => {
     const svg = figure(flowing, { motion: 'reduced', playing: true })
     expect(svg).not.toMatch(/<animate/)
     expect(svg).not.toMatch(/animation/)
+  })
+})
+
+describe('CliqueFigure : texte SVG sur les jetons de taille (B1-WR-04)', () => {
+  const source = readFileSync(new URL('../src/ui/CliqueFigure.svelte', import.meta.url), 'utf8')
+
+  it('aucune taille de police ecrite en dur : tout passe par les jetons (plancher de 14 px)', () => {
+    const sizes = [...source.matchAll(/font-size:\s*([^;]+);/g)].map((m) => m[1]!.trim())
+    expect(sizes.length).toBeGreaterThan(0)
+    for (const size of sizes) expect(size, 'font-size').toMatch(/^var\(--size-(body|label|heading|display)\)$/)
+  })
+
+  it('l\'indice de μ garde un decalage vertical, mais la meme taille que l\'etiquette', () => {
+    expect(source).toMatch(/\.sub\s*\{\s*(?:\/\*[\s\S]*?\*\/\s*)?font-size:\s*var\(--size-label\);/)
+    expect(figure(frames()[0]!)).toContain('class="sub"')
   })
 })

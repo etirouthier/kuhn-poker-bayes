@@ -36,7 +36,8 @@
   const CLIQUE = { x: 16, width: 328, height: 72, pad: 16 }
   const CLIQUE_Y = [8, 216] as const
   const SEP = { width: 112, height: 48, y: 124 }
-  const CHIP = { width: 84, height: 28, y: 134 }
+  // Puce des messages : 96 de large pour que « μ » et son indice "2→1" tiennent a la taille d'etiquette (14), sans toucher la coche.
+  const CHIP = { width: 96, height: 28, y: 134 }
   const LANE = { down: 62, up: 298, y1: CLIQUE_Y[0] + CLIQUE.height, y2: CLIQUE_Y[1] }
 
   const cliques = $derived(
@@ -178,7 +179,7 @@
         stroke-dasharray="6 4"
       />
       <text class="sigma" x={m.x - CHIP.width / 2 + 12} y={CHIP.y + 19}>Σ</text>
-      <text class="mu" x={m.x - 14} y={CHIP.y + 19}
+      <text class="mu" x={m.x - CHIP.width / 2 + 28} y={CHIP.y + 19}
         >{#each m.parts as part, i (i)}{#if part.sub}<tspan class="sub" dy="4">{part.text}</tspan>{:else if i > 0 && m.parts[i - 1]?.sub}<tspan dy="-4">{part.text}</tspan>{:else}{part.text}{/if}{/each}</text
       >
       {#if m.state === 'done'}
@@ -305,8 +306,10 @@
     font-size: var(--size-label);
     font-weight: var(--weight-semibold);
   }
+  /* Indice de μ_{2→1} : meme taille d'etiquette que le reste de la figure (plancher de 14 px, quatre tailles), seul le
+     decalage vertical (dy) le place en indice. */
   .sub {
-    font-size: 11px;
+    font-size: var(--size-label);
   }
   .done-mark .icon {
     stroke: var(--text);

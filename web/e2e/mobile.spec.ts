@@ -223,6 +223,18 @@ test('390 px : les boites, le separateur et les puces de message de l\'arbre de 
     await expect(page.getByTestId('ct-controls')).toHaveAttribute('data-step', String(step))
     await expectNoOverlap(parts, `arbre de cliques, etape ${step}`)
   }
+  // Le nom du message (μ et son indice, a la taille d'etiquette) reste dans sa puce et ne touche pas la coche de fin.
+  for (const key of ['1-2', '2-1']) {
+    const msg = page.getByTestId(`ct-msg-${key}`)
+    const chip = await boxOf(msg.locator('.chip'), `puce ${key}`)
+    const name = await boxOf(msg.locator('text.mu'), `nom du message ${key}`)
+    expect(name.x, `nom ${key} dans la puce, a gauche`).toBeGreaterThanOrEqual(chip.x - 0.5)
+    expect(name.x + name.width, `nom ${key} dans la puce, a droite`).toBeLessThanOrEqual(chip.x + chip.width + 0.5)
+    expect(name.y, `nom ${key} dans la puce, en haut`).toBeGreaterThanOrEqual(chip.y - 0.5)
+    expect(name.y + name.height, `nom ${key} dans la puce, en bas`).toBeLessThanOrEqual(chip.y + chip.height + 0.5)
+    await expect(msg).toHaveAttribute('data-state', 'done')
+    await expectNoOverlap([[`nom ${key}`, msg.locator('text.mu')], [`coche ${key}`, msg.locator('.done-mark')]], `message ${key}, etape 6`)
+  }
   await expectNoHorizontalScroll(page, 'avec l\'arbre de cliques anime')
 })
 
