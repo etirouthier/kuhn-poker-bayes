@@ -831,9 +831,22 @@ test.describe('mouvement reduit, arbre de cliques', () => {
     await expect(page.getByTestId('ct-controls')).toHaveAttribute('data-step', String(CT_PRESSES_TO_END), {
       timeout: PLAYBACK_TIMEOUT_MS,
     })
-    // Les messages ne s'animent pas : aucune animation sur la voie d'un message, meme en lecture.
-    await expect(page.getByTestId('ct-msg-2-1').locator('.lane')).toHaveCSS('animation-name', 'none')
+    // La voie d'un message en flux (etape 1 : 1 vers 2) ne porte aucune animation. Un message `done` n'en aurait de toute
+    // facon pas ; le jumeau en mouvement complet juste en dessous prouve que ce meme etat de flux en porte une.
+    await page.getByTestId('ct-scrub').fill(String(CT_PRESSES_TO_FLOW_1_2))
+    await expect(page.getByTestId('ct-controls')).toHaveAttribute('data-step', String(CT_PRESSES_TO_FLOW_1_2))
+    await expect(page.getByTestId('ct-msg-1-2')).toHaveAttribute('data-state', 'flow')
+    await expect(page.getByTestId('ct-msg-1-2').locator('.lane')).toHaveCSS('animation-name', 'none')
   })
+})
+
+test('mouvement complet, arbre de cliques : la voie d\'un message en flux porte une animation CSS (jumeau du test reduit)', async ({
+  page,
+}) => {
+  await openCliquesAtStart(page)
+  await pressCt(page, CT_PRESSES_TO_FLOW_1_2)
+  await expect(page.getByTestId('ct-msg-1-2')).toHaveAttribute('data-state', 'flow')
+  await expect(page.getByTestId('ct-msg-1-2').locator('.lane')).not.toHaveCSS('animation-name', 'none')
 })
 
 // ---- Concordance (INF-07) : #inf-concord ----
@@ -1383,6 +1396,50 @@ async function runningAnimations(page: Page): Promise<number> {
   )
 }
 
+/** Etape de la figure d'elimination ou l'arc A2-A3 est en flux (somme de A2) : la seule ou `ve` anime un arc. */
+const VE_STEP_FLOW_A2_A3 = 3
+
+/**
+ * Echantillonne `runningAnimations` a chaque image pendant toute une lecture automatique de `prefix` (jusqu'a l'etape
+ * `last`) et note si un etat `flow` a ete vu sur la figure. Lance la lecture rapide depuis l'etape 0. Un etat de flux vu
+ * sans animation, ou une animation vue avec le mouvement complet, rend la mesure non vacante.
+ */
+async function sampleAnimationsDuringPlayback(page: Page, prefix: 've' | 'ct', last: number) {
+  await page.getByTestId(`${prefix}-speed-fast`).check()
+  // Pas de types DOM dans ce projet (tsconfig.node) : le strict necessaire est decrit ici.
+  type Node_ = { getAttribute(name: string): string | null; querySelector(selector: string): unknown }
+  type Host = {
+    getAnimations(o: { subtree: boolean }): unknown[]
+    ownerDocument: {
+      querySelector(selector: string): Node_ | null
+      defaultView: { requestAnimationFrame(callback: () => void): number }
+    }
+  }
+  const sampling = page.locator('#inference').evaluate(
+    (el, args) =>
+      new Promise<{ max: number; sawFlow: boolean }>((resolve, reject) => {
+        const host = el as unknown as Host
+        const controls = host.ownerDocument.querySelector(`[data-testid="${args.prefix}-controls"]`)!
+        const figure = host.ownerDocument.querySelector(`[data-testid="${args.prefix}-figure"]`)!
+        const view = host.ownerDocument.defaultView
+        let max = 0
+        let sawFlow = false
+        const deadline = performance.now() + args.timeout
+        const frame = () => {
+          max = Math.max(max, host.getAnimations({ subtree: true }).length)
+          if (figure.querySelector('[data-state="flow"]') !== null) sawFlow = true
+          if (controls.getAttribute('data-step') === String(args.last)) return resolve({ max, sawFlow })
+          if (performance.now() > deadline) return reject(new Error('lecture trop longue'))
+          view.requestAnimationFrame(frame)
+        }
+        view.requestAnimationFrame(frame)
+      }),
+    { prefix, last, timeout: PLAYBACK_TIMEOUT_MS - 2000 },
+  )
+  await page.getByTestId(`${prefix}-play`).click()
+  return sampling
+}
+
 test('WEB-08 sans reduction du mouvement : un message en flux porte une animation CSS (la mesure voit les animations)', async ({
   page,
 }) => {
@@ -1390,6 +1447,31 @@ test('WEB-08 sans reduction du mouvement : un message en flux porte une animatio
   await pressCt(page, CT_PRESSES_TO_FLOW_1_2)
   await expect(page.getByTestId('ct-msg-1-2')).toHaveAttribute('data-state', 'flow')
   expect(await runningAnimations(page)).toBeGreaterThan(0)
+})
+
+test('WEB-08 sans reduction du mouvement : un arc de la figure d\'elimination en flux porte une animation CSS (jumeau, figure ve)', async ({
+  page,
+}) => {
+  await openAtStart(page)
+  await page.getByTestId('ve-scrub').fill(String(VE_STEP_FLOW_A2_A3))
+  await expect(page.getByTestId('ve-controls')).toHaveAttribute('data-step', String(VE_STEP_FLOW_A2_A3))
+  await expect(page.getByTestId('ve-figure').locator('[data-edge="A2-A3"]')).toHaveAttribute('data-state', 'flow')
+  expect(await runningAnimations(page)).toBeGreaterThan(0)
+})
+
+test('WEB-08 sans reduction du mouvement : pendant la lecture, la mesure voit des animations et des etats de flux (jumeau)', async ({
+  page,
+}) => {
+  await openAtStart(page)
+  for (const [prefix, last] of [
+    ['ve', PRESSES_TO_NORMALISE],
+    ['ct', CT_PRESSES_TO_END],
+  ] as const) {
+    const seen = await sampleAnimationsDuringPlayback(page, prefix, last)
+    expect(seen.sawFlow, `${prefix} : un etat de flux est passe a l'ecran`).toBe(true)
+    expect(seen.max, `${prefix} : des animations ont ete vues pendant la lecture`).toBeGreaterThan(0)
+    await page.getByTestId(`${prefix}-reset`).click()
+  }
 })
 
 test.describe('WEB-08 mouvement reduit sur la page entiere', () => {
@@ -1412,17 +1494,23 @@ test.describe('WEB-08 mouvement reduit sur la page entiere', () => {
     await page.getByTestId('ct-reset').click()
     await expect(page.getByTestId('ct-controls')).toHaveAttribute('data-step', '0')
 
-    // Lecture rapide jusqu'a la fin des deux lecteurs : tous les controles restent disponibles, aucune animation.
+    // Un arc en flux dans la figure d'elimination (somme de A2) : meme etat que le jumeau en mouvement complet.
+    await page.getByTestId('ve-scrub').fill(String(VE_STEP_FLOW_A2_A3))
+    await expect(page.getByTestId('ve-controls')).toHaveAttribute('data-step', String(VE_STEP_FLOW_A2_A3))
+    await expect(page.getByTestId('ve-figure').locator('[data-edge="A2-A3"]')).toHaveAttribute('data-state', 'flow')
+    expect(await runningAnimations(page)).toBe(0)
+    await page.getByTestId('ve-reset').click()
+    await expect(page.getByTestId('ve-controls')).toHaveAttribute('data-step', '0')
+
+    // Lecture rapide jusqu'a la fin des deux lecteurs, echantillonnee a chaque image : des etats de flux passent a l'ecran
+    // (donc la mesure est non vacante, voir le jumeau en mouvement complet) mais aucune animation ne tourne jamais.
     for (const [prefix, last] of [
       ['ve', PRESSES_TO_NORMALISE],
       ['ct', CT_PRESSES_TO_END],
     ] as const) {
-      await page.getByTestId(`${prefix}-speed-fast`).check()
-      await page.getByTestId(`${prefix}-play`).click()
-      expect(await runningAnimations(page)).toBe(0)
-      await expect(page.getByTestId(`${prefix}-controls`)).toHaveAttribute('data-step', String(last), {
-        timeout: PLAYBACK_TIMEOUT_MS,
-      })
+      const seen = await sampleAnimationsDuringPlayback(page, prefix, last)
+      expect(seen.sawFlow, `${prefix} : un etat de flux est passe a l'ecran`).toBe(true)
+      expect(seen.max, `${prefix} : aucune animation pendant la lecture`).toBe(0)
       await expect(page.getByTestId(`${prefix}-controls`)).toHaveAttribute('data-playing', 'false')
     }
     expect(await runningAnimations(page)).toBe(0)
