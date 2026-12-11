@@ -16,7 +16,7 @@ Hors périmètre : le posterior bayésien, l'apprentissage en ligne et la partie
 ## Implementation Decisions
 
 ### J1 et J2 de l'historique
-- **D-01 :** Le profil de J1 par défaut du module 2 est **bluffeur** (`PRESETS.bluffeur` : θ_V = 1/2). Nash reste proposé, étiqueté « rien à exploiter ». Les autres profils et le mode libre restent disponibles.
+- **D-01 :** Le profil de J1 par défaut du module 2 est **trop prudent** (`PRESETS.trop_prudent` : φ_D = 1/6 < 1/3). *Révisé le 2026-12-11 après la recherche.* Le premier choix était « bluffeur », mais la recherche a mesuré que, pour ce profil, le naïf et l'EM mènent à la même meilleure réponse (le naïf ne fait jamais moins bien que l'EM au match, sur 30 tirages à 1 000 donnes). Avec « trop prudent », le naïf fait moins bien 30 fois sur 30 : son φ_D vaut 1 au lieu de 1/6, donc la stratégie préparée sur le naïf ne bluffe plus. Bluffeur, les autres profils, Nash (étiqueté « rien à exploiter ») et le mode libre restent disponibles.
 - **D-02 :** La stratégie de J2 qui produit l'historique se règle par curseurs au pas de 1/12, avec Nash (`NASH_P2_CURSORS`) par défaut, comme dans le point de vue extérieur de la phase 2. Un réglage extrême laisse un φ sans donnée ; le compte de mains informatives par paramètre l'affiche alors à 0.
 - **D-03 :** Le module 2 a **son propre état** : vrai J1, J2 de l'historique, nombre de donnes, graine. Il ne partage pas le store du calculateur et du module 1 (`scenario.svelte.ts`), qui reste sur Nash par défaut.
 
@@ -39,6 +39,14 @@ Hors périmètre : le posterior bayésien, l'apprentissage en ligne et la partie
 - **D-12 :** Le module 2 occupe **deux sections** de la page unique, après `#inference`, chacune avec un lien dans la navigation : `#estimation` (historique, naïf/EM, étape E, répétitions) et `#match` (meilleure réponse et match). Le match dépend de l'état de l'estimation, partagé par un store propre au module 2. — **Reversibility:** costly — les deux ancres font partie des liens publics partagés ; les fusionner plus tard casserait des liens et demanderait de réorganiser le store.
 - **D-13 :** La graine est un champ visible et modifiable dans le module, avec un bouton « nouveau tirage » (WEB-05). La même graine rejoue le même historique, le même match et les mêmes répétitions. Des flux aléatoires séparés (historique, match, répétitions) font que changer la taille du match ou le nombre de répétitions ne modifie pas l'historique. Pas d'état dans l'URL pour cette phase.
 - **D-14 :** Les répétitions (100 à 500) s'affichent en **nuage de points par taille d'historique**. Pour un paramètre choisi (θ_V par défaut), on montre les estimations naïves et EM de chaque répétition à trois tailles (par exemple 100, 1 000 et 10 000 donnes). Une ligne marque la vraie valeur, avec moyenne et écart-type par nuage. Le nuage du naïf se resserre autour d'une valeur fausse, celui de l'EM autour de la vraie.
+
+### Décisions prises après la recherche (2026-12-11)
+- **D-15 :** Les répétitions affichent le nombre de répétitions où l'EM a atteint 200 itérations avant le critère d'arrêt (par exemple « 118 répétitions sur 200 ont atteint 200 itérations avant le critère d'arrêt »), sans alarme, avec une phrase qui explique que la convergence lente vient des cartes cachées. Cela ne remplace pas « non convergé » sur la courbe de l'EM d'un seul historique.
+- **D-16 :** Une situation de J2 peut être impossible sous l'estimation (vraisemblance nulle de toutes les cartes de J1), alors que le vrai J1 peut l'atteindre. Exemple : le naïf estime θ̂_V = θ̂_D = 0, et J2 avec R fait face à une mise. Dans ce cas, la stratégie préparée joue l'**action de Nash** pour cette situation. La table de meilleure réponse l'indique par une marque distincte de « † » : « situation impossible sous l'estimation, J2 joue Nash ». Les espérances restent exactes.
+- **D-17 (choix Claude, recommandations de la recherche) :**
+  - La colonne « Nash » de la table de meilleure réponse montre les probabilités de Nash, sans marge, car Nash est une stratégie mixte et non une meilleure réponse.
+  - Le moteur calcule un drapeau `degenerate` quand l'écart-type estimé est nul (SE = 0). L'UI l'affiche par un texte dédié, jamais par un intervalle `[x ; x]` présenté comme certain.
+  - Le nuage naïf de φ est dégénéré par construction (une carte n'est révélée que si J1 suit, donc φ̂ naïf vaut 1 ou « aucune donnée ») ; une note le dit.
 
 ### Claude's Discretion
 - Les trois tailles d'historique exactes des répétitions, et le nombre de répétitions par défaut dans [100, 500]. Le coût doit être mesuré avant de décider d'un Web Worker (signal de recherche de la feuille de route).

@@ -211,7 +211,7 @@ Chaque texte existe en français ET en anglais (WEB-02) ; les paramètres `{x}`
 |-----|----------|---------|
 | `est.setup.title` | Réglages de l'expérience | Experiment settings |
 | `est.j1.title` | Stratégie de J1 : la vérité cachée | P1's strategy: the hidden truth |
-| `est.j1.lead` | C'est la CPD que l'on cherche à retrouver. Bluffeur par défaut : c'est un J1 que l'on peut exploiter. Réglez chaque probabilité au douzième. | This is the CPD we try to recover. Bluffer by default: this is a P1 we can exploit. Set each probability in twelfths. |
+| `est.j1.lead` | C'est la CPD que l'on cherche à retrouver. Trop prudent par défaut : c'est un J1 que l'on peut exploiter, et le biais du naïf y coûte cher. Réglez chaque probabilité au douzième. | This is the CPD we try to recover. Overcautious by default: this is a P1 we can exploit, and the naive bias is costly here. Set each probability in twelfths. |
 | `est.j1.group` | Les six probabilités de J1 | P1's six probabilities |
 | `est.j1.bet` | J1 mise avec {name} | P1 bets with {name} |
 | `est.j1.call` | J1 suit avec {name} (après un check, puis une mise de J2) | P1 calls with {name} (after a check, then a P2 bet) |
@@ -473,7 +473,7 @@ Ordre vertical : bandeau → `<h1>` → navigation globale → `#regles` → `#
 
 **État propre au module (D-03, D-12)** : un store `web/src/state/estimation.svelte.ts` (vrai J1, J2 de l'historique, nombre de donnes, graine, filtre, page, donne sélectionnée, paramètre affiché, nombre de répétitions, résultats de répétitions et leur clé de situation, lecteur EM) et `web/src/state/match.svelte.ts` (taille du match, donne choisie, page). **Ni l'un ni l'autre ne lit ni n'écrit `scenario.svelte.ts`** : le calculateur et le module 1 restent sur Nash par défaut. La bascule de langue ne remonte aucun composant et conserve tout l'état (WEB-02). Pas d'état dans l'URL (D-13).
 
-**Valeurs par défaut** : profil de J1 `bluffeur` ; J2 de l'historique = `NASH_P2_CURSORS` ; 1 000 donnes ; graine par défaut = constante exportée du moteur (`DEFAULT_SEED`, même historique pour tout visiteur à l'ouverture) ; filtre « Toutes » ; page 1 ; première donne cachée sélectionnée ; paramètre affiché `θ_V` ; 200 répétitions **[choix Claude]** ; match de 1 000 donnes **[contexte D-11]** ; EM : départ 1/2, tolérance 1e-9, 200 itérations au plus **[contexte D-05]**.
+**Valeurs par défaut** : profil de J1 `trop_prudent` (révisé, CONTEXT D-01) ; J2 de l'historique = `NASH_P2_CURSORS` ; 1 000 donnes ; graine par défaut = constante exportée du moteur (`DEFAULT_SEED`, même historique pour tout visiteur à l'ouverture) ; filtre « Toutes » ; page 1 ; première donne cachée sélectionnée ; paramètre affiché `θ_V` ; 200 répétitions **[choix Claude]** ; match de 1 000 donnes **[contexte D-11]** ; EM : départ 1/2, tolérance 1e-9, 200 itérations au plus **[contexte D-05]**.
 
 **Flux aléatoires séparés (D-13) [plan]** : historique, match et répétitions tirent chacun leur propre flux depuis la graine (fonctions de dérivation du moteur). Conséquences visibles et testées : changer la taille du match, le nombre de répétitions ou le paramètre affiché ne modifie pas l'historique ; passer de 200 à 500 répétitions conserve les 200 premières ; une même graine rejoue exactement les mêmes points.
 
@@ -507,7 +507,7 @@ Enumerated by `ls web/src/ui/*.svelte | wc -l` — 26 components — svelte@5.60
 - Garde statique (test) : aucun composant de `web/src/ui/` hors `Flt` et `Frac` ne formate directement un `number` en texte de nombre.
 
 **`SetupPanel`** (`#est-reglages`, EST-01) — conteneur `--panel`, rayon 8 px, padding 16 px
-- Bloc J1 (`est.j1.title`, `est.j1.lead`) : six pastilles de profil (`est-profile-{nom}`) dans l'ordre **bluffeur, passif, trop prudent, collant, Nash, libre**, **bluffeur coché par défaut** ; la pastille Nash porte le texte `est.j1.nash.tag` dans sa pastille (« rien à exploiter »), jamais en couleur seule. Dessous, la phrase `profile.*.why` du profil actif. Six curseurs de J1 `est-j1-bet-{carte}` et `est-j1-call-{carte}` (entiers 0 à 12, `aria-valuetext` = fraction ou décimale de `Frac`) ; toucher un curseur bascule le profil sur « libre » **[phase 1]** ; une valeur hors grille lève `RangeError` avant écriture (`assertGridValue`). Le curseur α de Nash n'est pas proposé ici : le profil Nash du module 2 est celui de α = 1/6 **[choix Claude]**.
+- Bloc J1 (`est.j1.title`, `est.j1.lead`) : six pastilles de profil (`est-profile-{nom}`) dans l'ordre **bluffeur, passif, trop prudent, collant, Nash, libre**, **trop prudent coché par défaut** (révisé, CONTEXT D-01) ; la pastille Nash porte le texte `est.j1.nash.tag` dans sa pastille (« rien à exploiter »), jamais en couleur seule. Dessous, la phrase `profile.*.why` du profil actif. Six curseurs de J1 `est-j1-bet-{carte}` et `est-j1-call-{carte}` (entiers 0 à 12, `aria-valuetext` = fraction ou décimale de `Frac`) ; toucher un curseur bascule le profil sur « libre » **[phase 1]** ; une valeur hors grille lève `RangeError` avant écriture (`assertGridValue`). Le curseur α de Nash n'est pas proposé ici : le profil Nash du module 2 est celui de α = 1/6 **[choix Claude]**.
 - Bloc J2 (`est.j2.title`, `est.j2.lead`) : six curseurs `est-p2-call-{carte}` et `est-p2-bet-{carte}`, bouton `est-p2-nash` (`out.p2.nash`) et texte `out.p2.isnash` quand la stratégie est Nash ; défaut Nash **[contexte D-02]**.
 - `est.nodata.warn` (14/400, icône tiret cerclé, fond `--panel`, **pas** de couleur d'alerte) quand le moteur annonce au moins un paramètre sans main informative : la liste `{params}` vient du moteur. Ce n'est pas une erreur : le module continue de fonctionner et affiche « aucune donnée » **[contexte D-02, D-06]**.
 - Nombre de donnes : fieldset `est.n.title`, cinq pastilles radio `est-n-{n}` (constantes du moteur `HISTORY_SIZES` : 100, 300, 1 000, 3 000, 10 000 **[choix Claude]**), libellé `est.n.option`, défaut 1 000 ; grille à passage à la ligne.
@@ -688,6 +688,17 @@ Fichiers que les plans de la phase 3 doivent toucher ou créer, et pourquoi.
 | Tests unitaires (nouveaux) | garde statique « aucun flottant formaté hors `Flt` » ; garde « aucun nombre de donnée dans un SVG de `charts/` » ; i18n (parité, U+00A0) ; flux séparés ; jitter déterministe | rendre les règles du contrat vérifiables |
 
 ---
+
+## Addendum post-recherche (2026-12-11)
+
+Ces décisions ont été prises avec l'utilisateur après la recherche (CONTEXT D-01 révisé, D-15 à D-17). Le planificateur ajoute les clés de catalogue correspondantes, en FR et EN. Il respecte les règles de copie de ce contrat : verbe + nom pour une action, U+00A0 devant « : ; ? ! », P1/P2 en anglais, aucun nombre de jeu écrit en dur.
+
+- **Profil par défaut : trop prudent.** L'ordre des pastilles ne change pas.
+- **Compte de non-convergence (D-15).** Une clé du type `est.rep.notconverged` donne le nombre de répétitions où l'EM a atteint son plafond d'itérations, sur le total, avec une phrase neutre sur la convergence lente due aux cartes cachées. Le nombre vient du moteur. Il s'affiche en texte (`--text-muted`), sans couleur d'avertissement.
+- **Situation impossible sous l'estimation (D-16).** Une marque distincte de « † » apparaît dans `BestResponseTable` (par exemple « ‡ », avec une note `mt.br.fallback`) : « situation impossible sous l'estimation, J2 joue Nash ». La marque est un glyphe et un texte, jamais une couleur seule.
+- **Colonne Nash (D-17).** Elle montre les probabilités de Nash en `Frac`. La cellule de marge est vide de nombre et porte le texte « stratégie mixte ».
+- **IC dégénéré (D-17).** Quand le moteur signale `degenerate`, la cellule d'IC affiche un texte dédié (`mt.ci.degenerate`, par exemple « intervalle non estimable : toutes les donnes donnent le même écart »), jamais `[x ; x]`.
+- **Nuage naïf de φ (D-17).** Une note `est.rep.naive.phi` explique que φ̂ naïf vaut 1 ou « aucune donnée » par construction.
 
 ## Checker Sign-Off
 
