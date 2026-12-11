@@ -220,6 +220,17 @@ describe('section #inference, barre de controle (WEB-06)', () => {
     vePlayer.setSpeed('normal')
   })
 
+  it('la vitesse choisie porte une coche en plus de la couleur (WEB-08), et une seule', () => {
+    const out = html()
+    const pills = [...out.matchAll(/<label\b[^>]*class="[^"]*segment[^"]*"[^>]*>([\s\S]*?)<\/label>/g)].filter((m) =>
+      m[1]!.includes('data-testid="ve-speed-'),
+    )
+    expect(pills.length).toBe(3)
+    const ticked = pills.filter((m) => m[1]!.includes('class="tick'))
+    expect(ticked.length).toBe(1)
+    expect(ticked[0]![1]).toContain('ve-speed-normal')
+  })
+
   it('le curseur d\'etape va de 0 a la derniere etape et dit sa position', () => {
     const last = veTrace().steps.length - 1
     vePlayer.goto(2)

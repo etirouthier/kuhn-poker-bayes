@@ -119,6 +119,11 @@
               onchange={() => player.setSpeed(s)}
               data-testid="{prefix}-speed-{s}"
             />
+            {#if player.speed === s}
+              <svg class="tick" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false">
+                <path d="M5 12.5l4.5 4.5L19 7.5" />
+              </svg>
+            {/if}
             {t(`ctl.speed.${s}`)}
           </label>
         {/each}
@@ -235,6 +240,17 @@
   .segment.active {
     border-color: var(--accent);
     background: var(--accent-soft);
+    /* Deuxieme repere que la couleur (WEB-08) : graisse et coche, comme OrderPicker et JointTable pour la graisse. */
+    font-weight: var(--weight-semibold);
+  }
+  .tick {
+    flex: none;
+    margin-right: var(--space-xs);
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 3;
+    stroke-linecap: round;
+    stroke-linejoin: round;
   }
   .segment input {
     position: absolute;
