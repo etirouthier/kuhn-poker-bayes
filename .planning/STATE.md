@@ -95,4 +95,5 @@ Resume file: .planning/phases/02-module-1-inf-rence-visualis-e/02-UI-SPEC.md
 
 | Phase | State | Resume |
 |-------|-------|--------|
+| 02 | verification_deferred_human (6 contrôles humains en attente dans 02-UAT.md ; Étienne a choisi de continuer en phase 3 le 2026-12-11) | /gsd-verify-work 02 |
 | 01 | verification_deferred_human (5 contrôles humains en attente dans 01-UAT.md ; Étienne a choisi de continuer en phase 2 le 2026-12-08) | /gsd-verify-work 01 |
