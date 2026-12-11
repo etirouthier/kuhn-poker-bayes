@@ -72,12 +72,16 @@
             data-role={chip.role ?? undefined}
             aria-expanded={open === chip.id}
             aria-controls="{prefix}-bubble"
-            aria-label={t('fac.chip.aria', {
-              name: chip.plain,
-              scope: chip.vars.join(', '),
-              size: String(chip.size),
-              kind: t(KIND_KEY[chip.kind]),
-            })}
+            aria-label={[
+              t('fac.chip.aria', {
+                name: chip.plain,
+                scope: chip.vars.join(', '),
+                size: String(chip.size),
+                kind: t(KIND_KEY[chip.kind]),
+              }),
+              // Le role ecrit sur la pastille fait partie du nom accessible (WCAG 2.5.3, label in name).
+              ...(chip.role === null ? [] : [t(chip.role === 'created' ? 'fac.role.created' : 'fac.role.used')]),
+            ].join(', ')}
             onclick={() => ontoggle?.(chip.id)}
             onkeydown={(event) => {
               if (event.key === 'Escape' && open === chip.id) ontoggle?.(chip.id)

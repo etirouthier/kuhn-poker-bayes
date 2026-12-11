@@ -172,9 +172,29 @@ describe('FactorShelf : facteurs en boutons', () => {
       size: String(f.size),
       kind: fr['fac.kind.raw'],
     })
-    expect(chip(html(trace, 3), 'tau_1').tag).toContain(`aria-label="${expected}"`)
+    const created = trace.steps[3]!.created.includes('tau_1')
+    expect(created).toBe(true) // tau_1 est cree a l'etape 3 : le role « cree » est ecrit sur la pastille
+    expect(chip(html(trace, 3), 'tau_1').tag).toContain(`aria-label="${expected}, ${fr['fac.role.created']}"`)
     setLocale('en')
     const en1 = t('fac.chip.aria', { name: f.name, scope: 'C1, A3', size: String(f.size), kind: en['fac.kind.raw'] })
-    expect(chip(html(trace, 3), 'tau_1').tag).toContain(`aria-label="${en1}"`)
+    expect(chip(html(trace, 3), 'tau_1').tag).toContain(`aria-label="${en1}, ${en['fac.role.created']}"`)
+  })
+
+  it('le nom accessible contient le texte visible : le role cree ou utilise y figure, et seulement s\'il est ecrit', () => {
+    for (const lang of ['fr', 'en'] as const) {
+      setLocale(lang)
+      const dict = lang === 'fr' ? fr : en
+      for (let k = 0; k <= LAST; k += 1) {
+        const markup = html(trace, k)
+        for (const c of chips(markup)) {
+          const label = /aria-label="([^"]*)"/.exec(c.tag)![1]!
+          for (const role of ['created', 'used'] as const) {
+            const word = dict[`fac.role.${role}`]
+            const visible = new RegExp(`(^| )${word}$`).test(c.text)
+            expect(label.endsWith(`, ${word}`), `${lang} etape ${k} ${c.id} ${role}`).toBe(visible)
+          }
+        }
+      }
+    }
   })
 })
