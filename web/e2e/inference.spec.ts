@@ -6,10 +6,11 @@ import { fr } from '../src/i18n/fr'
 import { STEP_DELAY_MS } from '../src/ui/anim/timing'
 
 // Module 1, section #inference : l'elimination de variables pas a pas pour la situation du calculateur.
-// Les textes sont importes des dictionnaires ; le test ne recopie aucune phrase.
+// Les textes sont importes des dictionnaires ; le test ne recopie aucune phrase. Les fractions viennent des fixtures ;
+// seules les tailles de table, l'echelle des curseurs de J2, quelques positions de curseur de Nash et le total 1 de la loi jointe sont ecrits en dur.
 
 // Table de tau_1 (somme de A2) lue dans la fixture exportee par la reference Python, pour la situation par defaut du
-// calculateur : Nash, alpha = 1/6, Dame, mise. Le test ne recopie aucun nombre.
+// calculateur : Nash, alpha = 1/6, Dame, mise. Ces fractions ne sont pas recopiees.
 type TableFixture = { vars: string[]; cells: string[] }
 const eliminationFixture = JSON.parse(
   readFileSync(new URL('../tests/fixtures/elimination.json', import.meta.url), 'utf-8'),

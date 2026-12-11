@@ -111,14 +111,20 @@ Chaque animation a son lecteur (lecture, pause, vitesse, curseur d'étape, remis
 situation change). Tout se fait au clavier, sans état porté par la couleur seule, et le mouvement
 réduit du système coupe les animations.
 
-La référence Python qui valide ces nombres (chaque nombre affiché concorde avec elle) :
+Les nombres des situations exportées concordent avec la référence Python : les profils du calculateur,
+et trois stratégies de J2 (Nash, uniforme, « toujours suit ») pour le point de vue extérieur. Les six
+curseurs de J2 permettent d'autres stratégies : le moteur y calcule en fractions exactes, mais les
+fixtures ne les couvrent pas, donc elles ne le prouvent pas pour ces cas. La référence :
 
 - `kuhn_bayes/inference.py` : posterior par énumération (`evidence_masses`), tables d'élimination et
   de l'arbre de cliques écrites avec un mini-facteur indépendant du moteur web (`elimination_tables`,
   `clique_tables`), niveaux de la loi jointe et fréquences naturelles.
 - `kuhn_bayes/outside.py` : `outside_view`, la probabilité que J2 gagne pour des coups observés.
 - Fixtures exportées dans `web/tests/fixtures/` : `elimination.json`, `joint.json`, `outside.json`.
-  Le moteur TypeScript et les tests e2e les relisent ; ils ne recopient aucun nombre.
+  Le moteur TypeScript et les tests e2e en relisent les fractions. Les tests e2e écrivent en dur les
+  tailles de table (36, 48, 27, 72 et 216 cases), l'échelle des curseurs de J2 (douzièmes), quelques
+  positions de curseur de la stratégie de Nash et le total 1 de la loi jointe ; les tailles sont
+  contrôlées par `web/tests/order.test.ts` et `web/tests/concordance.test.ts`.
 
 ```bash
 python3 -m scripts.export_fixtures --check  # échoue si elimination.json, joint.json ou outside.json sont périmées
