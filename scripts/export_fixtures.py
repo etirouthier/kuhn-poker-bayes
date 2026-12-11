@@ -352,15 +352,40 @@ def _count(count: dict) -> dict:
     return {"exact": frac(count["exact"]), "rounded": count["rounded"], "approx": count["approx"]}
 
 
+def _check_j2_independent(where: str, p1: P1Strategy, c2: str, a1: str, levels: dict, freq: dict) -> None:
+    """Prove that the joint law and the frequencies do not depend on J2's strategy, or stop.
+
+    `joint_levels` and `natural_frequencies` never enumerate J2's CPD, so comparing them with themselves under a
+    second J2 proves nothing. `evidence_masses` does enumerate it (through `outcomes`, summing J2's CPD over A2 and
+    A3), so it is the reference: under each of two J2 strategies, its posterior must be the posterior of the joint
+    law (row totals of the last level) and of the frequencies, and the three routes must agree on impossibility.
+    """
+    for p2 in (NASH_P2, UNIFORM_P2):
+        ev = evidence_masses(p1, p2, c2, a1)
+        again_levels = joint_levels(p1, c2, a1, p2)
+        again_freq = natural_frequencies(p1, c2, a1, p2)
+        for source, level, posterior in (
+            ("exportee", levels["all"], freq["posterior"]),
+            ("recalculee", again_levels["all"], again_freq["posterior"]),
+        ):
+            if (ev.posterior is None) != level["impossible"] or (ev.posterior is None) != (posterior is None):
+                raise SystemExit(f"{where}: la loi jointe ({source}) depend de la strategie de J2 (impossibilite)")
+            if ev.posterior is None:
+                continue
+            for c1 in CARDS:
+                total = sum(level["cells"][c1].values(), Fraction(0))
+                if total != ev.posterior[c1] or posterior[c1] != ev.posterior[c1]:
+                    raise SystemExit(f"{where}: la loi jointe ({source}) depend de la strategie de J2 (carte {c1})")
+        if again_levels != levels or again_freq != freq:
+            raise SystemExit(f"{where}: la loi jointe ou les effectifs dependent de la strategie de J2")
+
+
 def _joint_situation(profile: str, p1: P1Strategy, c2: str, a1: str) -> dict:
     """Three levels of the joint law and the natural frequencies of one calculator situation, checked first."""
     where = f"{profile} / {c2} / {a1}"
     levels = joint_levels(p1, c2, a1, NASH_P2)
     freq = natural_frequencies(p1, c2, a1, NASH_P2)
-
-    # J2's strategy never enters: the sum of its CPD over A2 is 1 whatever its values.
-    if joint_levels(p1, c2, a1, UNIFORM_P2) != levels or natural_frequencies(p1, c2, a1, UNIFORM_P2) != freq:
-        raise SystemExit(f"{where}: la loi jointe ou les effectifs dependent de la strategie de J2")
+    _check_j2_independent(where, p1, c2, a1, levels, freq)
 
     for name in JOINT_LEVELS:
         level = levels[name]

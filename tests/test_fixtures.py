@@ -5,9 +5,11 @@ from __future__ import annotations
 import json
 import tempfile
 import unittest
+from fractions import Fraction
 from unittest import mock
 from pathlib import Path
 
+from kuhn_bayes.model import nash_p1
 from scripts.export_fixtures import BUILDERS, FIXTURE_DIR, check, render_all, write_all
 
 FORBIDDEN_KEYS = {"timestamp", "date", "commit", "python"}
@@ -231,6 +233,49 @@ class FixtureTests(unittest.TestCase):
                 with self.assertRaises(SystemExit):
                     write_all(Path(tmp))
             self.assertEqual(list(Path(tmp).iterdir()), [])
+
+    def test_joint_export_stops_when_the_joint_law_depends_on_j2(self):
+        from scripts import export_fixtures
+
+        real = export_fixtures.joint_levels
+
+        def leaky(p1, c2, a1, p2=export_fixtures.NASH_P2):
+            if p2 is export_fixtures.UNIFORM_P2:  # a J2-dependent quantity leaks in: another J1 under this J2
+                p1 = export_fixtures.P1Strategy(
+                    bet={c: Fraction(1, 2) for c in export_fixtures.CARDS},
+                    call={c: Fraction(1, 2) for c in export_fixtures.CARDS},
+                )
+            return real(p1, c2, a1, p2)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            with mock.patch.object(export_fixtures, "joint_levels", leaky):
+                with self.assertRaises(SystemExit) as raised:
+                    write_all(Path(tmp))
+            self.assertIn("strategie de J2", str(raised.exception))
+            self.assertEqual(list(Path(tmp).iterdir()), [])
+
+    def test_j2_independence_check_compares_against_the_enumeration_not_itself(self):
+        from scripts import export_fixtures
+
+        p1 = nash_p1(Fraction(1, 6))
+        levels = export_fixtures.joint_levels(p1, "D", "mise", export_fixtures.NASH_P2)
+        freq = export_fixtures.natural_frequencies(p1, "D", "mise", export_fixtures.NASH_P2)
+        export_fixtures._check_j2_independent("test", p1, "D", "mise", levels, freq)  # a real J1 passes
+
+        real = export_fixtures.evidence_masses
+
+        def leaky(p1, p2, c2, a1):
+            out = real(p1, p2, c2, a1)
+            if p2 is export_fixtures.UNIFORM_P2 and out.posterior is not None:  # the enumeration sees J2
+                posterior = dict(out.posterior)
+                posterior["V"], posterior["R"] = posterior["R"], posterior["V"]
+                return type(out)(out.masses, out.z, posterior)
+            return out
+
+        with mock.patch.object(export_fixtures, "evidence_masses", leaky):
+            with self.assertRaises(SystemExit) as raised:
+                export_fixtures._check_j2_independent("test", p1, "D", "mise", levels, freq)
+        self.assertIn("strategie de J2", str(raised.exception))
 
     def test_outcomes_cover_ten_cases(self):
         cases = json.loads(render_all()["outcomes.json"])["cases"]
