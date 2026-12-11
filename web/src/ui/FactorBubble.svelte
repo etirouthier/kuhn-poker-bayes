@@ -3,7 +3,8 @@
    * Bulle d'un facteur (INF-04 : « chaque facteur consultable au clic ») : bloc dans le flux, jamais flottant.
    * Titre, type (badge et note, selon le `kind` de la trace seulement : une masse brute n'est jamais presentee comme
    * une loi, T-02-10), portee, taille (formule et nombre de cases), table, compte des cases a 0 et mention « constant »
-   * lue dans `factor.constant` (calcule par Rational.eq dans le moteur, T-02-32), jamais sur des decimaux.
+   * lue dans `factor.constant` (calcule par Rational.eq dans le moteur, T-02-32), jamais sur des decimaux. Une table
+   * entierement a 0 n'est pas neutre (elle annule le produit : l'observation est impossible) : elle a sa propre phrase.
    * Echap (focus dans la bulle) et le bouton Fermer appellent `onclose` ; c'est l'appelant qui rend le focus au facteur.
    */
   import type { FactorKind, TraceFactor } from '../core/bn/trace'
@@ -97,7 +98,10 @@
     </div>
   {/if}
 
-  {#if factor.constant}
+  {#if factor.nonZero === 0}
+    <!-- Une table de zeros est « constante » pour le moteur, mais elle n'est pas neutre : elle annule le produit. -->
+    <p class="constant" data-testid="{prefix}-bubble-allzero">{t('fac.bubble.allzero')}</p>
+  {:else if factor.constant}
     <p class="constant" data-testid="{prefix}-bubble-constant">{t('fac.bubble.constant')}</p>
   {/if}
 </div>

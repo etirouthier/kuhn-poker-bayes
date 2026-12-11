@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { render } from 'svelte/server'
+import type { P1Cpd } from '../src/core/kuhn/network'
 import type { TraceFactor } from '../src/core/bn/trace'
 import { eliminationTrace } from '../src/core/kuhn/elimination'
 import { NASH_P2, kuhnNetwork, nashP1 } from '../src/core/kuhn/network'
@@ -216,6 +217,44 @@ describe('FactorTable : ordre ligne-majeure de la trace, en-tetes, legende', () 
   })
 })
 
+describe('FactorBubble : une table entierement a 0 ne « n\'apporte » pas « aucune information » (B2-WR-03)', () => {
+  // J1 ne mise jamais avec V ni D : une mise face au Roi de J2 est une observation impossible (Z = 0).
+  const impossibleP1: P1Cpd<Rational> = {
+    bet: { V: Rational.ZERO, D: Rational.ZERO, R: Rational.of(1, 4) },
+    call: { V: Rational.ZERO, D: Rational.of(1, 2), R: Rational.ONE },
+  }
+  // visibleText replie les espaces insecables : le texte attendu est replie de la meme facon.
+  const flat = (text: string): string => text.replace(/\s+/g, ' ')
+  const dead = eliminationTrace(kuhnNetwork(RationalField, impossibleP1, NASH_P2), 'R', 'mise', ['A2', 'A3'])
+  const deadBubble = (id: string): string =>
+    visibleText(render(FactorBubble, { props: { factor: dead.factors[id]!, prefix: 've', onclose: () => {} } }).body)
+
+  it('la masse finale est une table de zeros que le moteur appelle constante', () => {
+    const mass = dead.factors['mass']!
+    expect(mass.nonZero).toBe(0)
+    expect(mass.constant).toBe(true)
+    expect(dead.posterior).toBeNull()
+  })
+
+  it('la bulle dit que l\'observation est impossible, en francais et en anglais, et jamais « aucune information »', () => {
+    expect(deadBubble('mass')).toContain(flat(fr['fac.bubble.allzero']))
+    expect(deadBubble('mass')).not.toContain(fr['fac.bubble.constant'])
+    setLocale('en')
+    expect(deadBubble('mass')).toContain(flat(en['fac.bubble.allzero']))
+    expect(deadBubble('mass')).not.toContain(en['fac.bubble.constant'])
+    expect(fr['fac.bubble.allzero']).toMatch(/impossible/)
+    expect(en['fac.bubble.allzero']).toMatch(/impossible/)
+  })
+
+  it('un facteur constant mais non nul garde sa phrase, et la phrase des zeros ne sort que pour une table nulle', () => {
+    expect(visibleText(bubble('f_C1'))).toContain(fr['fac.bubble.constant'])
+    expect(visibleText(bubble('f_C1'))).not.toContain(flat(fr['fac.bubble.allzero']))
+    for (const [id, f] of Object.entries(dead.factors)) {
+      expect(deadBubble(id).includes(flat(fr['fac.bubble.allzero'])), id).toBe(f.nonZero === 0)
+    }
+  })
+})
+
 describe('FactorBubble : CPD, loi de probabilite, mention « constant »', () => {
   it('f_C1 (CPD) : badge CPD, sa note, la mention constant, aucune ligne de masse ni de total', () => {
     const f = factorOf('f_C1')
@@ -237,7 +276,7 @@ describe('FactorBubble : CPD, loi de probabilite, mention « constant »', () =>
 
   it('la mention constant apparait si et seulement si le moteur marque le facteur constant, pour chaque facteur de la trace', () => {
     for (const [id, f] of Object.entries(trace.factors)) {
-      expect(visibleText(bubble(id)).includes(fr['fac.bubble.constant']), id).toBe(f.constant)
+      expect(visibleText(bubble(id)).includes(fr['fac.bubble.constant']), id).toBe(f.constant && f.nonZero > 0)
     }
   })
 

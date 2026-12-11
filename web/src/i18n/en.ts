@@ -308,6 +308,8 @@ export const en = {
   'fac.bubble.hidezeros': 'Hide the cells at 0',
   'fac.bubble.constant':
     'All cells have the same value: this factor brings no information about the query.',
+  'fac.bubble.allzero':
+    'All cells are 0: this factor zeroes the whole product, so the observation is impossible (Z = 0).',
   'fac.bubble.close': 'Close',
   'fac.bubble.gone': 'This factor no longer exists at this step: its table is closed.',
   'fac.table.caption': 'Table of factor {name}',

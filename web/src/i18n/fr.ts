@@ -320,6 +320,8 @@ export const fr = {
   'fac.bubble.hidezeros': 'Masquer les cases à 0',
   'fac.bubble.constant':
     'Toutes les cases ont la même valeur : ce facteur n’apporte aucune information sur la requête.',
+  'fac.bubble.allzero':
+    'Toutes les cases valent 0 : ce facteur annule tout le produit, donc l’observation est impossible (Z = 0).',
   'fac.bubble.close': 'Fermer',
   'fac.bubble.gone': 'Ce facteur n’existe plus à cette étape : sa table est fermée.',
   'fac.table.caption': 'Table du facteur {name}',
