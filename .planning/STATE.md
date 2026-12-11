@@ -1,13 +1,13 @@
 ---
 gsd_state_version: "1.0"
-current_phase: 3
+current_phase: 03
 current_phase_name: Module 2, estimation et match
 status: executing
 stopped_at: Phase 3 UI-SPEC approved
-last_updated: "2026-12-11T16:41:04.598Z"
-last_activity: 2026-12-08
-last_activity_desc: Phase 02 execution started
-state_head: 3539dcf5dbe91e1b5dedc30e0bc58ed63a53558c
+last_updated: "2026-12-11T16:42:33.873Z"
+last_activity: 2026-12-11
+last_activity_desc: Phase 03 execution started
+state_head: 04c65081ce9fb46a99762d185b9cc5d1443b1852
 progress:
   total_phases: 5
   completed_phases: 0
@@ -23,14 +23,14 @@ progress:
 See: .planning/PROJECT.md (updated 2026-12-06)
 
 **Core value:** L'apprenant voit le raisonnement probabiliste à l'œuvre sur un jeu concret, de l'inférence à l'apprentissage puis à la décision, avec des calculs exacts et justes.
-**Current focus:** Phase 02 — Module 1, inférence visualisée
+**Current focus:** Phase 03 — Module 2, estimation et match
 
 ## Current Position
 
-Phase: 3 (Module 2, estimation et match) — READY TO EXECUTE
-Plan: 1 of 18
-Status: Ready to execute
-Last activity: 2026-12-08 — Phase 02 execution started
+Phase: 03 (Module 2, estimation et match) — EXECUTING
+Plan: 1 of 17
+Status: Executing Phase 03
+Last activity: 2026-12-11 — Phase 03 execution started
 
 Progress: [░░░░░░░░░░] 0%
 
