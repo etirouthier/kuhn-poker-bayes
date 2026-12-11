@@ -135,7 +135,7 @@ Couleurs sémantiques :
 
 ### Exact ou flottant : un langage visuel qui ne repose pas sur la couleur
 
-Règle unique, **pilotée par le type de la valeur**, jamais par sa taille ou sa précision (WEB-07 : aucune valeur arrondie n'est présentée comme exacte). Trois types, trois marques (bordure de badge différente, glyphe, texte) :
+Règle unique, **pilotée par le type de la valeur**, jamais par sa taille ou sa précision (WEB-07 : aucune valeur arrondie n'est présentée comme exacte). Trois types, distingués par le composant, l'italique (réservé aux flottants) et la bordure du badge ; le glyphe « ≈ » signifie seulement « valeur approchée » :
 
 | Type | Objets | Rendu | Badge d'en-tête |
 |------|--------|-------|-----------------|
