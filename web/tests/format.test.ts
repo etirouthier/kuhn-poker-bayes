@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { Rational } from '../src/core/num/rational'
-import { DECIMAL_DIGITS, decimalSeparator, formatDecimal, formatFraction } from '../src/ui/format'
+import { DECIMAL_DIGITS, decimalSeparator, formatDecimal, formatFloat, formatFraction } from '../src/ui/format'
 
 const of = Rational.of
 
@@ -46,5 +46,33 @@ describe('formatFraction', () => {
   it('den est null pour un entier', () => {
     expect(formatFraction(of(2))).toEqual({ sign: '', num: '2', den: null })
     expect(formatFraction(Rational.ZERO)).toEqual({ sign: '', num: '0', den: null })
+  })
+})
+
+describe('formatFloat', () => {
+  it('arrondit par toFixed avec le separateur de la langue', () => {
+    expect(formatFloat(0.5, 3, 'fr')).toBe('0,500')
+    expect(formatFloat(0.5, 3, 'en')).toBe('0.500')
+    expect(formatFloat(1 / 3, 2, 'en')).toBe('0.33')
+    expect(formatFloat(2, 0, 'fr')).toBe('2')
+  })
+
+  it('ecrit le signe moins en U+2212 et « + » seulement si signed et positif', () => {
+    expect(formatFloat(-0.25, 3, 'en')).toBe('−0.250')
+    expect(formatFloat(0.25, 3, 'en', true)).toBe('+0.250')
+    expect(formatFloat(0.25, 3, 'en')).toBe('0.250')
+    expect(formatFloat(-0.25, 3, 'en', true)).toBe('−0.250')
+  })
+
+  it('n ecrit aucun signe quand le texte arrondi est nul', () => {
+    expect(formatFloat(-0.0004, 3, 'fr')).toBe('0,000')
+    expect(formatFloat(0.0004, 3, 'fr', true)).toBe('0,000')
+    expect(formatFloat(-0, 3, 'en', true)).toBe('0.000')
+  })
+
+  it('leve une RangeError pour une valeur non finie', () => {
+    expect(() => formatFloat(Number.NaN, 3, 'fr')).toThrow(RangeError)
+    expect(() => formatFloat(Number.POSITIVE_INFINITY, 3, 'fr')).toThrow(RangeError)
+    expect(() => formatFloat(Number.NEGATIVE_INFINITY, 3, 'en')).toThrow(RangeError)
   })
 })

@@ -43,6 +43,22 @@ export function formatFraction(r: Rational): { sign: '' | '−'; num: string; de
 }
 
 /**
+ * Text of a floating-point estimate (module 2), fixed to `digits` decimals in the language of the reader.
+ * A float is never exact: the "≈" marker is rendered by the Flt component, not here. A value that rounds to
+ * zero carries no sign (no "−0,000"); "+" is written only when `signed` and the rounded value is positive.
+ * A non-finite value is a bug of the caller (absent data is `null`, handled by Flt), never displayed (D-06).
+ */
+export function formatFloat(x: number, digits: number, lang: string, signed: boolean = false): string {
+  if (!Number.isFinite(x)) throw new RangeError(`formatFloat: non-finite value ${String(x)}`)
+  const fixed = x.toFixed(digits)
+  const zero = !/[1-9]/.test(fixed)
+  const text = fixed.replace('-', '').replace('.', decimalSeparator(lang))
+  if (zero) return text
+  if (x < 0) return MINUS + text
+  return signed ? '+' + text : text
+}
+
+/**
  * Decimal text in the given language. `approx` is true iff the displayed decimal differs from
  * the value, i.e. n * 10^digits is not divisible by d. The "≈" marker and any "+" prefix are
  * rendered by the Frac component, not here.

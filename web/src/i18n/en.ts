@@ -27,6 +27,7 @@ export const en = {
   'frac.minus': 'minus {x}',
   'frac.plus': 'plus {x}',
   'frac.approx': 'about {x}',
+  'est.nodata': 'no data',
 
   'table.j1': 'P1',
   'table.j2': 'P2',
