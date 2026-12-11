@@ -39,7 +39,7 @@ function visibleText(markup: string): string {
   return markup
     .replace(/<!--.*?-->/g, '')
     .replace(/<[^>]*>/g, ' ')
-    .replace(/\s+/g, ' ')
+    .replace(/[ \t\r\n]+/g, ' ') // pas \s : l'espace insecable U+00A0 des textes francais doit rester tel quel
     .trim()
 }
 
@@ -223,8 +223,6 @@ describe('FactorBubble : une table entierement a 0 ne « n\'apporte » pas « au
     bet: { V: Rational.ZERO, D: Rational.ZERO, R: Rational.of(1, 4) },
     call: { V: Rational.ZERO, D: Rational.of(1, 2), R: Rational.ONE },
   }
-  // visibleText replie les espaces insecables : le texte attendu est replie de la meme facon.
-  const flat = (text: string): string => text.replace(/\s+/g, ' ')
   const dead = eliminationTrace(kuhnNetwork(RationalField, impossibleP1, NASH_P2), 'R', 'mise', ['A2', 'A3'])
   const deadBubble = (id: string): string =>
     visibleText(render(FactorBubble, { props: { factor: dead.factors[id]!, prefix: 've', onclose: () => {} } }).body)
@@ -237,10 +235,10 @@ describe('FactorBubble : une table entierement a 0 ne « n\'apporte » pas « au
   })
 
   it('la bulle dit que l\'observation est impossible, en francais et en anglais, et jamais « aucune information »', () => {
-    expect(deadBubble('mass')).toContain(flat(fr['fac.bubble.allzero']))
+    expect(deadBubble('mass')).toContain(fr['fac.bubble.allzero'])
     expect(deadBubble('mass')).not.toContain(fr['fac.bubble.constant'])
     setLocale('en')
-    expect(deadBubble('mass')).toContain(flat(en['fac.bubble.allzero']))
+    expect(deadBubble('mass')).toContain(en['fac.bubble.allzero'])
     expect(deadBubble('mass')).not.toContain(en['fac.bubble.constant'])
     expect(fr['fac.bubble.allzero']).toMatch(/impossible/)
     expect(en['fac.bubble.allzero']).toMatch(/impossible/)
@@ -248,9 +246,9 @@ describe('FactorBubble : une table entierement a 0 ne « n\'apporte » pas « au
 
   it('un facteur constant mais non nul garde sa phrase, et la phrase des zeros ne sort que pour une table nulle', () => {
     expect(visibleText(bubble('f_C1'))).toContain(fr['fac.bubble.constant'])
-    expect(visibleText(bubble('f_C1'))).not.toContain(flat(fr['fac.bubble.allzero']))
+    expect(visibleText(bubble('f_C1'))).not.toContain(fr['fac.bubble.allzero'])
     for (const [id, f] of Object.entries(dead.factors)) {
-      expect(deadBubble(id).includes(flat(fr['fac.bubble.allzero'])), id).toBe(f.nonZero === 0)
+      expect(deadBubble(id).includes(fr['fac.bubble.allzero']), id).toBe(f.nonZero === 0)
     }
   })
 })

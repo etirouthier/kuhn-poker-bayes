@@ -36,6 +36,13 @@ describe('dictionnaires (WEB-02)', () => {
       expect(params(en[key]), `parametres de ${key}`).toEqual(params(fr[key]))
     }
   })
+  it('fr : espace insecable (U+00A0) devant « : », « ; », « ? » et « ! », jamais une espace ordinaire (B2-WR-04)', () => {
+    const bad = Object.entries(fr).filter(([, value]) => /[^\s\u00a0\u202f] [:;?!]/.test(value))
+    expect(bad.map(([key]) => key)).toEqual([])
+    // La regle est vivante : elle voit bien l'espace ordinaire, et les chaines de la phase portent bien des U+00A0.
+    expect(/[^\s\u00a0\u202f] [:;?!]/.test('Taille : 3')).toBe(true)
+    expect(Object.values(fr).filter((value) => /\u00a0[:;?!]/.test(value)).length).toBeGreaterThan(40)
+  })
 })
 
 // Pitfall 14 (02-RESEARCH) : les textes du module Inference ne citent aucun nombre du jeu. Tout nombre vu par
