@@ -63,6 +63,11 @@ export type Prepared = {
 
 type Decision = { impossible: true } | { impossible: false; actions: A2[]; tie: boolean; margin: Rational }
 
+/** Stub (RED): the implementation lands in the GREEN commit. */
+export function classifyMargin(_margin: Rational | null): { tie: boolean; near: boolean } {
+  throw new Error('classifyMargin: non implemente')
+}
+
 /** Exact estimate of J1 from float estimates; a null parameter takes the starting value. */
 export function toExactP1(est: EstimateInput): { p1: P1Cpd<Rational>; usedStart: ParamName[] } {
   const usedStart: ParamName[] = []
