@@ -1,8 +1,11 @@
+import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { render } from 'svelte/server'
 import { REPETITIONS, REPETITION_SIZES } from '../src/core/learn/repetitions'
+import { en } from '../src/i18n/en'
 import { fr } from '../src/i18n/fr'
-import { PARAM_IDS, estimation, resetEstimation, setEstSeed, setEstSize } from '../src/state/estimation.svelte'
+import { PARAM_IDS, estimation, resetEstimation, setEstP2Cursor, setEstSeed, setEstSize } from '../src/state/estimation.svelte'
 import type { BatchIo } from '../src/state/batches'
 import { setLocale } from '../src/state/locale.svelte'
 import {
@@ -16,6 +19,8 @@ import {
   setRepN,
   setRepParam,
 } from '../src/state/repetitions.svelte'
+import { UNIT_TICKS, tickLabel } from '../src/ui/charts/scale'
+import { formatCount } from '../src/ui/format'
 import RepetitionPlot from '../src/ui/RepetitionPlot.svelte'
 
 // Repetitions de l'experience (EST-06, D-14) : le store lance le calcul par lots interruptibles, un seul a la fois, garde
@@ -278,5 +283,175 @@ describe('RepetitionPlot : rendu serveur', () => {
     expect(out).toContain(fr['est.rep.stale'])
     expect(out.indexOf('est-rep-stale')).toBeLessThan(out.indexOf('est-rep-table'))
     expect(rep.done).toBe(2)
+  })
+})
+
+// ---- Tache 2 : nuage de points deterministe, etat perime, lecture calculee ----
+
+const SRC = fileURLToPath(new URL('../src', import.meta.url))
+const source = (path: string): string => readFileSync(`${SRC}/${path}`, 'utf8')
+
+/** Texte visible d'un fragment : commentaires de rendu et balises retires, blancs reduits. */
+function textOf(fragment: string): string {
+  return fragment
+    .replace(/<!--.*?-->/g, '')
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
+/** Le SVG du nuage de points, de sa balise ouvrante a sa fermeture. */
+function plotOf(markup: string): string {
+  const start = markup.search(/<svg\b[^>]*data-testid="est-rep-plot"/)
+  if (start < 0) throw new Error('svg data-testid="est-rep-plot" absent du rendu')
+  return markup.slice(start, markup.indexOf('</svg>', start) + 6)
+}
+
+/** Du `data-testid` donne jusqu'au suivant : le contenu d'un groupe qui n'en contient pas d'autre. */
+function chunkOf(markup: string, testid: string): string {
+  const start = markup.indexOf(`data-testid="${testid}"`)
+  if (start < 0) throw new Error(`data-testid="${testid}" absent du rendu`)
+  const next = markup.indexOf('data-testid="', start + 1)
+  return markup.slice(start, next < 0 ? undefined : next)
+}
+
+const shapes = (fragment: string, shape: string): number => (fragment.match(new RegExp(`data-shape="${shape}"`, 'g')) ?? []).length
+
+/** Contenu textuel de chaque balise <text> du SVG. */
+const svgTexts = (svg: string): string[] => [...svg.matchAll(/<text\b[^>]*>(.*?)<\/text>/gs)].map((m) => textOf(m[1]!))
+
+/** Calcul de 100 repetitions (horloge factice), sans autre reglage. */
+async function run100(): Promise<void> {
+  setRepN(100)
+  await runRepetitions(fakeIo().io)
+}
+
+describe('charts/jitter.ts : decalage vertical deterministe', () => {
+  it('jitter(0) = 0, jitter(1) = 0,618..., toutes les valeurs de 0 a 499 dans [0, 1), meme indice meme valeur', async () => {
+    const { jitter } = await import('../src/ui/charts/jitter')
+    expect(jitter(0)).toBe(0)
+    expect(jitter(1)).toBeCloseTo(0.6180339887, 9)
+    for (let i = 0; i < 500; i++) {
+      const v = jitter(i)
+      expect(v, `jitter(${i})`).toBeGreaterThanOrEqual(0)
+      expect(v, `jitter(${i})`).toBeLessThan(1)
+      expect(jitter(i)).toBe(v)
+    }
+  })
+
+  it('n\'utilise jamais le generateur aleatoire du navigateur (ni dans jitter, ni dans le graphique)', () => {
+    expect(source('ui/charts/jitter.ts')).not.toContain('Math.random')
+    expect(source('ui/RepetitionPlot.svelte')).not.toContain('Math.random')
+    expect(source('state/repetitions.svelte.ts')).not.toContain('Math.random')
+  })
+})
+
+describe('RepetitionPlot : nuage de points (D-14, D-17)', () => {
+  it('apres 100 repetitions : trois groupes de deux bandes, un carre creux par estimation naive, un disque par estimation EM', { timeout: 120_000 }, async () => {
+    await run100()
+    const out = html()
+    const svg = plotOf(out)
+    expect(svg).toContain('viewBox="0 0 360 288"')
+    expect(svg).toContain('role="img"')
+    for (const size of REPETITION_SIZES) {
+      for (const method of ['naive', 'em']) {
+        expect(svg, `bande ${size} ${method}`).toContain(`data-testid="est-rep-points-${size}-${method}"`)
+        const count = Number(new RegExp(`data-testid="est-rep-count-${size}-${method}"[^>]*>(\\d+)<`).exec(out)![1])
+        const points = chunkOf(svg, `est-rep-points-${size}-${method}`)
+        expect(shapes(points, method === 'naive' ? 'square' : 'disc'), `marques ${size} ${method}`).toBe(count)
+        expect(shapes(points, method === 'naive' ? 'disc' : 'square')).toBe(0)
+      }
+    }
+    // Une ligne de la vraie valeur, et sous chaque bande un triangle de moyenne.
+    expect(svg).toContain('data-testid="est-rep-truth"')
+    for (const size of REPETITION_SIZES) {
+      for (const method of ['naive', 'em']) expect(shapes(chunkOf(svg, `est-rep-stat-${size}-${method}`), 'triangle')).toBe(1)
+    }
+    // Les points sont a opacite 0,6 quand rien n'est perime.
+    expect(chunkOf(svg, 'est-rep-points-100-naive')).toMatch(/opacity="0\.6"/)
+    expect(out).not.toContain('NaN')
+  })
+
+  it('deux rendus successifs du meme etat produisent un SVG identique octet pour octet', { timeout: 120_000 }, async () => {
+    await run100()
+    expect(plotOf(html())).toBe(plotOf(html()))
+  })
+
+  it('phi_V avec un J2 qui ne mise jamais : aucune marque, et la phrase est.rep.nodata avec le bon nombre', { timeout: 120_000 }, async () => {
+    for (const card of ['V', 'D', 'R'] as const) setEstP2Cursor('bet', card, 0)
+    setRepParam('phi_V')
+    await run100()
+    const out = html()
+    const svg = plotOf(out)
+    for (const size of REPETITION_SIZES) {
+      for (const method of ['naive', 'em']) {
+        const points = chunkOf(svg, `est-rep-points-${size}-${method}`)
+        expect(shapes(points, 'square') + shapes(points, 'disc'), `${size} ${method}`).toBe(0)
+      }
+    }
+    const sentence = fr['est.rep.nodata'].replace('{k}', '100')
+    expect(out.split(sentence).length - 1).toBe(6)
+    expect(out).not.toContain('NaN')
+  })
+
+  it('apres un changement de graine : bandeau perime et chaque marque du nuage a l\'opacite 0,3', { timeout: 120_000 }, async () => {
+    await run100()
+    setEstSeed(99)
+    const out = html()
+    expect(out).toContain('data-testid="est-rep-stale"')
+    const marks = [...plotOf(out).matchAll(/<g\b[^>]*data-shape="[a-z]+"[^>]*>/g)].map((m) => m[0])
+    expect(marks.length).toBeGreaterThan(0)
+    for (const mark of marks) expect(mark, mark).toMatch(/opacity="0\.3"/)
+  })
+
+  it('chaque <text> du SVG est un texte traduit ou une graduation de scale.ts, dans les deux langues', { timeout: 120_000 }, async () => {
+    await run100()
+    for (const lang of ['fr', 'en'] as const) {
+      setLocale(lang)
+      const allowed = new Set<string>([lang === 'fr' ? fr['est.rep.mark.true'] : en['est.rep.mark.true']])
+      for (const x of UNIT_TICKS) allowed.add(tickLabel(x, lang))
+      for (const size of REPETITION_SIZES) {
+        const label = (lang === 'fr' ? fr : en)['est.rep.size'].replace('{n}', formatCount(size, lang))
+        const cut = label.lastIndexOf(' ')
+        allowed.add(label.slice(0, cut))
+        allowed.add(label.slice(cut + 1))
+      }
+      const texts = svgTexts(plotOf(html()))
+      expect(texts.length).toBeGreaterThan(0)
+      for (const text of texts) expect(allowed.has(text), `<text> « ${text} » hors de l'ensemble autorise (${lang})`).toBe(true)
+    }
+  })
+
+  it('est.rep.reading : ecarts-types et moyennes de la table aux tailles extremes, vraie valeur exacte, jamais « biais » avant l\'indice', { timeout: 120_000 }, async () => {
+    await run100()
+    const out = html()
+    const start = out.indexOf('data-testid="est-rep-reading"')
+    expect(start).toBeGreaterThan(-1)
+    const block = out.slice(out.lastIndexOf('<', start), out.indexOf('</div>', start))
+    const text = textOf(block)
+    expect(text).toContain(fr['est.rep.hint'])
+    expect(text.replace(fr['est.rep.hint'], '')).not.toMatch(/biais/i)
+    expect(text).not.toContain('NaN')
+    const stats = repStats()
+    const first = REPETITION_SIZES[0]
+    const last = REPETITION_SIZES[2]
+    const wanted: [string, number | null][] = [
+      ['nsd1', stats[first]!.naive.sd],
+      ['nsd3', stats[last]!.naive.sd],
+      ['nm1', stats[first]!.naive.mean],
+      ['nm3', stats[last]!.naive.mean],
+      ['esd1', stats[first]!.em.sd],
+      ['esd3', stats[last]!.em.sd],
+      ['em1', stats[first]!.em.mean],
+      ['em3', stats[last]!.em.mean],
+    ]
+    for (const [key, value] of wanted) {
+      const tag = new RegExp(`<[^>]*data-testid="est-rep-reading-${key}"[^>]*>`).exec(block)
+      expect(tag, key).not.toBeNull()
+      if (value !== null) expect(tag![0], key).toContain(`data-value="${String(value)}"`)
+    }
+    // La vraie valeur est exacte : un Frac, jamais un flottant.
+    const truth = estimation().trueP1.bet.V.toString()
+    expect(block).toMatch(new RegExp(`data-testid="est-rep-reading-true"[^>]*>\\s*<span[^>]*data-value="${truth}"`))
   })
 })
