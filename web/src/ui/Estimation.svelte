@@ -9,6 +9,7 @@
   import { estStatus } from '../state/estimation.svelte'
   import { t } from '../state/locale.svelte'
   import EstimateTable from './EstimateTable.svelte'
+  import SetupPanel from './SetupPanel.svelte'
 </script>
 
 <section id="estimation" aria-labelledby="est-title">
@@ -16,9 +17,11 @@
   <p class="lead">{t('est.lead')}</p>
   <p class="nonbayes">{t('est.nonbayes')}</p>
   <nav aria-label={t('est.nav.aria')}>
+    <a href="#est-reglages">{t('est.nav.setup')}</a>
     <a href="#est-comparaison">{t('est.nav.compare')}</a>
   </nav>
 
+  <SetupPanel />
   <EstimateTable />
 
   <p class="status" role="status" data-testid="est-status">{estStatus.text}</p>
