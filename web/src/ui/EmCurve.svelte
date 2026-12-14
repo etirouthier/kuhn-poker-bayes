@@ -17,6 +17,7 @@
   import { locale, t } from '../state/locale.svelte'
   import { motionMode } from '../state/motion.svelte'
   import type { Player } from '../state/player.svelte'
+  import Marker from './charts/Marker.svelte'
   import { integerTicks, linearScale, markerPoints, niceTicks, tickLabel } from './charts/scale'
   import { formatCount, formatSci } from './format'
   import Flt from './Flt.svelte'
@@ -163,7 +164,7 @@
 
           <polyline {points} class="series" />
           {#each markers as m (m.k)}
-            <circle cx={sx(m.k)} cy={sy(m.loglik)} r="4" class="dot" />
+            <Marker shape="disc" x={sx(m.k)} y={sy(m.loglik)} />
           {/each}
 
           {#if stopped}
@@ -173,7 +174,7 @@
 
           {#if cur !== undefined}
             <line x1={curX} x2={curX} y1={TOP} y2={BOTTOM} class="cursor" data-testid="est-em-cursor" />
-            <circle cx={curX} cy={curY} r="4" class="dot" />
+            <Marker shape="disc" x={curX} y={curY} />
             <text x={curX + (curAnchor === 'end' ? -6 : 6)} y={BOTTOM - 6} class="mark" text-anchor={curAnchor}>{t('est.em.mark.cur')}</text>
           {/if}
         </svg>
@@ -300,9 +301,6 @@
     stroke: var(--text);
     stroke-width: 2;
     stroke-linejoin: round;
-  }
-  .dot {
-    fill: var(--text);
   }
   .stop {
     stroke: var(--text);

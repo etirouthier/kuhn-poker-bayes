@@ -13,6 +13,7 @@
   import { PARAM_IDS, estimation, paramParts, type ParamId } from '../state/estimation.svelte'
   import { locale, t } from '../state/locale.svelte'
   import { formatCount } from './format'
+  import EstimatePlot from './EstimatePlot.svelte'
   import Flt from './Flt.svelte'
   import Frac from './Frac.svelte'
   import ImpossibleBlock from './ImpossibleBlock.svelte'
@@ -60,68 +61,72 @@
   <h3 id="est-cmp-title">{t('est.cmp.title')}</h3>
   <p class="lead">{t('est.cmp.lead')}</p>
 
-  <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-  <div class="scroll" role="region" tabindex="0" aria-labelledby="est-cmp-title">
-    <table data-testid="est-cmp-table">
-      <caption>{t('est.cmp.caption')}</caption>
-      <thead>
-        <tr>
-          <th scope="col" class="first">{t('est.col.param')}</th>
-          <th scope="col">
-            <span class="col-name">{t('est.col.true')}</span>
-            <span class="badge exact"><span aria-hidden="true">=</span> {t('est.kind.exact')}</span>
-          </th>
-          <th scope="col">
-            <span class="col-name">{t('est.col.naive')}</span>
-            <span class="badge float"><span aria-hidden="true">≈</span> {t('est.kind.float')}</span>
-          </th>
-          <th scope="col" class="focal">
-            <span class="col-name">{t('est.col.em')}</span>
-            <span class="badge float"><span aria-hidden="true">≈</span> {t('est.kind.float')}</span>
-          </th>
-          <th scope="col">{t('est.col.nnaive')}</th>
-          <th scope="col">
-            <span class="col-name">{t('est.col.wem')}</span>
-            <span class="badge float"><span aria-hidden="true">≈</span> {t('est.kind.float')}</span>
-          </th>
-        </tr>
-      </thead>
-      <tbody>
-        {#each rows as row (row.id)}
-          <tr data-testid={`est-cmp-row-${row.id}`}>
-            <th scope="row" class="first">
-              <span class="symbol">{#each row.symbol as part}{#if part.sub}<sub>{part.text}</sub>{:else}{part.text}{/if}{/each}</span>
-              <span class="label">{t(row.labelKey, { card: t(`card.${row.card}.name`) })}</span>
+  <!-- Table a gauche, graphique a droite des 960 px (7fr / 5fr) ; une colonne en dessous, la table d'abord. -->
+  <div class="layout">
+    <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+    <div class="scroll" role="region" tabindex="0" aria-labelledby="est-cmp-title">
+      <table data-testid="est-cmp-table">
+        <caption>{t('est.cmp.caption')}</caption>
+        <thead>
+          <tr>
+            <th scope="col" class="first">{t('est.col.param')}</th>
+            <th scope="col">
+              <span class="col-name">{t('est.col.true')}</span>
+              <span class="badge exact"><span aria-hidden="true">=</span> {t('est.kind.exact')}</span>
             </th>
-            <td>
-              <span data-testid={`est-cmp-${row.id}-true`} data-kind="exact" data-value={row.truth.toString()}>
-                <Frac value={row.truth} />
-              </span>
-            </td>
-            <td>
-              <Flt value={row.naive} testid={`est-cmp-${row.id}-naive`} />
-            </td>
-            <td class="focal">
-              {#if emOk}
-                <Flt value={row.em} testid={`est-cmp-${row.id}-em`} />
-              {:else}
-                <span data-kind="failed" data-testid={`est-cmp-${row.id}-em`}>—</span>
-              {/if}
-            </td>
-            <td>
-              <span data-testid={`est-cmp-${row.id}-n`}>{formatCount(row.informative, locale.lang)}</span>
-            </td>
-            <td>
-              {#if emOk}
-                <Flt value={row.weight} testid={`est-cmp-${row.id}-w`} />
-              {:else}
-                <span data-kind="failed" data-testid={`est-cmp-${row.id}-w`}>—</span>
-              {/if}
-            </td>
+            <th scope="col">
+              <span class="col-name">{t('est.col.naive')}</span>
+              <span class="badge float"><span aria-hidden="true">≈</span> {t('est.kind.float')}</span>
+            </th>
+            <th scope="col" class="focal">
+              <span class="col-name">{t('est.col.em')}</span>
+              <span class="badge float"><span aria-hidden="true">≈</span> {t('est.kind.float')}</span>
+            </th>
+            <th scope="col">{t('est.col.nnaive')}</th>
+            <th scope="col">
+              <span class="col-name">{t('est.col.wem')}</span>
+              <span class="badge float"><span aria-hidden="true">≈</span> {t('est.kind.float')}</span>
+            </th>
           </tr>
-        {/each}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {#each rows as row (row.id)}
+            <tr data-testid={`est-cmp-row-${row.id}`}>
+              <th scope="row" class="first">
+                <span class="symbol">{#each row.symbol as part}{#if part.sub}<sub>{part.text}</sub>{:else}{part.text}{/if}{/each}</span>
+                <span class="label">{t(row.labelKey, { card: t(`card.${row.card}.name`) })}</span>
+              </th>
+              <td>
+                <span data-testid={`est-cmp-${row.id}-true`} data-kind="exact" data-value={row.truth.toString()}>
+                  <Frac value={row.truth} />
+                </span>
+              </td>
+              <td>
+                <Flt value={row.naive} testid={`est-cmp-${row.id}-naive`} />
+              </td>
+              <td class="focal">
+                {#if emOk}
+                  <Flt value={row.em} testid={`est-cmp-${row.id}-em`} />
+                {:else}
+                  <span data-kind="failed" data-testid={`est-cmp-${row.id}-em`}>—</span>
+                {/if}
+              </td>
+              <td>
+                <span data-testid={`est-cmp-${row.id}-n`}>{formatCount(row.informative, locale.lang)}</span>
+              </td>
+              <td>
+                {#if emOk}
+                  <Flt value={row.weight} testid={`est-cmp-${row.id}-w`} />
+                {:else}
+                  <span data-kind="failed" data-testid={`est-cmp-${row.id}-w`}>—</span>
+                {/if}
+              </td>
+            </tr>
+          {/each}
+        </tbody>
+      </table>
+    </div>
+    <EstimatePlot />
   </div>
 
   {#if result.em.status === 'impossible'}
@@ -157,6 +162,12 @@
   }
   .lead {
     margin: 0 0 var(--space-md);
+  }
+  .layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-md) var(--space-xl);
+    align-items: start;
   }
   .scroll {
     max-width: 100%;
@@ -259,6 +270,11 @@
   @media (min-width: 640px) {
     .sub {
       margin-top: var(--space-2xl);
+    }
+  }
+  @media (min-width: 960px) {
+    .layout {
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
     }
   }
 </style>

@@ -260,7 +260,7 @@ describe('garde : aucun nombre de donnee dans un <text> de SVG (T-03-22)', () =>
       for (const m of body.matchAll(/<text\b[^>]*>([^<]*(?:<tspan[^>]*>[^<]*<\/tspan>)?[^<]*)<\/text>/g)) {
         const inner = m[1]!
         for (const expr of inner.matchAll(/\{([^}]*)\}/g)) {
-          expect(expr[1], `${file} : expression de <text>`).toMatch(/^\s*(?:t\(|tickLabel\(|stopLabel|piece\.text|part\.text|sym|label)/)
+          expect(expr[1], `${file} : expression de <text>`).toMatch(/^\s*(?:t\(|tickLabel\(|stopLabel|piece\.text|[#:/](?:each|if|else))/)
         }
       }
     }

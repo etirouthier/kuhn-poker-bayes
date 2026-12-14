@@ -63,6 +63,9 @@
   --banner-height: 60px;
   --content-max: 960px;
 
+  /* Graphiques SVG : taille d'une marque de serie (la forme porte le sens, jamais la teinte) */
+  --chart-marker: 8px;
+
   /* Mouvement (WEB-08) : duree d'un pas et d'un flux ; coupes en mouvement reduit */
   --motion-step: 300ms;
   --motion-flow: 1200ms;
