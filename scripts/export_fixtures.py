@@ -7,12 +7,13 @@ import json
 import math
 import os
 import tempfile
+from dataclasses import dataclass
 from fractions import Fraction
 from pathlib import Path
 from typing import Callable, Optional
 
 from kuhn_bayes.decision import action_values, bayes_table, best_response, best_response_value, exploitation, game_value
-from kuhn_bayes.estimate import em, naive, posterior_c1
+from kuhn_bayes.estimate import Counts, EMResult, em, expected_counts, informative_counts, naive, posterior_c1
 from kuhn_bayes.inference import (
     JOINT_LEVELS,
     NATURAL_BASE,
@@ -659,11 +660,141 @@ def build_estimators() -> dict:
     return {"schema": SCHEMA, "generator": GENERATOR, "results": results}
 
 
+# EM with its stopping rule (module 2): 200 iterations at most, stop when the log-posterior gain falls below tol.
+EM_STOP_ITERATIONS = 200
+EM_STOP_TOL = 1e-9
+EM_CAP_ITERATIONS = 20  # the cap case: too few iterations to stop, so converged = false
+# The stop iteration is only reproducible across two implementations if no gain sits on the tolerance (RESEARCH Q1).
+KNIFE_EDGE = 1e-3
+
+# A J2 that never bets after a check: no phi is observable, whatever J1 does (the "no data" case of D-06).
+NEVER_BETS_P2 = P2Strategy(call=NASH_P2.call, bet={c: Fraction(0) for c in CARDS})
+NEVER_BETS_HISTORY = ("trop_prudent_j2_jamais_mise_s3_n200", PROFILES["trop_prudent"], NEVER_BETS_P2, 3, 200)
+
+
+@dataclass(frozen=True)
+class EMStopRun:
+    """One history, its EM at EM_STOP_ITERATIONS and tol EM_STOP_TOL, and the parameters that have no data."""
+
+    name: str
+    hands: list[Hand]
+    iterations: int  # the cap passed to em()
+    result: EMResult
+    em_no_data: dict[str, tuple[str, ...]]  # {"theta": cards, "phi": cards}: zero total EM weight at the final point
+
+
+def _em_stop_histories() -> list[tuple[str, list[Hand]]]:
+    """The three histories of datasets.json, then the one where J2 never bets after a check."""
+    histories = [(name, simulate(n, p1, NASH_P2, seed)) for name, p1, seed, n in DATASETS]
+    name, p1, p2, seed, n = NEVER_BETS_HISTORY
+    histories.append((name, simulate(n, p1, p2, seed)))
+    return histories
+
+
+def _hand_dict(h: Hand) -> dict:
+    return {"c1": h.c1, "c2": h.c2, "a1": h.a1, "a2": h.a2, "a3": h.a3}
+
+
+def _counts_dict(counts: Counts) -> dict:
+    return {
+        "bet": {c: [counts.bet[c][0], counts.bet[c][1]] for c in CARDS},
+        "call": {c: [counts.call[c][0], counts.call[c][1]] for c in CARDS},
+    }
+
+
+def _check_knife_edge(where: str, result: EMResult, tol: float) -> None:
+    """Refuse a stop iteration that another implementation could reproduce one iteration off (T-03-01)."""
+    trace = result.trace
+    gains = [s.log_posterior - p.log_posterior for p, s in zip(trace, trace[1:])]
+    earlier = gains[:-1] if result.converged else gains
+    if result.converged:
+        stop_gain = gains[-1]
+        if abs(stop_gain - tol) < KNIFE_EDGE * tol:
+            raise SystemExit(f"{where}: arete de couteau, le gain d'arret {stop_gain} est collé a tol = {tol}")
+        if stop_gain < KNIFE_EDGE * tol:
+            raise SystemExit(f"{where}: arete de couteau, le gain d'arret {stop_gain} est du bruit (< {KNIFE_EDGE} tol)")
+    for k, gain in enumerate(earlier, start=1):
+        if gain < tol * (1 + KNIFE_EDGE):
+            raise SystemExit(f"{where}: arete de couteau, le gain {gain} de l'iteration {k} est collé a tol = {tol}")
+
+
+def _em_stop_run(name: str, hands: list[Hand], iterations: int) -> EMStopRun:
+    """EM with the stopping rule, its knife-edge guard, and the parameters with exactly zero EM weight."""
+    where = f"{name} / em_stop ({iterations} iterations)"
+    try:
+        result = em(hands, iterations=iterations, a=0.0, b=0.0, init=0.5, tol=EM_STOP_TOL)
+        weights = expected_counts(hands, result.theta, result.phi)
+    except ValueError as err:
+        raise SystemExit(f"{where}: {err} (changer la graine du jeu {name})") from err
+    for step in result.trace:
+        _check_finite(where, step.loglik, step.log_posterior, *step.theta.values(), *step.phi.values())
+    for prev, step in zip(result.trace, result.trace[1:]):
+        if step.log_posterior < prev.log_posterior - LOGPOST_TOLERANCE:  # D-17: a drop is a bug, not data
+            raise SystemExit(f"{where}: log_posterior baisse a l'iteration {step.k}")
+    _check_knife_edge(where, result, EM_STOP_TOL)
+    em_no_data = {
+        "theta": tuple(c for c in CARDS if sum(weights.bet[c]) == 0),
+        "phi": tuple(c for c in CARDS if sum(weights.call[c]) == 0),
+    }
+    # em() keeps the previous value of such a parameter; from init = 1/2 it can only be the initial value.
+    for kind, params in (("theta", result.theta), ("phi", result.phi)):
+        for c in em_no_data[kind]:
+            if params[c] != 0.5:
+                raise SystemExit(f"{where}: {kind}_{c} sans donnee vaut {params[c]}, pas la valeur de depart 1/2")
+    return EMStopRun(name, hands, iterations, result, em_no_data)
+
+
+def _em_stop_case(run: EMStopRun, label: str) -> dict:
+    result = run.result
+    trace = result.trace
+    weights = expected_counts(run.hands, result.theta, result.phi)
+    informative = informative_counts(run.hands)
+    naive_theta, naive_phi = naive(run.hands)
+    _check_finite(
+        label,
+        *(x for pair in (*weights.bet.values(), *weights.call.values()) for x in pair),
+    )
+    return {
+        "name": label,
+        "hands": [_hand_dict(h) for h in run.hands],
+        "iterations": run.iterations,
+        "stop_k": len(trace) - 1,
+        "converged": result.converged,
+        "theta": {c: None if c in run.em_no_data["theta"] else result.theta[c] for c in CARDS},
+        "phi": {c: None if c in run.em_no_data["phi"] else result.phi[c] for c in CARDS},
+        "no_data": {"theta": list(run.em_no_data["theta"]), "phi": list(run.em_no_data["phi"])},
+        "trace": [{"k": s.k, "loglik": s.loglik, "theta": _floats(s.theta), "phi": _floats(s.phi)} for s in trace],
+        "informative": {
+            "bet": {c: int(sum(informative.bet[c])) for c in CARDS},
+            "call": {c: int(sum(informative.call[c])) for c in CARDS},
+        },
+        "naive": {"theta": _maybe_floats(naive_theta), "phi": _maybe_floats(naive_phi)},
+        "weights": _counts_dict(weights),
+    }
+
+
+def build_em_stop() -> dict:
+    """EM with a stopping rule on four histories (200 iterations, tol 1e-9) and one capped case (converged = false)."""
+    runs = [_em_stop_run(name, hands, EM_STOP_ITERATIONS) for name, hands in _em_stop_histories()]
+    cases = []
+    for run in runs:
+        if not run.result.converged:
+            raise SystemExit(f"{run.name}: l'EM n'a pas converge en {EM_STOP_ITERATIONS} iterations")
+        cases.append(_em_stop_case(run, run.name))
+    latest = max(runs, key=lambda r: len(r.result.trace))  # the history that stops last
+    capped = _em_stop_run(latest.name, latest.hands, EM_CAP_ITERATIONS)
+    if capped.result.converged:
+        raise SystemExit(f"{latest.name}: l'EM converge en {EM_CAP_ITERATIONS} iterations, pas de cas a plafond")
+    cases.append(_em_stop_case(capped, f"{latest.name}_plafond_{EM_CAP_ITERATIONS}"))
+    return {"schema": SCHEMA, "generator": GENERATOR, "tol": EM_STOP_TOL, "cases": cases}
+
+
 # File name -> builder. Later plans register their own fixtures here.
 BUILDERS: dict[str, Callable[[], dict]] = {
     "calculator.json": build_calculator,
     "datasets.json": build_datasets,
     "elimination.json": build_elimination,
+    "em_stop.json": build_em_stop,
     "estep.json": build_estep,
     "estimators.json": build_estimators,
     "joint.json": build_joint,

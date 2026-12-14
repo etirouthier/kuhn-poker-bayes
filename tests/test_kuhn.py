@@ -1,11 +1,25 @@
+import json
 import subprocess
 import sys
 import unittest
 from fractions import Fraction
+from pathlib import Path
 from unittest import mock
 
-from kuhn_bayes.estimate import check_legal, em, gibbs, naive, posterior_c1, summarize
-from kuhn_bayes.model import CARDS, NASH_P2, Hand, hidden_probability, nash_p1, outcomes, simulate
+from kuhn_bayes.estimate import (
+    Counts,
+    check_legal,
+    em,
+    expected_counts,
+    gibbs,
+    informative_counts,
+    naive,
+    posterior_c1,
+    summarize,
+)
+from kuhn_bayes.model import CARDS, NASH_P2, PROFILES, Hand, hidden_probability, nash_p1, outcomes, simulate
+
+FIXTURE_DIR = Path(__file__).resolve().parent.parent / "web" / "tests" / "fixtures"
 
 
 class ExactProbabilities(unittest.TestCase):
@@ -191,6 +205,89 @@ class EMTrace(unittest.TestCase):
         result = em(self.hands, iterations=20, tol=0)
         self.assertEqual(result.theta, result.trace[-1].theta)
         self.assertEqual(result.phi, result.trace[-1].phi)
+
+
+class SufficientCounts(unittest.TestCase):
+    """informative_counts and expected_counts: the counts naive and the E-step of em divide."""
+
+    def test_informative_counts_ignore_hidden_hands(self):
+        hands = [
+            Hand("D", "mise", "couche", None, None),  # hidden: ignored
+            Hand("D", "mise", "suit", None, "V"),  # revealed bet with V
+            Hand("D", "check", "check", None, "R"),  # revealed check with R
+        ]
+        counts = informative_counts(hands)
+        self.assertEqual(counts.bet["V"], [1.0, 0.0])
+        self.assertEqual(counts.bet["R"], [0.0, 1.0])
+        self.assertEqual(counts.bet["D"], [0.0, 0.0])
+        self.assertEqual(counts.call, Counts().call)  # nobody faced a bet
+
+    def test_informative_counts_count_phi_only_when_j1_faces_a_bet(self):
+        hands = [
+            Hand("V", "check", "mise", "suit", "D"),  # J1 faces a bet and calls: revealed
+            Hand("V", "check", "mise", "couche", None),  # J1 folds: hidden, ignored
+            Hand("V", "check", "check", None, "R"),  # no bet to face
+        ]
+        counts = informative_counts(hands)
+        self.assertEqual(counts.call["D"], [1.0, 0.0])
+        self.assertEqual(counts.call["R"], [0.0, 0.0])
+        self.assertEqual(counts.call["V"], [0.0, 0.0])
+
+    def test_naive_divides_informative_counts(self):
+        hands = simulate(300, PROFILES["bluffeur"], seed=1)
+        counts = informative_counts(hands)
+        theta, phi = naive(hands)
+        for c in CARDS:
+            total = sum(counts.bet[c])
+            self.assertEqual(theta[c], counts.bet[c][0] / total if total else None)
+            total = sum(counts.call[c])
+            self.assertEqual(phi[c], counts.call[c][0] / total if total else None)
+
+    def test_expected_counts_of_a_hidden_hand_sum_to_one(self):
+        theta = {"V": 0.2, "D": 0.05, "R": 0.5}
+        phi = {c: 0.5 for c in CARDS}
+        counts = expected_counts([Hand("V", "mise", "couche", None, None)], theta, phi)
+        self.assertAlmostEqual(sum(sum(v) for v in counts.bet.values()), 1.0)
+        self.assertAlmostEqual(counts.bet["R"][0], 0.5 / 0.55)  # same posterior as test_bet_fold_posterior
+        self.assertEqual(counts.call, Counts().call)
+
+    def test_expected_counts_match_a_hand_rebuilt_count(self):
+        theta = {"V": 0.3, "D": 0.1, "R": 0.7}
+        phi = {"V": 0.2, "D": 0.6, "R": 0.9}
+        hands = [
+            Hand("D", "check", "mise", "couche", None),  # hidden, phi involved: J1 is V or R
+            Hand("R", "mise", "suit", None, "D"),  # revealed
+            Hand("V", "mise", "couche", None, None),  # hidden: J1 is D or R
+        ]
+        counts = expected_counts(hands, theta, phi)
+        # hand 1: weights proportional to (1 - theta_c) * (1 - phi_c) for c in {V, R}
+        w_v, w_r = 0.7 * 0.8, 0.3 * 0.1
+        q_v, q_r = w_v / (w_v + w_r), w_r / (w_v + w_r)
+        # hand 3: weights proportional to theta_c for c in {D, R}
+        q_d, q_r3 = 0.1 / 0.8, 0.7 / 0.8
+        self.assertAlmostEqual(counts.bet["V"][1], q_v)
+        self.assertAlmostEqual(counts.call["V"][1], q_v)
+        self.assertAlmostEqual(counts.bet["R"][1], q_r)
+        self.assertAlmostEqual(counts.bet["R"][0], q_r3)
+        self.assertAlmostEqual(counts.bet["D"][0], 1.0 + q_d)  # the revealed bet of hand 2 counts for D
+        self.assertAlmostEqual(counts.call["R"][1], q_r)
+        self.assertEqual(counts.call["D"], [0.0, 0.0])
+
+    def test_expected_counts_reject_an_impossible_hand(self):
+        with self.assertRaisesRegex(ValueError, "impossible"):
+            expected_counts([Hand("V", "mise", "couche", None, None)], {c: 0.0 for c in CARDS}, {c: 0.5 for c in CARDS})
+
+    def test_em_trace_is_unchanged_by_the_extraction(self):
+        # estimators.json was exported before expected_counts existed: em() must still reproduce it bit for bit.
+        fixtures = json.loads((FIXTURE_DIR / "estimators.json").read_text(encoding="utf-8"))
+        result = next(r for r in fixtures["results"] if r["dataset"] == "bluffeur_s1_n200")
+        hands = simulate(200, PROFILES["bluffeur"], NASH_P2, 1)
+        trace = em(hands, iterations=50, tol=0).trace
+        self.assertEqual(len(trace), len(result["em_ml"]["trace"]))
+        for step, expected in zip(trace, result["em_ml"]["trace"]):
+            self.assertEqual(step.loglik, expected["loglik"])
+            self.assertEqual(step.theta, expected["theta"])
+            self.assertEqual(step.phi, expected["phi"])
 
 
 class Estimators(unittest.TestCase):

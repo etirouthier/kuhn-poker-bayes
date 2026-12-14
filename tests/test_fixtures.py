@@ -33,9 +33,49 @@ class FixtureTests(unittest.TestCase):
     def test_every_builder_is_rendered(self):
         self.assertEqual(set(render_all()), set(BUILDERS))
         self.assertTrue(
-            {"payoffs.json", "outcomes.json", "calculator.json", "elimination.json", "joint.json", "outside.json"}
+            {
+                "payoffs.json",
+                "outcomes.json",
+                "calculator.json",
+                "elimination.json",
+                "joint.json",
+                "outside.json",
+                "em_stop.json",
+            }
             <= set(BUILDERS)
         )
+
+    def test_em_stop_shape_and_no_data(self):
+        cases = json.loads(render_all()["em_stop.json"])["cases"]
+        self.assertEqual(len(cases), 5)
+        self.assertEqual([c["converged"] for c in cases], [True, True, True, True, False])
+        for case in cases:
+            self.assertEqual(case["stop_k"], len(case["trace"]) - 1, case["name"])
+            self.assertLessEqual(case["stop_k"], case["iterations"], case["name"])
+            for kind in ("theta", "phi"):
+                for c in ("V", "D", "R"):
+                    # null exactly when the total EM weight of the parameter is 0 (D-06), never a substituted value
+                    weight = case["weights"]["bet" if kind == "theta" else "call"][c]
+                    self.assertEqual(case[kind][c] is None, c in case["no_data"][kind], case["name"])
+                    self.assertEqual(sum(weight) == 0, c in case["no_data"][kind], case["name"])
+        capped = cases[-1]
+        self.assertEqual((capped["iterations"], capped["stop_k"]), (20, 20))
+        never_bets = next(c for c in cases if c["name"] == "trop_prudent_j2_jamais_mise_s3_n200")
+        self.assertEqual(never_bets["no_data"]["phi"], ["V", "D", "R"])
+        self.assertEqual(never_bets["phi"], {"V": None, "D": None, "R": None})
+        self.assertEqual(never_bets["no_data"]["theta"], [])  # a1 is always observed
+        self.assertEqual(never_bets["informative"]["call"], {"V": 0, "D": 0, "R": 0})
+
+    def test_em_stop_refuses_a_knife_edge_stop(self):
+        from scripts import export_fixtures
+
+        real = export_fixtures.EM_STOP_TOL
+        # tol just above a recorded gain: that stop iteration now sits within 1e-3 tol of the tolerance
+        with mock.patch.object(export_fixtures, "EM_STOP_TOL", 1.0000005 * 9.812595180846984e-10):
+            with self.assertRaises(SystemExit) as raised:
+                export_fixtures.build_em_stop()
+        self.assertIn("arete de couteau", str(raised.exception))
+        self.assertEqual(real, export_fixtures.EM_STOP_TOL)
 
     def test_outside_shape_and_impossible_cases(self):
         outside = json.loads(render_all()["outside.json"])
