@@ -16,7 +16,7 @@
  * Pure module: no browser access, no clock, no global random source.
  */
 import { CARDS, type Card } from '../kuhn/network'
-import { patternEntries, type PathId, type PatternCounts } from './patterns'
+import { assertEstHand, patternEntries, type EstHand, type PathId, type PatternCounts } from './patterns'
 
 /** Same values as Python's em() (D-05). */
 export const EM_TOL = 1e-9
@@ -113,6 +113,41 @@ export function expectedCounts(counts: PatternCounts, theta: Params, phi: Params
     })
   }
   return out
+}
+
+export type EStepRow = {
+  c1: Card
+  /** P(J1's actions | C1 = c1) at the displayed parameters. */
+  likelihood: number
+  /** Posterior weight of this candidate: likelihood / sum of the likelihoods. */
+  weight: number
+  /** What this completion adds to the counts, in the order theta then phi. */
+  adds: { param: 'theta' | 'phi'; card: Card; outcome: 'mise' | 'check' | 'suit' | 'couche' }[]
+}
+export type EStepDetail = { ok: true; rows: EStepRow[]; total: number } | { ok: false; impossible: true }
+
+/**
+ * E-step of one hand, laid out for the screen (EST-05): the candidate cards, their likelihoods, their
+ * normalised weights and what each adds to the counts. `total` is the computed sum of the weights, never the
+ * constant 1. An observation that the parameters rule out gives `{ ok: false, impossible: true }`; a hand
+ * that is illegal in the game itself throws a RangeError (it is bad data, not an impossible observation).
+ * A hand on a showdown path with `c1 = null` is explained as if hidden.
+ */
+export function eStepDetail(hand: EstHand, theta: Params, phi: Params): EStepDetail {
+  const path = assertEstHand(hand)
+  const cands = candidatesOf(hand.c2, hand.c1)
+  const w = cands.map((c) => likelihoodOf(path, c, theta, phi))
+  let z = 0
+  for (const v of w) z += v
+  if (z === 0) return { ok: false, impossible: true }
+  const rows: EStepRow[] = cands.map((c, i) => {
+    const adds: EStepRow['adds'] = [{ param: 'theta', card: c, outcome: path <= 1 ? 'mise' : 'check' }]
+    if (path >= 3) adds.push({ param: 'phi', card: c, outcome: path === 3 ? 'suit' : 'couche' })
+    return { c1: c, likelihood: w[i]!, weight: w[i]! / z, adds }
+  })
+  let total = 0
+  for (const r of rows) total += r.weight
+  return { ok: true, rows, total }
 }
 
 /** Sum over patterns of count x log Z, Z being the likelihood summed over the candidates. Null if some Z is zero. */

@@ -60,19 +60,31 @@ export function patternIndex(c2: Card, path: PathId, c1: Card | null): number {
   return (c2i * 5 + path) * 4 + c1i
 }
 
+/**
+ * Throws a RangeError unless `hand` is a possible hand of the game, whatever the CPDs are (an illegal
+ * sequence of actions, an unknown card, J1 and J2 holding the same card). Returns its path.
+ * Whether J1's card is hidden is not checked here: the E-step detail also explains showdown hands as if hidden.
+ */
+export function assertEstHand(hand: EstHand, label = 'main'): PathId {
+  try {
+    assertLegalHand({ c2: hand.c2, a1: hand.a1, a2: hand.a2, a3: hand.a3 })
+  } catch (e) {
+    throw new RangeError(`${label} : ${(e as Error).message}`)
+  }
+  if (hand.c1 !== null && !(CARDS as readonly string[]).includes(hand.c1)) {
+    throw new RangeError(`${label} : carte de J1 inconnue (${hand.c1})`)
+  }
+  if (hand.c1 !== null && hand.c1 === hand.c2) {
+    throw new RangeError(`${label} : J1 et J2 ne peuvent pas avoir la meme carte (${hand.c1})`)
+  }
+  return pathOf(hand.a1, hand.a2, hand.a3)
+}
+
 /** Reduces a history to its pattern counts. Throws a RangeError on a hand that is illegal in the game itself. */
 export function countPatterns(hands: readonly EstHand[]): PatternCounts {
   const counts = new Array<number>(PATTERN_SLOTS).fill(0)
   for (const [m, hand] of hands.entries()) {
-    try {
-      assertLegalHand({ c2: hand.c2, a1: hand.a1, a2: hand.a2, a3: hand.a3 })
-    } catch (e) {
-      throw new RangeError(`main ${m} : ${(e as Error).message}`)
-    }
-    const path = pathOf(hand.a1, hand.a2, hand.a3)
-    if (hand.c1 !== null && hand.c1 === hand.c2) {
-      throw new RangeError(`main ${m} : J1 et J2 ne peuvent pas avoir la meme carte (${hand.c1})`)
-    }
+    const path = assertEstHand(hand, `main ${m}`)
     if (isHiddenPath(path) && hand.c1 !== null) {
       throw new RangeError(`main ${m} : la carte de J1 est cachee sur ce chemin, elle ne peut pas etre connue (${hand.c1})`)
     }
