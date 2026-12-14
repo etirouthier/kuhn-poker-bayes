@@ -2,9 +2,12 @@ import { describe, expect, it } from 'vitest'
 import { RationalField } from '../src/core/num/field'
 import { Rational } from '../src/core/num/rational'
 import { mulberry32, streamRng } from '../src/core/rng'
-import { NASH_P2, kuhnNetwork } from '../src/core/kuhn/network'
+import { CARDS, NASH_P2, kuhnNetwork, nashP1, legalA2, legalA3, type KuhnNetwork } from '../src/core/kuhn/network'
+import { resolve } from '../src/core/kuhn/sample'
 import { PRESETS, toP1Cpd } from '../src/core/kuhn/presets'
 import { sampleCounts, simulateHistory } from '../src/core/learn/history'
+import { PATTERN_SLOTS, pathOf, patternIndex } from '../src/core/learn/patterns'
+import { patternProbabilities, samplePatternCounts } from '../src/core/learn/patternSampler'
 import { em, naive, type MaybeParams } from '../src/core/learn/estimate'
 import { summarize } from '../src/core/match/stats'
 import {
@@ -73,6 +76,110 @@ describe('sampleCounts', () => {
   })
 })
 
+/** Pattern law by a route of its own: walk the game tree with the legal moves and the CPDs, no joint table. */
+function treePatternLaw(net: KuhnNetwork<Rational>): Rational[] {
+  const { C1, C2, A1, A2, A3 } = net.cpds
+  const law = new Array<Rational>(PATTERN_SLOTS).fill(Rational.ZERO)
+  for (const c1 of CARDS) {
+    for (const c2 of CARDS) {
+      if (c1 === c2) continue
+      for (const a1 of ['mise', 'check'] as const) {
+        for (const a2 of legalA2(a1)) {
+          const a3s = legalA3(a1, a2)
+          for (const a3 of a3s.length === 0 ? (['aucun'] as const) : a3s) {
+            const p = C1.get({ C1: c1 })
+              .mul(C2.get({ C1: c1, C2: c2 }))
+              .mul(A1.get({ C1: c1, A1: a1 }))
+              .mul(A2.get({ C2: c2, A1: a1, A2: a2 }))
+              .mul(A3.get({ C1: c1, A1: a1, A2: a2, A3: a3 }))
+            const { revealedC1 } = resolve(c1, c2, a1, a2, a3)
+            const slot = patternIndex(c2, pathOf(a1, a2, a3 === 'aucun' ? null : a3), revealedC1)
+            law[slot] = law[slot]!.add(p)
+          }
+        }
+      }
+    }
+  }
+  return law
+}
+
+describe('samplePatternCounts', () => {
+  // Des profils qui rendent des motifs impossibles (theta_D = 0, phi_V = 0, J2 Nash ne couche jamais R...).
+  const profiles = [
+    ['trop_prudent', kuhnNetwork(RationalField, p1, p2)],
+    ['bluffeur', kuhnNetwork(RationalField, toP1Cpd(PRESETS.bluffeur), p2)],
+    ['Nash J1 (alpha = 1/6)', kuhnNetwork(RationalField, nashP1(Rational.of(1, 6)), p2)],
+  ] as const
+
+  it('les 24 probabilites de motif somment a 1 exactement et egalent celles de l\'arbre du jeu', () => {
+    for (const [, net] of profiles) {
+      const law = patternProbabilities(net)
+      expect(law).toHaveLength(PATTERN_SLOTS)
+      expect(law.reduce((s, p) => s.add(p), Rational.ZERO).cmp(Rational.ONE)).toBe(0)
+      const tree = treePatternLaw(net)
+      law.forEach((p, i) => expect(p.cmp(tree[i]!)).toBe(0))
+    }
+    expect(patternProbabilities(profiles[0][1]).filter((p) => !p.isZero()).length).toBeLessThanOrEqual(24)
+  })
+
+  it('ne tire jamais un motif de probabilite nulle', () => {
+    for (const [, net] of profiles) {
+      const law = patternProbabilities(net)
+      const counts = samplePatternCounts(net, 20000, mulberry32(7))
+      expect(counts.reduce((a, b) => a + b, 0)).toBe(20000)
+      counts.forEach((c, i) => {
+        if (law[i]!.isZero()) expect(c).toBe(0)
+      })
+    }
+  })
+
+  it('les effectifs d\'un grand echantillon sont a moins de 4 sigma de n p pour chaque motif', () => {
+    const n = 200000
+    for (const [, net] of profiles) {
+      const law = patternProbabilities(net)
+      const counts = samplePatternCounts(net, n, mulberry32(2026))
+      law.forEach((rat, i) => {
+        const p = rat.toNumber()
+        const sigma = Math.sqrt(n * p * (1 - p))
+        expect(Math.abs(counts[i]! - n * p)).toBeLessThanOrEqual(4 * sigma)
+      })
+    }
+  })
+
+  it('meme loi que les mains tirees une a une (sampleCounts), a 4 sigma pres', () => {
+    const net = kuhnNetwork(RationalField, p1, p2)
+    const n = 100000
+    const law = patternProbabilities(net)
+    const slow = sampleCounts(net, n, mulberry32(9))
+    law.forEach((rat, i) => {
+      const p = rat.toNumber()
+      expect(Math.abs(slow[i]! - n * p)).toBeLessThanOrEqual(4 * Math.sqrt(n * p * (1 - p)))
+    })
+  })
+
+  it('determinisme : meme graine, memes effectifs ; autre graine, autres effectifs', () => {
+    const net = kuhnNetwork(RationalField, p1, p2)
+    expect(samplePatternCounts(net, 1000, mulberry32(5))).toEqual(samplePatternCounts(net, 1000, mulberry32(5)))
+    expect(samplePatternCounts(net, 1000, mulberry32(5))).not.toEqual(samplePatternCounts(net, 1000, mulberry32(6)))
+  })
+
+  it('consomme exactement un nombre du flux par main', () => {
+    const net = kuhnNetwork(RationalField, p1, p2)
+    const used = mulberry32(3)
+    const ref = mulberry32(3)
+    samplePatternCounts(net, 123, used)
+    for (let i = 0; i < 123; i++) ref.next()
+    expect(used.next()).toBe(ref.next())
+  })
+
+  it('refuse un n qui n\'est pas un entier >= 1', () => {
+    const net = kuhnNetwork(RationalField, p1, p2)
+    for (const n of [0, -3, 2.5, Number.NaN]) {
+      expect(() => samplePatternCounts(net, n, mulberry32(1))).toThrow(RangeError)
+    }
+  })
+})
+
 describe('createRepetitionRunner', () => {
   it('un enregistrement a une entree par taille, dans l\'ordre, numerotee a partir de 1', () => {
     const runner = createRepetitionRunner(p1, p2, streamRng(3, 'reps'))
@@ -87,14 +194,14 @@ describe('createRepetitionRunner', () => {
     }
   })
 
-  it('un seul flux sequentiel : une repetition est exactement sampleCounts + naive + em sur le meme flux', () => {
+  it('un seul flux sequentiel : une repetition est exactement samplePatternCounts + naive + em sur le meme flux', () => {
     const net = kuhnNetwork(RationalField, p1, p2)
     const manual = streamRng(11, 'reps')
     const runner = createRepetitionRunner(p1, p2, streamRng(11, 'reps'))
     for (let r = 1; r <= 3; r++) {
       const rec = runner.next()
       rec.bySize.forEach((s, i) => {
-        const counts = sampleCounts(net, REPETITION_SIZES[i]!, manual)
+        const counts = samplePatternCounts(net, REPETITION_SIZES[i]!, manual)
         const e = em(counts)
         expect(s.size).toBe(REPETITION_SIZES[i])
         expect(s.naive).toEqual(naive(counts))
