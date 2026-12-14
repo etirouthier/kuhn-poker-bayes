@@ -14,7 +14,7 @@
 
   type Props = {
     player: Player
-    prefix: 've' | 'ct'
+    prefix: 've' | 'ct' | 'em'
     /** Nombre d'etapes de la trace. */
     total: number
     motion?: 'full' | 'reduced'

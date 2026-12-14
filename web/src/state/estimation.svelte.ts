@@ -29,6 +29,7 @@ import type { Rational } from '../core/num/rational'
 import { em, informativeCounts, naive, type EmResult, type InformativeCounts, type MaybeParams } from '../core/learn/estimate'
 import { DEFAULT_HISTORY_SIZE, HISTORY_SIZES, simulateHistory, type History } from '../core/learn/history'
 import { DEFAULT_SEED, SEED_MAX, streamRng } from '../core/rng'
+import { createPlayer } from './player.svelte'
 
 /** Ordre des pastilles de profil du module 2 (le profil Nash y est celui de alpha = 2/12, sans curseur alpha). */
 export const EST_PROFILE_ORDER = ['bluffeur', 'passif', 'trop_prudent', 'collant', 'nash', 'libre'] as const
@@ -145,6 +146,13 @@ export function estimation(): EstimationResult {
   }
   return cache
 }
+
+/**
+ * Lecteur de la courbe EM : une etape par iteration, de 0 a K (la trace de `estimation().em`). Au niveau du module,
+ * comme `vePlayer` : la bascule de langue ne le recree pas. EmCurve appelle `syncSituation(estSituationKey())`, donc
+ * changer un reglage remet l'iteration a 0, en pause ; rien n'est jamais programme a la creation (WEB-08).
+ */
+export const emPlayer = createPlayer(() => estimation().em.trace.length)
 
 /** Zone de statut du module (annonces polies de la section) : une seule, rendue par Estimation.svelte. */
 export const estStatus = $state({ text: '' })
