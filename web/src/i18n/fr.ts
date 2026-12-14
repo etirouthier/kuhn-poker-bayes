@@ -602,6 +602,8 @@ export const fr = {
     'Si un nuage se resserre autour d’une valeur différente du trait « vrai », l’estimateur est biaisé : avoir plus de données ne le corrige pas.',
   'est.rep.notconverged':
     '{k} répétitions sur {n} ont atteint {max} itérations avant le critère d’arrêt : avec des cartes cachées, l’EM converge lentement.',
+  'est.rep.emfailed':
+    'Pour {n} donnes, l’EM n’a pas abouti dans {k} répétitions : elles n’ont aucune estimation EM, ce qui n’est pas un manque de données.',
   'est.rep.naive.phi':
     'Pour φ, le naïf vaut 1 ou « aucune donnée » par construction : une carte n’est révélée après un check suivi d’une mise que si J1 suit.',
 
