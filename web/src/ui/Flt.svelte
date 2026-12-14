@@ -7,27 +7,36 @@
    * levent une RangeError au rendu : ils ne s'affichent jamais.
    */
   import { locale, t } from '../state/locale.svelte'
-  import { formatFloat } from './format'
+  import { formatFloat, formatSci } from './format'
 
   let {
     value,
     digits = 3,
     signed = false,
+    kind = 'plain',
     testid,
   }: {
     value: number | null
     digits?: number
     signed?: boolean
+    kind?: 'plain' | 'loglik' | 'sci'
     testid?: string
   } = $props()
 
   const view = $derived.by(() => {
     if (value === null) return null
     if (!Number.isFinite(value)) throw new RangeError(`Flt: non-finite value ${String(value)}`)
+    // `loglik` se rend comme `plain` : seul `digits`, fourni par l'appelant, change.
+    if (kind === 'sci') {
+      const sci = formatSci(value, locale.lang, digits)
+      const negative = sci.coefficient.startsWith('−')
+      const abs = negative ? sci.coefficient.slice(1) : sci.coefficient
+      return { sci, text: '', negative, plus: signed && value > 0, abs: `${abs} × 10^${sci.exponent}` }
+    }
     const text = formatFloat(value, digits, locale.lang, signed)
     const negative = text.startsWith('−')
     const plus = text.startsWith('+')
-    return { text, negative, plus, abs: negative || plus ? text.slice(1) : text }
+    return { sci: null, text, negative, plus, abs: negative || plus ? text.slice(1) : text }
   })
 
   // Texte lu par un lecteur d'ecran : « environ » toujours, comme pour Frac en decimale.
@@ -49,7 +58,9 @@
   </span>
 {:else}
   <span class="flt" role="math" aria-label={spoken} data-kind="float" data-value={String(value)} data-testid={testid}>
-    <span aria-hidden="true">≈ {view.text}</span>
+    <span aria-hidden="true">
+      {#if view.sci === null}≈ {view.text}{:else}≈ {view.plus ? '+' : ''}{view.sci.coefficient} × 10<sup>{view.sci.exponent}</sup>{/if}
+    </span>
   </span>
 {/if}
 
@@ -62,6 +73,10 @@
   }
   .flt[data-kind='float'] {
     font-style: italic;
+  }
+  .flt :global(sup) {
+    font-size: var(--size-label);
+    line-height: 0;
   }
   .none {
     display: inline-flex;

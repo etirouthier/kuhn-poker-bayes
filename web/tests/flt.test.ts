@@ -8,6 +8,7 @@ import { fr } from '../src/i18n/fr'
 import { setLocale } from '../src/state/locale.svelte'
 import { scenario } from '../src/state/scenario.svelte'
 import Flt from '../src/ui/Flt.svelte'
+import FltInterval from '../src/ui/FltInterval.svelte'
 
 function html(props: {
   value: number | null
@@ -19,10 +20,8 @@ function html(props: {
   return render(Flt, { props }).body
 }
 
-// RED : le composant n'existe pas encore, l'import est differe pour que seul ce test echoue.
-async function interval(props: { lo: number; hi: number; digits?: number; testid?: string }): Promise<string> {
-  const mod = await import('../src/ui/FltInterval.svelte')
-  return render(mod.default, { props }).body
+function interval(props: { lo: number; hi: number; digits?: number; testid?: string }): string {
+  return render(FltInterval, { props }).body
 }
 
 function visibleText(markup: string): string {
@@ -128,9 +127,9 @@ describe('Flt kind="sci" (notation scientifique)', () => {
 })
 
 describe('FltInterval (EST-08)', () => {
-  it('rend une seule marque « ≈ » devant [a ; b], avec U+00A0 devant « ; » en francais', async () => {
+  it('rend une seule marque « ≈ » devant [a ; b], avec U+00A0 devant « ; » en francais', () => {
     setLocale('fr')
-    const markup = await interval({ lo: 0.1, hi: 0.3 })
+    const markup = interval({ lo: 0.1, hi: 0.3 })
     expect(markup).toContain('[0,100\u00a0; 0,300]')
     expect(markup.match(/≈/g)).toHaveLength(1)
     expect(markup).toContain('data-kind="float"')
@@ -138,19 +137,20 @@ describe('FltInterval (EST-08)', () => {
     expect(markup).toContain('data-hi="0.3"')
     expect(markup).toContain('aria-label="environ [0,100\u00a0; 0,300]"')
     setLocale('en')
-    expect(visibleText(await interval({ lo: 0.1, hi: 0.3 }))).toBe('≈ [0.100; 0.300]')
+    expect(visibleText(interval({ lo: 0.1, hi: 0.3 }))).toBe('≈ [0.100; 0.300]')
   })
 
-  it('digits, signe U+2212 et testid', async () => {
+  it('digits, signe U+2212 et testid', () => {
     setLocale('en')
-    const markup = await interval({ lo: -0.25, hi: 0.5, digits: 2, testid: 'mt-ci' })
+    const markup = interval({ lo: -0.25, hi: 0.5, digits: 2, testid: 'mt-ci' })
     expect(visibleText(markup)).toBe('≈ [−0.25; 0.50]')
     expect(markup).toContain('data-testid="mt-ci"')
   })
 
-  it('leve une RangeError si une borne n est pas finie', async () => {
-    await expect(interval({ lo: Number.NaN, hi: 0.3 })).rejects.toThrow(RangeError)
-    await expect(interval({ lo: 0.1, hi: Number.POSITIVE_INFINITY })).rejects.toThrow(RangeError)
+  it('leve une RangeError si une borne n est pas finie', () => {
+    expect(() => interval({ lo: Number.NaN, hi: 0.3 })).toThrow(RangeError)
+    expect(() => interval({ lo: 0.1, hi: Number.POSITIVE_INFINITY })).toThrow(RangeError)
+    expect(() => interval({ lo: Number.NEGATIVE_INFINITY, hi: 0.3 })).toThrow(RangeError)
   })
 })
 

@@ -59,6 +59,21 @@ export function formatFloat(x: number, digits: number, lang: string, signed: boo
 }
 
 /**
+ * Scientific notation of a float, as the two parts Flt renders around "× 10": the coefficient (trailing zeros
+ * removed, decimal separator of the language) and the exponent (U+2212 for a negative one). `digits` is the
+ * number of significant digits. Used for tiny magnitudes (EM gain, stopping threshold).
+ */
+export function formatSci(x: number, lang: string, digits: number = 3): { coefficient: string; exponent: string } {
+  if (!Number.isFinite(x)) throw new RangeError(`formatSci: non-finite value ${String(x)}`)
+  const [mantissa, exp] = x.toExponential(digits - 1).split('e') as [string, string]
+  const trimmed = mantissa.includes('.') ? mantissa.replace(/\.?0+$/, '') : mantissa
+  return {
+    coefficient: trimmed.replace('.', decimalSeparator(lang)).replace('-', MINUS),
+    exponent: String(Number(exp)).replace('-', MINUS),
+  }
+}
+
+/**
  * Decimal text in the given language. `approx` is true iff the displayed decimal differs from
  * the value, i.e. n * 10^digits is not divisible by d. The "≈" marker and any "+" prefix are
  * rendered by the Frac component, not here.
