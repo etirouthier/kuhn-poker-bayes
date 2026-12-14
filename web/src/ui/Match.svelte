@@ -4,13 +4,14 @@
    * (graine, taille de l'historique) sans jamais la modifier : le rappel de graine est un texte et un lien vers les
    * reglages de #estimation, aucun champ n'est duplique (D-12, D-13). Elle ne lit pas le store du calculateur (D-03).
    * Titre, texte d'introduction, rappel, navigation interne, puis les sous-sections ; la table de meilleure
-   * reponse puis le match des quatre J2. Aucun nombre n'est ecrit ici : tout vient du moteur et du store.
+   * reponse, le match des quatre J2, la courbe du gain cumule et le parcours des donnes. Aucun nombre n'est ecrit ici : tout vient du moteur et du store.
    */
   import { untrack } from 'svelte'
   import { est } from '../state/estimation.svelte'
   import { locale, t } from '../state/locale.svelte'
   import { matchKey, syncMatchKey } from '../state/match.svelte'
   import BestResponseTable from './BestResponseTable.svelte'
+  import DealBrowser from './DealBrowser.svelte'
   import { formatCount } from './format'
   import GainCurve from './GainCurve.svelte'
   import MatchTable from './MatchTable.svelte'
@@ -36,11 +37,13 @@
     <a href="#match-reponse">{t('mt.nav.br')}</a>
     <a href="#match-partie">{t('mt.nav.play')}</a>
     <a href="#match-courbe">{t('mt.nav.curve')}</a>
+    <a href="#match-donnes">{t('mt.nav.deals')}</a>
   </nav>
 
   <BestResponseTable />
   <MatchTable />
   <GainCurve />
+  <DealBrowser />
 </section>
 
 <style>
