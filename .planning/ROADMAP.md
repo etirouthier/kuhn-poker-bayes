@@ -154,7 +154,7 @@ Plans:
   2. L'apprenant compare naïf, EM et vraie CPD avec le nombre de mains informatives par paramètre ; il voit une main cachée se découper en complétions pondérées à l'étape E, et suit la courbe de log-vraisemblance de l'EM, croissante jusqu'au critère d'arrêt.
   3. En répétant l'expérience 100 à 500 fois, l'apprenant voit le biais du naïf persister alors que la variance baisse.
   4. L'apprenant voit la meilleure réponse de J2 à la CPD estimée (« indifférent » et tirage au hasard entre actions égales), joue le match sur les mêmes donnes, et compare le gain de la stratégie préparée à Nash et à l'oracle, avec lignes d'espérance exactes et intervalle de confiance.
-**Plans**: 14/17 plans executed
+**Plans**: 15/17 plans executed
 
 Plans:
 **Wave 1**
@@ -184,7 +184,7 @@ Plans:
 - [x] 03-16-PLAN.md — E2e de la courbe EM et du graphique de comparaison (vague 6)
 
 **Wave 7** *(blocked on Wave 6 completion)*
-- [ ] 03-13-PLAN.md — Répétitions : nuage de points, table, annulation, état périmé (vague 7)
+- [x] 03-13-PLAN.md — Répétitions : nuage de points, table, annulation, état périmé (vague 7)
 
 **Wave 8** *(blocked on Wave 7 completion)*
 - [ ] 03-14-PLAN.md — Clôture : rejeu par la graine, 390 px, clavier, mouvement réduit, README (vague 8)
@@ -232,6 +232,6 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5
 |-------|----------------|--------|-----------|
 | 1. Socle vérifié et calculateur de J2 | 18/18 | In Progress | - |
 | 2. Module 1, inférence visualisée | 18/18 | In Progress | - |
-| 3. Module 2, estimation et match | 14/17 | In Progress | - |
+| 3. Module 2, estimation et match | 15/17 | In Progress | - |
 | 4. Module 3, posterior en ligne et partie humaine | 0/TBD | Not started | - |
 | 5. Agents, comparaison et visites guidées | 0/TBD | Not started | - |
