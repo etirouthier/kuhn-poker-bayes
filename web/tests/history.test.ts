@@ -83,6 +83,8 @@ describe('frequences des motifs contre l\'enumeration exacte', () => {
     const net = kuhnNetwork(RationalField, p1, p2)
     const exact = new Map<number, number>()
     for (const [a, p] of joint(net).entries()) {
+      // The joint table also lists assignments outside the game tree; they all have probability zero.
+      if (p.toNumber() === 0) continue
       const a3 = a.A3 === 'aucun' ? null : (a.A3 as 'suit' | 'couche')
       const path = pathOf(a.A1!, a.A2!, a3)
       const c1 = isHiddenPath(path) ? null : (a.C1 as 'V' | 'D' | 'R')
