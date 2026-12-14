@@ -243,3 +243,186 @@ test('les reglages du module 2 ne touchent pas le selecteur de la phase 1, et ne
     section.locator('[data-testid^="profile-"], [data-testid^="cursor-"], [data-testid^="p2-"]'),
   ).toHaveCount(0)
 })
+
+// Sous-sections #est-historique (EST-02) et #est-etape-e (EST-05) : l'historique paginé et filtrable, la vraie carte sur
+// demande, puis la découpe d'une main cachée aux paramètres de l'itération affichée par le lecteur EM. Les effectifs et les
+// poids sont lus dans les data-* (l'historique est rejoué par la graine) : aucun nombre estimé n'est écrit en dur.
+
+/** Entier au format de la langue de la page (français à l'ouverture), comme `formatCount`. */
+const frCount = (n: number): string => new Intl.NumberFormat('fr').format(n)
+/** Numéro d'origine d'une ligne de l'historique, lu dans son data-testid `est-hist-row-{n}`. */
+const rowNumber = async (row: import('@playwright/test').Locator): Promise<number> =>
+  Number(/est-hist-row-(\d+)$/.exec((await row.getAttribute('data-testid')) ?? '')?.[1])
+
+test('l\'historique résume les donnes cachées ; le filtre « carte cachée » ne garde que des cartes cachées et annonce les donnes', async ({
+  page,
+}) => {
+  await page.goto('./')
+  const section = page.locator('#est-historique')
+  const summary = section.getByTestId('est-hist-summary')
+  const hidden = Number(await summary.getAttribute('data-hidden'))
+  const total = Number(await summary.getAttribute('data-total'))
+  expect(hidden).toBeGreaterThan(25)
+  expect(total).toBeGreaterThan(hidden)
+  // Le résumé dit « {hidden} donnes sur {n} ont la carte de J1 cachée » : hors « J1 », les chiffres du texte sont ceux du moteur, dans l'ordre.
+  expect((((await summary.innerText()).replace('J1', '').match(/\d/g)) ?? []).join('')).toBe(`${hidden}${total}`)
+
+  const rows = section.locator('[data-testid^="est-hist-row-"]')
+  await expect(rows).toHaveCount(25)
+  expect(await rowNumber(rows.first())).toBe(1)
+
+  await section.getByTestId('est-hist-filter-hidden').check()
+  await expect(section.getByTestId('est-hist-filter-hidden')).toBeChecked()
+  await expect(rows).toHaveCount(25)
+  await expect(section.locator('[data-testid^="est-hist-row-"][data-hidden="false"]')).toHaveCount(0)
+  // Chaque cellule de la carte de J1 porte le mot « cachée » : jamais la seule couleur.
+  await expect(section.locator('[data-testid^="est-hist-c1-"]')).toHaveCount(25)
+  await expect(section.locator(`[data-testid^="est-hist-c1-"]:not(:has-text("${fr['est.c1.hidden']}"))`)).toHaveCount(0)
+
+  // Numéros d'origine croissants ; la pagination et la zone de statut annoncent les donnes affichées.
+  const first = await rowNumber(rows.first())
+  const last = await rowNumber(rows.last())
+  expect(last).toBeGreaterThan(first)
+  await expect(section.getByTestId('est-hist-page')).toHaveAttribute('data-page', '1')
+  await expect(page.locator('#estimation').getByTestId('est-status')).toHaveText(
+    fr['est.hist.range'].replace('{from}', frCount(first)).replace('{to}', frCount(last)),
+  )
+})
+
+test('les pages : « précédent » à la page 1 reste sur la page 1 (aria-disabled, clic forcé) ; « suivant » enchaîne sans trou', async ({
+  page,
+}) => {
+  await page.goto('./')
+  const section = page.locator('#est-historique')
+  const rows = section.locator('[data-testid^="est-hist-row-"]')
+  const pager = section.getByTestId('est-hist-page')
+  const prev = section.getByTestId('est-hist-prev')
+  const next = section.getByTestId('est-hist-next')
+
+  await section.getByTestId('est-hist-filter-hidden').check()
+  await expect(rows).toHaveCount(25)
+  expect(Number(await pager.getAttribute('data-pages'))).toBeGreaterThanOrEqual(2)
+  const last = await rowNumber(rows.last())
+
+  await expect(prev).toHaveAttribute('aria-disabled', 'true')
+  await expect(prev).not.toHaveAttribute('disabled', /.*/)
+  await prev.click({ force: true })
+  await expect(pager).toHaveAttribute('data-page', '1')
+  await expect(page.locator('#estimation').getByTestId('est-status')).toHaveText(fr['ctl.at.start'])
+
+  await next.click()
+  await expect(pager).toHaveAttribute('data-page', '2')
+  await expect(prev).not.toHaveAttribute('aria-disabled', /.*/)
+  // La 26e donne filtrée ouvre la page 2 : son numéro d'origine suit celui de la 25e.
+  expect(await rowNumber(rows.first())).toBeGreaterThan(last)
+  await expect(section.locator('[data-testid^="est-hist-row-"][data-hidden="false"]')).toHaveCount(0)
+})
+
+test('l\'interrupteur « vraie carte » est désactivé par défaut ; activé, il montre la carte et garde la mention « cachée »', async ({
+  page,
+}) => {
+  await page.goto('./')
+  const section = page.locator('#est-historique')
+  const reveal = section.getByTestId('est-hist-reveal')
+  await section.getByTestId('est-hist-filter-hidden').check()
+  const cells = section.locator('[data-testid^="est-hist-c1-"]')
+  await expect(cells).toHaveCount(25)
+  await expect(reveal).not.toBeChecked()
+  // Sans l'interrupteur, aucune vraie carte n'est dans la page.
+  await expect(section.locator('[data-testid^="est-hist-c1-"]', { hasText: /Valet|Dame|Roi/ })).toHaveCount(0)
+
+  await reveal.check()
+  await expect(reveal).toBeChecked()
+  await expect(section.locator('[data-testid^="est-hist-c1-"]', { hasText: /Valet|Dame|Roi/ })).toHaveCount(25)
+  await expect(section.locator(`[data-testid^="est-hist-c1-"]:not(:has-text("${fr['est.c1.hidden']}"))`)).toHaveCount(0)
+  await expect(section).not.toContainText('NaN')
+})
+
+test('le bouton « Étape E » d\'une ligne cachée choisit la donne : la ligne est marquée et le panneau montre la même donne', async ({
+  page,
+}) => {
+  await page.goto('./')
+  const section = page.locator('#est-historique')
+  const panel = page.getByTestId('est-e-panel')
+  await section.getByTestId('est-hist-filter-hidden').check()
+  const rows = section.locator('[data-testid^="est-hist-row-"]')
+  await expect(rows).toHaveCount(25)
+
+  const row = rows.nth(3)
+  const n = await rowNumber(row)
+  const c2 = (await row.locator('td').first().innerText()).trim()
+  await section.getByTestId(`est-hist-estep-${n}`).click()
+  await expect(page).toHaveURL(/#est-etape-e$/)
+  await expect(row).toContainText(fr['est.hist.selected'])
+  await expect(row).toHaveAttribute('aria-current', 'true')
+  await expect(panel).toHaveAttribute('data-n', String(n))
+  await expect(panel.getByTestId('est-e-moves')).toContainText(c2)
+  await expect(panel.getByTestId('est-e-which')).toContainText(`${frCount(n)}`)
+})
+
+test('l\'étape E découpe une main cachée : deux poids dont la somme est celle du total calculé, et les poids suivent le lecteur EM', async ({
+  page,
+}) => {
+  await page.goto('./')
+  const panel = page.getByTestId('est-e-panel')
+  await expect(panel).toHaveAttribute('data-state', 'hidden')
+  const weights = panel.locator('[data-testid^="est-e-weight-"]')
+  await expect(weights).toHaveCount(2)
+  const read = async (): Promise<number[]> => {
+    const values: number[] = []
+    for (let i = 0; i < 2; i++) values.push(Number(await weights.nth(i).getAttribute('data-value')))
+    return values
+  }
+  const before = await read()
+  const total = Number(await panel.getByTestId('est-e-total').getAttribute('data-value'))
+  expect(before.reduce((a, b) => a + b, 0)).toBeCloseTo(total, 12)
+  expect(total).toBeCloseTo(1, 9)
+  await expect(panel).toHaveAttribute('data-k', '0')
+
+  // Le lecteur EM avance de deux itérations : l'étape E est recalculée aux paramètres de l'itération affichée.
+  await page.getByTestId('em-next').click()
+  await page.getByTestId('em-next').click()
+  await expect(panel).toHaveAttribute('data-k', '2')
+  await expect(weights.first()).not.toHaveAttribute('data-value', String(before[0]))
+  const after = await read()
+  expect(after.reduce((a, b) => a + b, 0)).toBeCloseTo(Number(await panel.getByTestId('est-e-total').getAttribute('data-value')), 12)
+  await expect(panel).toContainText(fr['est.e.iter'].replace('{k}', '2'))
+})
+
+test('sans donne cachée (J1 ne mise jamais, J2 non plus après un check) : « rien à découper », filtre vide, boutons aria-disabled', async ({
+  page,
+}) => {
+  await page.goto('./')
+  const estimation = page.locator('#estimation')
+  for (const card of ['V', 'D', 'R']) {
+    await estimation.getByTestId(`est-j1-bet-${card}`).fill('0')
+    await estimation.getByTestId(`est-p2-bet-${card}`).fill('0')
+  }
+  const history = page.locator('#est-historique')
+  await expect(history.getByTestId('est-hist-summary')).toHaveAttribute('data-hidden', '0')
+  await expect(page.locator('#est-etape-e').getByText(fr['est.e.none.title'], { exact: true })).toBeVisible()
+  await expect(page.locator('#est-etape-e').getByText(fr['est.e.none.body'], { exact: true })).toBeVisible()
+  await expect(page.getByTestId('est-e-prev')).toHaveCount(0)
+
+  await history.getByTestId('est-hist-filter-hidden').check()
+  await expect(history.getByText(fr['est.hist.empty'], { exact: true })).toBeVisible()
+  await expect(history.getByTestId('est-hist-prev')).toHaveAttribute('aria-disabled', 'true')
+  await expect(history.getByTestId('est-hist-next')).toHaveAttribute('aria-disabled', 'true')
+  await expect(history.getByTestId('est-hist-prev')).not.toHaveAttribute('disabled', /.*/)
+  // Le focus reste sur le filtre choisi : rien n'est reconstruit sous les doigts.
+  await expect(history.getByTestId('est-hist-filter-hidden')).toBeFocused()
+  await expect(page.locator('#est-historique')).not.toContainText('NaN')
+  await expect(page.locator('#est-etape-e')).not.toContainText('NaN')
+})
+
+test('aucun « NaN » dans l\'historique ni dans l\'étape E, à l\'ouverture et en anglais', async ({ page }) => {
+  await page.goto('./')
+  await expect(page.locator('#est-historique')).not.toContainText('NaN')
+  await expect(page.locator('#est-etape-e')).not.toContainText('NaN')
+  await page.getByTestId('lang-toggle').click()
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en')
+  await expect(page.locator('#est-hist-title')).toHaveText(en['est.hist.title'])
+  await expect(page.locator('#est-e-title')).toHaveText(en['est.e.title'])
+  await expect(page.locator('#est-historique')).not.toContainText('NaN')
+  await expect(page.locator('#est-etape-e')).not.toContainText('NaN')
+})
