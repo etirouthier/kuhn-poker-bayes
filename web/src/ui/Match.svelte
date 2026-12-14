@@ -6,11 +6,23 @@
    * Titre, texte d'introduction, rappel, navigation interne, puis les sous-sections ; la table de meilleure
    * reponse puis le match des quatre J2. Aucun nombre n'est ecrit ici : tout vient du moteur et du store.
    */
+  import { untrack } from 'svelte'
   import { est } from '../state/estimation.svelte'
   import { locale, t } from '../state/locale.svelte'
+  import { matchKey, syncMatchKey } from '../state/match.svelte'
   import BestResponseTable from './BestResponseTable.svelte'
   import { formatCount } from './format'
+  import GainCurve from './GainCurve.svelte'
   import MatchTable from './MatchTable.svelte'
+
+  // Un autre match (graine, profil, reglages, taille) : la donne choisie, la donne ouverte et la page repartent de
+  // l'ouverture. L'ecriture est hors suivi : l'effet ne depend que de la cle du match.
+  $effect(() => {
+    matchKey()
+    untrack(() => {
+      syncMatchKey()
+    })
+  })
 </script>
 
 <section id="match" aria-labelledby="mt-title">
@@ -23,10 +35,12 @@
   <nav aria-label={t('mt.nav.aria')}>
     <a href="#match-reponse">{t('mt.nav.br')}</a>
     <a href="#match-partie">{t('mt.nav.play')}</a>
+    <a href="#match-courbe">{t('mt.nav.curve')}</a>
   </nav>
 
   <BestResponseTable />
   <MatchTable />
+  <GainCurve />
 </section>
 
 <style>

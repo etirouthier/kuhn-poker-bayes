@@ -52,8 +52,9 @@ test('le rappel de graine est un texte avec un lien vers les reglages, sans cham
   await page.goto('./')
   const match = page.locator('#match')
   await expect(match.getByTestId('mt-recap')).toBeVisible()
-  // Aucun champ de reglage de l'estimation ici ; les seules entrees de #match sont les pastilles de taille du match.
-  await expect(match.locator('input:not([name="mt-size"]), select, textarea')).toHaveCount(0)
+  // Aucun champ de reglage de l'estimation ici ; les seules entrees de #match sont les pastilles de taille du match et le
+  // curseur de donne de la courbe.
+  await expect(match.locator('input:not([name="mt-size"]):not([data-testid="mt-curve-scrub"]), select, textarea')).toHaveCount(0)
   const change = match.getByRole('link', { name: fr['mt.recap.change'], exact: true })
   await expect(change).toHaveAttribute('href', '#est-reglages')
   await change.click()

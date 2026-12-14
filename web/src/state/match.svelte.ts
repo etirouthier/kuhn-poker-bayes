@@ -26,12 +26,19 @@ import type { Rational } from '../core/num/rational'
 import { streamRng } from '../core/rng'
 import { estSituationKey, estimation, est } from './estimation.svelte'
 
+/** Donnes par page de la liste des donnes (#match-donnes). */
+export const DEALS_PAGE_SIZE = 25
+
 const defaults = () => ({
   /** Nombre de donnes du match. */
   size: DEFAULT_MATCH_SIZE as number,
-  /** Indice (0-based) de la donne choisie sur la courbe. */
-  deal: 0,
-  /** Donne ouverte dans la liste, `null` si aucune. */
+  /**
+   * Donne choisie sur la courbe : le nombre de donnes jouees, de 0 (avant la premiere) a `size`. La donne n (de 1 a
+   * `size`) est la n-ieme du tirage. A l'ouverture : la fin du match. Source unique du curseur de la courbe, de la ligne
+   * marquee de la table et du detail ouvert (T-03-33).
+   */
+  deal: DEFAULT_MATCH_SIZE as number,
+  /** Donne (de 1 a `size`) dont le detail est ouvert dans la liste, `null` si aucune. */
   open: null as number | null,
   /** Page de la liste des donnes, a partir de 1. */
   page: 1,
@@ -67,7 +74,101 @@ export function setMatchSize(n: number): void {
   if (!(MATCH_SIZES as readonly number[]).includes(n)) {
     throw new RangeError(`setMatchSize : taille ${n} absente de MATCH_SIZES (${MATCH_SIZES.join(', ')})`)
   }
-  mt.size = n
+  if (n !== mt.size) {
+    mt.size = n
+    // Un autre match : la donne choisie, la donne ouverte et la page repartent de l'ouverture.
+    mt.deal = n
+    mt.open = null
+    mt.page = 1
+  }
+  syncedKey = matchKey()
+}
+
+/** Dernier `matchKey()` vu par `syncMatchKey()` ; `null` tant qu'aucun appel n'a eu lieu. */
+let syncedKey: string | null = null
+
+/**
+ * Remet la donne choisie a la fin du match (`deal = size`), referme le detail et revient a la page 1 quand `matchKey()` a
+ * change depuis le dernier appel : l'ancienne donne n'existe plus ou ne designe plus la meme main. Le premier appel
+ * enregistre la cle sans rien remettre (l'etat d'ouverture est deja le bon). Une ecriture d'etat : jamais dans un
+ * `$derived` ni pendant un rendu. Les composants l'appellent depuis un `$effect` (`untrack`) ; `setMatchSize` fait la
+ * meme remise a zero lui-meme et enregistre la cle.
+ */
+export function syncMatchKey(): void {
+  const key = matchKey()
+  if (syncedKey === key) return
+  const first = syncedKey === null
+  syncedKey = key
+  if (first && mt.deal <= mt.size) return
+  mt.deal = mt.size
+  mt.open = null
+  mt.page = 1
+}
+
+/** Nombre de pages de la liste des donnes (au moins 1). */
+export function dealsPages(): number {
+  return Math.max(1, Math.ceil(mt.size / DEALS_PAGE_SIZE))
+}
+
+/** Page (a partir de 1) qui porte la donne `n` (a partir de 1). */
+export function pageOfDeal(n: number): number {
+  return Math.max(1, Math.ceil(n / DEALS_PAGE_SIZE))
+}
+
+/**
+ * Donne choisie, bornee a 0..size (un reglage vient de changer la taille et l'effet de remise a zero n'a pas encore
+ * tourne : la lecture ne sort jamais du match).
+ */
+export function chosenDeal(): number {
+  return Math.min(Math.max(mt.deal, 0), mt.size)
+}
+
+/** Donne ouverte, ou `null` ; une donne hors du match courant n'est pas ouverte. */
+export function openedDeal(): number | null {
+  return mt.open !== null && mt.open >= 1 && mt.open <= mt.size ? mt.open : null
+}
+
+/**
+ * Choisit la donne du curseur de la courbe, entier de 0 a `size` (RangeError sinon, l'etat reste). Quand un detail est
+ * ouvert, le curseur sur n >= 1 l'ouvre sur n et la liste saute a sa page ; sur 0 (avant la premiere donne) il n'y a
+ * rien a detailler et le detail se referme.
+ */
+export function setDeal(n: number): void {
+  if (!Number.isInteger(n) || n < 0 || n > mt.size) {
+    throw new RangeError(`setDeal : donne ${n} hors de 0..${mt.size}`)
+  }
+  mt.deal = n
+  if (mt.open === null) return
+  if (n >= 1) {
+    mt.open = n
+    mt.page = pageOfDeal(n)
+  } else {
+    mt.open = null
+  }
+}
+
+/** Ouvre le detail de la donne `n` (entier de 1 a `size`, RangeError sinon) : curseur sur n, liste a la page de n. */
+export function openDeal(n: number): void {
+  if (!Number.isInteger(n) || n < 1 || n > mt.size) {
+    throw new RangeError(`openDeal : donne ${n} hors de 1..${mt.size}`)
+  }
+  mt.deal = n
+  mt.open = n
+  mt.page = pageOfDeal(n)
+}
+
+/** Referme le detail ; la donne choisie reste. */
+export function closeDeal(): void {
+  mt.open = null
+}
+
+/** Page de la liste des donnes : entier de 1 a `dealsPages()` (RangeError sinon, la page reste). */
+export function setDealsPage(p: number): void {
+  const pages = dealsPages()
+  if (!Number.isInteger(p) || p < 1 || p > pages) {
+    throw new RangeError(`setDealsPage : page ${p} hors de 1..${pages}`)
+  }
+  mt.page = p
 }
 
 /** Strategies dont l'ecart a Nash est affiche (Nash est la reference, son ecart est nul par construction). */
@@ -142,4 +243,5 @@ export function resetMatch(): void {
   Object.assign(mt, defaults())
   cache = null
   matchCache = null
+  syncedKey = null
 }
