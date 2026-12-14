@@ -99,7 +99,8 @@ describe('concordance des trois methodes et du calculateur (INF-07)', () => {
       }
     }
     expect(compared).toBe(66 * 9)
-  })
+    // Calcul exact lourd (594 comparaisons) : au-dela des 5 s par defaut quand toute la suite tourne en parallele.
+  }, 30_000)
 
   it('observation impossible : une seule ligne z = 0, aucun posterior, rien a comparer au calculateur', () => {
     const net = kuhnNetwork(RationalField, parseCpd0(), NASH_P2)
