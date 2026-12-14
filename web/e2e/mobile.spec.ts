@@ -5,7 +5,7 @@ import { fr } from '../src/i18n/fr'
 // dans la situation qui affiche le tableau d'esperance le plus large (Collant, Roi, check).
 test.use({ viewport: { width: 390, height: 844 } })
 
-const ANCHORS = ['regles', 'main-jouable', 'reseau', 'calculateur', 'inference'] as const
+const ANCHORS = ['regles', 'main-jouable', 'reseau', 'calculateur', 'inference', 'estimation', 'match'] as const
 
 async function overflow(page: Page): Promise<{ scrollWidth: number; innerWidth: number }> {
   // Pas de global document/window : le projet de typage des e2e n'a pas la bibliotheque DOM.
@@ -42,7 +42,15 @@ test('390 px : aucun defilement horizontal a l ouverture ni apres chaque ancre',
     await expectNoHorizontalScroll(page, `a #${id}`)
   }
   const nav = page.getByRole('navigation', { name: fr['nav.aria'], exact: true })
-  for (const name of [fr['nav.rules'], fr['nav.hand'], fr['nav.network'], fr['nav.calculator'], fr['nav.inference']]) {
+  for (const name of [
+    fr['nav.rules'],
+    fr['nav.hand'],
+    fr['nav.network'],
+    fr['nav.calculator'],
+    fr['nav.inference'],
+    fr['nav.estimation'],
+    fr['nav.match'],
+  ]) {
     await nav.getByRole('link', { name, exact: true }).click()
     await expectNoHorizontalScroll(page, `apres le lien « ${name} »`)
   }
@@ -296,4 +304,234 @@ test('390 px : barres de controle, curseurs de J2 et effectifs cliquables garden
   await expectTouchTargets(page, [...p2Sliders, 'out-a2-suit', 'out-a2-couche', 'out-p2-nash'], 'point de vue exterieur')
   await page.getByTestId('p2-bet-V').fill('6')
   await expectNoHorizontalScroll(page, 'apres un changement de curseur de J2')
+})
+
+// ---- Module 2, sections #estimation et #match (WEB-01, WEB-05, WEB-08, phase 3) ----
+// Meme principe que pour #inference : on mesure le defilement de la page, les boites englobantes et les cibles tactiles ;
+// la qualite visuelle des tables (premiere colonne collante), la densite du nuage de points et l'usage au doigt des
+// curseurs restent controles a la main (human-check du plan 03-14).
+
+const EST_SUBSECTIONS = ['est-reglages', 'est-historique', 'est-comparaison', 'est-em', 'est-etape-e', 'est-repetitions'] as const
+const MATCH_SUBSECTIONS = ['match-reponse', 'match-partie', 'match-courbe', 'match-donnes'] as const
+/** Duree maximale d'un calcul de 100 repetitions (trois tailles d'historique) dans le navigateur, suite en parallele. */
+const REPETITIONS_MS = 90_000
+
+/** Chaque region defilante visible de #estimation et de #match reste dans la fenetre. */
+async function expectRegionsInWindow(page: Page, where: string) {
+  const { innerWidth } = await overflow(page)
+  const regions = page.locator('#estimation [role="region"], #match [role="region"]')
+  const count = await regions.count()
+  for (let i = 0; i < count; i += 1) {
+    const region = regions.nth(i)
+    if (!(await region.isVisible())) continue
+    const box = await boxOf(region, `region ${i}`)
+    expect(box.x, `${where} : region ${i} a gauche`).toBeGreaterThanOrEqual(-1)
+    expect(box.x + box.width, `${where} : region ${i} dans la fenetre`).toBeLessThanOrEqual(innerWidth + 1)
+  }
+}
+
+/** Page sans defilement horizontal, regions dans la fenetre, a chaque sous-section des deux modules. */
+async function expectModule2Fits(page: Page, where: string) {
+  for (const id of ['estimation', ...EST_SUBSECTIONS, 'match', ...MATCH_SUBSECTIONS]) {
+    await page.locator(`#${id}`).scrollIntoViewIfNeeded()
+    await expectNoHorizontalScroll(page, `${where}, a #${id}`)
+  }
+  await expectRegionsInWindow(page, where)
+}
+
+test('390 px : chaque sous-section du module 2, dans ses etats les plus larges, en francais puis en anglais, sans defilement horizontal', async ({
+  page,
+}) => {
+  test.setTimeout(240_000)
+  const problems = watch(page)
+  await page.goto('./')
+
+  const estIds = await page.locator('section[id^="est-"]').evaluateAll((els) => els.map((el) => el.id))
+  expect(estIds).toEqual([...EST_SUBSECTIONS])
+  const matchIds = await page.locator('section[id^="match-"]').evaluateAll((els) => els.map((el) => el.id))
+  expect(matchIds).toEqual([...MATCH_SUBSECTIONS])
+
+  await expectModule2Fits(page, 'a l\'ouverture')
+
+  // Etats les plus larges : 10 000 donnes, vraie carte affichee, tableau des iterations ouvert.
+  await page.getByTestId('est-n-10000').check()
+  await expect(page.getByTestId('est-hist-summary')).toHaveAttribute('data-total', '10000')
+  await expectModule2Fits(page, 'avec 10 000 donnes')
+  await page.getByTestId('est-hist-reveal').check()
+  await expectModule2Fits(page, 'avec la vraie carte affichee')
+  await page.getByTestId('est-em-table-toggle').click()
+  await expect(page.getByTestId('est-em-table-toggle')).toHaveAttribute('aria-expanded', 'true')
+  await expectModule2Fits(page, 'avec le tableau des iterations ouvert')
+
+  // Repetitions terminees : nuage de points, table de statistiques, phrase de lecture.
+  await page.getByTestId('est-rep-n-100').check()
+  await page.getByTestId('est-rep-run').click()
+  await expect(page.getByTestId('est-status')).toHaveText(fr['est.rep.done'].replace('{n}', '100'), {
+    timeout: REPETITIONS_MS,
+  })
+  await expect(page.getByTestId('est-rep-results')).toHaveAttribute('aria-busy', 'false')
+  await expectModule2Fits(page, 'avec les repetitions terminees')
+
+  // Detail d'une donne ouvert : l'etat le plus large de #match-donnes.
+  const open = page.getByTestId('mt-deals-open-1')
+  await boxOf(open, 'mt-deals-open-1')
+  await open.click()
+  await expect(page.getByTestId('mt-deal-detail')).toBeVisible()
+  await expectModule2Fits(page, 'avec le detail d\'une donne')
+
+  // Meme parcours en anglais : textes plus longs, memes bornes. Les etats ouverts sont gardes.
+  await page.getByTestId('lang-toggle').click()
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en')
+  await expectModule2Fits(page, 'en anglais')
+  expect(problems).toEqual([])
+})
+
+/**
+ * Pastilles radio du module 2 : la cible tactile est l'etiquette qui entoure l'entree (la petite pastille ronde de
+ * l'entree n'est pas la zone de clic). Au moins 44 px dans chaque sens, dans la fenetre.
+ */
+async function expectPillTargets(page: Page, ids: string[], where: string) {
+  const { innerWidth } = await overflow(page)
+  for (const id of ids) {
+    const pill = page.getByTestId(id).first().locator('xpath=ancestor::label[1]')
+    const box = await boxOf(pill, id)
+    expect(box.height, `${where} : hauteur de la pastille ${id}`).toBeGreaterThanOrEqual(TOUCH_MIN)
+    expect(box.width, `${where} : largeur de la pastille ${id}`).toBeGreaterThanOrEqual(TOUCH_MIN)
+    expect(box.x + box.width, `${where} : pastille ${id} dans la fenetre`).toBeLessThanOrEqual(innerWidth + 1)
+  }
+}
+
+test('390 px : les commandes du module 2 gardent des cibles de 44 px dans la fenetre', async ({ page }) => {
+  await page.goto('./')
+  const first = async (prefix: string): Promise<string> => {
+    const id = await page.locator(`[data-testid^="${prefix}"]`).first().getAttribute('data-testid')
+    if (id === null) throw new Error(`aucun element ${prefix}`)
+    return id
+  }
+  const sliders = ['bet-V', 'bet-D', 'bet-R', 'call-V', 'call-D', 'call-R'].flatMap((s) => [`est-j1-${s}`, `est-p2-${s}`])
+  await expectPillTargets(
+    page,
+    [
+      ...['bluffeur', 'passif', 'trop_prudent', 'collant', 'nash', 'libre'].map((p) => `est-profile-${p}`),
+      'est-n-100',
+      'est-rep-n-100',
+      'est-rep-param-theta_V',
+      'mt-size-1000',
+    ],
+    'pastilles du module 2',
+  )
+  await expectTouchTargets(
+    page,
+    [
+      ...sliders,
+      'est-p2-nash',
+      'est-seed',
+      'est-seed-new',
+      'est-hist-next',
+      await first('est-hist-estep-'),
+      'em-reset',
+      'em-prev',
+      'em-play',
+      'em-next',
+      'em-speed-slow',
+      'em-scrub',
+      'est-e-prev',
+      'est-e-next',
+      'est-rep-run',
+      await first('mt-deals-open-'),
+      'mt-deals-next',
+      'mt-curve-scrub',
+    ],
+    'module 2',
+  )
+  // Arreter un calcul : le bouton n'existe que pendant le calcul ; 500 repetitions laissent le temps de le mesurer.
+  await page.getByTestId('est-rep-n-500').check()
+  await page.getByTestId('est-rep-run').click()
+  await expectTouchTargets(page, ['est-rep-cancel'], 'arret du calcul')
+  await page.getByTestId('est-rep-cancel').click()
+  await expect(page.getByTestId('est-rep-cancelled')).toBeVisible()
+  await expectNoHorizontalScroll(page, 'apres l\'arret d\'un calcul')
+})
+
+test('390 px : les etiquettes directes des quatre courbes de gain ne se recouvrent pas, au defaut et au profil Nash', async ({
+  page,
+}) => {
+  await page.goto('./')
+  const labels = (): [string, Locator][] =>
+    (['em', 'naive', 'nash', 'oracle'] as const).map((id) => [
+      fr[`mt.s.${id}` as const],
+      page.getByTestId('mt-curve').getByTestId(`mt-curve-label-${id}`),
+    ])
+  for (const [name, locator] of labels()) await expect(locator, name).toHaveText(name)
+  await expectNoOverlap(labels(), 'courbes de gain, profil par defaut')
+  const { innerWidth } = await overflow(page)
+  for (const [name, locator] of labels()) {
+    const box = await boxOf(locator, name)
+    expect(box.x + box.width, `etiquette « ${name} » dans la fenetre`).toBeLessThanOrEqual(innerWidth + 1)
+  }
+
+  // Profil Nash : J1 joue comme l'equilibre, les quatre courbes sont les plus proches.
+  await page.getByTestId('est-profile-nash').check()
+  await expectNoOverlap(labels(), 'courbes de gain, profil Nash')
+  // Curseur de donne au debut : les courbes partent de zero, les etiquettes restent en place.
+  await page.getByTestId('mt-curve-scrub').fill('0')
+  await expectNoOverlap(labels(), 'courbes de gain, curseur a zero')
+})
+
+test('390 px : aucun bouton, lien ni libelle du module 2 ne coupe son texte, en francais', async ({ page }) => {
+  await page.goto('./')
+  // Etats ou les libelles sont les plus nombreux : vraie carte, tableau des iterations, detail d'une donne.
+  await page.getByTestId('est-hist-reveal').check()
+  await page.getByTestId('est-em-table-toggle').click()
+  await boxOf(page.getByTestId('mt-deals-open-1'), 'mt-deals-open-1')
+  await page.getByTestId('mt-deals-open-1').click()
+  await expect(page.getByTestId('mt-deal-detail')).toBeVisible()
+
+  // Pas de types DOM dans ce projet (tsconfig.node) : le strict necessaire est decrit ici.
+  type Rect = { left: number; right: number; width: number; height: number }
+  type Dom = {
+    nodeType: number
+    textContent: string | null
+    childNodes: ArrayLike<Dom>
+    ownerDocument: { createRange(): { selectNodeContents(node: Dom): void; getBoundingClientRect(): Rect } }
+    getBoundingClientRect(): Rect
+    scrollWidth: number
+    clientWidth: number
+    tagName: string
+  }
+  const cut = await page.locator('#estimation, #match').evaluateAll((roots) => {
+    const out: string[] = []
+    const label = (el: Dom): string => (el.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 60)
+    // Le texte d'un element tient dans sa boite : chaque noeud de texte visible reste entre ses bords gauche et droit
+    // (un texte coupe par overflow:hidden ou deborde garde sa mise en page, donc sa boite sort de l'element).
+    const textOutside = (el: Dom, host: Rect, node: Dom): boolean => {
+      for (const child of Array.from(node.childNodes)) {
+        if (child.nodeType === 3) {
+          if ((child.textContent ?? '').trim() === '') continue
+          const range = el.ownerDocument.createRange()
+          range.selectNodeContents(child)
+          const r = range.getBoundingClientRect()
+          if (r.left < host.left - 1 || r.right > host.right + 1) return true
+        } else if (child.nodeType === 1) {
+          const box = child.getBoundingClientRect()
+          // Un sous-arbre visuellement cache (1 px) n'est pas lu : seul ce que l'apprenant voit compte.
+          if (box.width <= 2 || box.height <= 2) continue
+          if (textOutside(el, host, child)) return true
+        }
+      }
+      return false
+    }
+    for (const root of roots) {
+      for (const node of Array.from(root.querySelectorAll('button, a, label'))) {
+        const el = node as unknown as Dom
+        const box = el.getBoundingClientRect()
+        if (box.width <= 2 || box.height <= 2) continue
+        // Les etiquettes de pastille portent une entree radio transparente qui deborde de 2 px : seul leur texte est mesure.
+        const clipped = el.tagName !== 'LABEL' && el.scrollWidth > el.clientWidth + 1
+        if (clipped || textOutside(el, box, el)) out.push(`${label(el)} (${el.scrollWidth} > ${el.clientWidth})`)
+      }
+    }
+    return out
+  })
+  expect(cut, 'textes coupes').toEqual([])
 })
