@@ -13,7 +13,9 @@
   import { locale, t } from '../state/locale.svelte'
   import { currentP1, scenario, selectProfile, setAlpha, setCursor } from '../state/scenario.svelte'
   import { formatDecimal, formatFraction } from './format'
+  import CursorGrid from './CursorGrid.svelte'
   import Frac from './Frac.svelte'
+  import ProfileGrid from './ProfileGrid.svelte'
 
   const PROFILES = ['nash', 'bluffeur', 'passif', 'trop_prudent', 'collant', 'libre'] as const satisfies readonly ProfileName[]
 
@@ -32,31 +34,38 @@
     return d.approx ? t('frac.approx', { x: d.text }) : d.text
   }
 
+  /** Les six curseurs de J1 dans l'ordre de la phase 1 : pour chaque carte, mise puis suit. */
+  const cells = $derived(
+    CARDS.flatMap((card) =>
+      (['bet', 'call'] as const).map((kind) => ({
+        kind,
+        card,
+        label: t(kind === 'bet' ? 'cursor.bet' : 'cursor.call', {
+          short: t(`card.${card}.short`),
+          name: t(`card.${card}.name`),
+        }),
+        value: scenario.cursors[kind][card],
+        testid: `cursor-${kind}-${card}`,
+      })),
+    ),
+  )
+
   function read(event: Event): number {
     return Number((event.currentTarget as HTMLInputElement).value)
   }
 </script>
 
 <div class="picker">
-  <fieldset class="profiles">
-    <legend>{t('profile.title')}</legend>
-    <div class="pills">
-      {#each PROFILES as name (name)}
-        <label class="pill" class:checked={scenario.profile === name}>
-          <input
-            type="radio"
-            name="profile"
-            value={name}
-            checked={scenario.profile === name}
-            data-testid="profile-{name}"
-            onchange={() => selectProfile(name)}
-          />
-          <span>{t(`profile.${name}.name`)}</span>
-        </label>
-      {/each}
-    </div>
-    <p class="why" aria-live="polite">{t(`profile.${scenario.profile}.why`)}</p>
-  </fieldset>
+  <ProfileGrid
+    profiles={PROFILES}
+    selected={scenario.profile}
+    name="profile"
+    legend={t('profile.title')}
+    testid={(p) => `profile-${p}`}
+    label={(p) => t(`profile.${p}.name`)}
+    why={t(`profile.${scenario.profile}.why`)}
+    onSelect={selectProfile}
+  />
 
   {#if scenario.profile === 'nash'}
     <label class="alpha">
@@ -74,32 +83,13 @@
     </label>
   {/if}
 
-  <div class="cursors" role="group" aria-label={t('cursor.group')}>
-    {#each CARDS as card (card)}
-      {#each ['bet', 'call'] as const as kind (kind)}
-        {@const k = scenario.cursors[kind][card]}
-        <label class="cell">
-          <span class="cell-label">
-            {t(kind === 'bet' ? 'cursor.bet' : 'cursor.call', {
-              short: t(`card.${card}.short`),
-              name: t(`card.${card}.name`),
-            })}
-          </span>
-          <input
-            type="range"
-            min="0"
-            max={CURSOR_DEN}
-            step="1"
-            value={k}
-            data-testid="cursor-{kind}-{card}"
-            aria-valuetext={valueText(k)}
-            oninput={(event) => setCursor(kind, card, read(event))}
-          />
-          <Frac value={Rational.of(k, CURSOR_DEN)} />
-        </label>
-      {/each}
-    {/each}
-  </div>
+  <CursorGrid
+    legend={t('cursor.group')}
+    {cells}
+    max={CURSOR_DEN}
+    onInput={(kind, card, k) => setCursor(kind as 'bet' | 'call', card, k)}
+    {valueText}
+  />
 
   <p class="hidden-line">
     {t('profile.hidden', { profile: profileName })}
@@ -115,61 +105,6 @@
     margin-top: var(--space-lg);
     max-width: 560px;
   }
-  .profiles {
-    min-width: 0;
-    margin: 0;
-    padding: 0;
-    border: 0;
-  }
-  legend {
-    padding: 0;
-    margin-bottom: var(--space-sm);
-    font-size: var(--size-label);
-    font-weight: var(--weight-semibold);
-    line-height: var(--lh-label);
-  }
-  .pills {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--space-sm);
-  }
-  .pill {
-    box-sizing: border-box;
-    display: flex;
-    align-items: center;
-    gap: var(--space-sm);
-    min-height: var(--touch-min);
-    padding: 0 var(--space-md);
-    border: 1px solid var(--border-strong);
-    border-radius: var(--radius-pill);
-    background: var(--surface);
-    cursor: pointer;
-  }
-  .pill:hover {
-    background: var(--panel);
-  }
-  .pill.checked {
-    padding: 0 calc(var(--space-md) - 1px);
-    border: 2px solid var(--accent);
-    background: var(--accent-soft);
-    font-weight: var(--weight-semibold);
-  }
-  .pill input {
-    flex: none;
-    margin: 0;
-    accent-color: var(--accent);
-  }
-  .pill:has(input:focus-visible) {
-    outline: 2px solid var(--accent);
-    outline-offset: 2px;
-  }
-  .why {
-    margin: var(--space-sm) 0 0;
-    font-size: var(--size-label);
-    font-weight: var(--weight-regular);
-    line-height: var(--lh-label);
-    color: var(--text-muted);
-  }
   .alpha {
     display: block;
     font-size: var(--size-label);
@@ -177,28 +112,6 @@
   }
   .alpha-text {
     display: block;
-  }
-  .cursors {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--space-md) var(--space-sm);
-  }
-  .cell {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-xs);
-    min-width: 0;
-    max-width: 172px;
-  }
-  .cell-label {
-    font-size: var(--size-label);
-    font-weight: var(--weight-regular);
-    line-height: var(--lh-label);
-  }
-  @media (min-width: 480px) {
-    .cell {
-      max-width: none;
-    }
   }
   input[type='range'] {
     box-sizing: border-box;
@@ -213,10 +126,5 @@
     font-size: var(--size-label);
     font-weight: var(--weight-regular);
     line-height: var(--lh-label);
-  }
-  @media (min-width: 640px) {
-    .pills {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
   }
 </style>

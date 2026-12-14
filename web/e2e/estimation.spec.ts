@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { DEFAULT_SEED, SEED_MAX } from '../src/core/rng'
 import { en } from '../src/i18n/en'
 import { fr } from '../src/i18n/fr'
 
@@ -63,4 +64,182 @@ test('la bascule de langue garde les valeurs et traduit la section', async ({ pa
   await expect(em).toHaveAttribute('data-value', value!)
   await expect(section.getByTestId('est-cmp-phi_V-naive')).toContainText(en['est.nodata'])
   await expect(section).not.toContainText('NaN')
+})
+
+// Sous-section #est-reglages (EST-01, WEB-05) : profil de J1, curseurs, J2, nombre de donnes, graine. Les valeurs estimees
+// sont lues dans data-value ; aucun nombre n'est ecrit en dur (l'historique est rejoue par la graine).
+
+/** Texte de l'erreur de graine, tel que le dictionnaire le donne (le maximum vient du moteur). */
+const SEED_INVALID = fr['est.seed.invalid'].replace('{max}', String(SEED_MAX))
+
+test('la graine rejoue le meme historique : 12345 change la valeur, la graine par defaut la rend', async ({ page }) => {
+  await page.goto('./')
+  const section = page.locator('#estimation')
+  const seed = section.getByTestId('est-seed')
+  const em = section.getByTestId('est-cmp-theta_V-em')
+  await expect(seed).toHaveValue(String(DEFAULT_SEED))
+  const original = await em.getAttribute('data-value')
+  expect(original).not.toBeNull()
+
+  await seed.fill('12345')
+  await seed.press('Enter')
+  await expect(seed).toHaveValue('12345')
+  await expect(seed).toHaveAttribute('aria-invalid', 'false')
+  await expect(em).not.toHaveAttribute('data-value', original!)
+  await expect(section.getByTestId('est-status')).toHaveText(fr['est.seed.changed'].replace('{seed}', '12345'))
+
+  await seed.fill(String(DEFAULT_SEED))
+  await seed.press('Enter')
+  await expect(em).toHaveAttribute('data-value', original!)
+})
+
+test('graine invalide : la precedente reste, aria-invalid, message et annonce ; les bornes 0 et 4294967295 passent', async ({
+  page,
+}) => {
+  await page.goto('./')
+  const section = page.locator('#estimation')
+  const seed = section.getByTestId('est-seed')
+  const em = section.getByTestId('est-cmp-theta_V-em')
+  const original = await em.getAttribute('data-value')
+  expect(original).not.toBeNull()
+
+  // Texte, vide, negatif, un de plus que le maximum : tous refuses, la graine active reste lisible dans le champ.
+  for (const typed of ['abc', '', '-5', '4294967296']) {
+    await seed.fill(typed)
+    await seed.press('Tab')
+    await expect(seed, `« ${typed} »`).toHaveAttribute('aria-invalid', 'true')
+    await expect(section.getByTestId('est-seed-error')).toContainText(SEED_INVALID)
+    await expect(section.getByTestId('est-status')).toHaveText(SEED_INVALID)
+    await expect(seed).toHaveValue(String(DEFAULT_SEED))
+    await expect(em).toHaveAttribute('data-value', original!)
+  }
+
+  for (const edge of ['0', '4294967295']) {
+    await seed.fill(edge)
+    await seed.press('Enter')
+    await expect(seed, edge).toHaveValue(edge)
+    await expect(seed).toHaveAttribute('aria-invalid', 'false')
+    await expect(section.getByTestId('est-seed-error')).toHaveCount(0)
+  }
+})
+
+test('Nouveau tirage ecrit une graine visible, annonce le changement, et la meme graine rejoue le meme historique', async ({
+  page,
+}) => {
+  await page.goto('./')
+  const section = page.locator('#estimation')
+  const seed = section.getByTestId('est-seed')
+  const em = section.getByTestId('est-cmp-theta_V-em')
+  const before = await seed.inputValue()
+
+  await section.getByTestId('est-seed-new').click()
+  await expect(seed).not.toHaveValue(before)
+  const drawn = await seed.inputValue()
+  expect(drawn).toMatch(/^\d{1,10}$/)
+  expect(Number(drawn)).toBeLessThanOrEqual(SEED_MAX)
+  await expect(seed).toHaveAttribute('aria-invalid', 'false')
+  await expect(section.getByTestId('est-status')).toHaveText(fr['est.seed.changed'].replace('{seed}', drawn))
+  const replayed = await em.getAttribute('data-value')
+  expect(replayed).not.toBeNull()
+
+  // La graine tiree est copiable : la saisir a la main redonne exactement le meme historique.
+  await seed.fill(String(DEFAULT_SEED))
+  await seed.press('Enter')
+  await expect(em).not.toHaveAttribute('data-value', replayed!)
+  await seed.fill(drawn)
+  await seed.press('Enter')
+  await expect(em).toHaveAttribute('data-value', replayed!)
+})
+
+test('le nombre de donnes recalcule la table ; 10 000 donnes reste sous 2 s', async ({ page }) => {
+  await page.goto('./')
+  const section = page.locator('#estimation')
+  const em = section.getByTestId('est-cmp-theta_V-em')
+  await expect(section.getByTestId('est-n-1000')).toBeChecked()
+  const at1000 = await em.getAttribute('data-value')
+
+  await section.getByTestId('est-n-100').check()
+  await expect(section.getByTestId('est-n-100')).toBeChecked()
+  await expect(em).not.toHaveAttribute('data-value', at1000!)
+  await expect(section.getByTestId('est-status')).toContainText(new RegExp(fr['est.status.history'].split('{n}')[0]!.trim()))
+  const at100 = await em.getAttribute('data-value')
+
+  const start = Date.now()
+  await section.getByTestId('est-n-10000').check()
+  await expect(section.getByTestId('est-n-10000')).toBeChecked()
+  await expect(em).not.toHaveAttribute('data-value', at100!, { timeout: 2000 })
+  expect(Date.now() - start).toBeLessThan(2000)
+})
+
+test('J2 ne misant jamais apres un check : l\'avertissement apparait, phi_V de l\'EM est « aucune donnee », Remettre Nash le retire', async ({
+  page,
+}) => {
+  await page.goto('./')
+  const section = page.locator('#estimation')
+  const warn = section.getByTestId('est-nodata-warn')
+  await expect(warn).toHaveCount(0)
+  await expect(section.getByTestId('est-p2-nash')).toBeVisible()
+  await expect(section.getByText(fr['out.p2.isnash'], { exact: true })).toBeVisible()
+
+  for (const card of ['V', 'D', 'R']) await section.getByTestId(`est-p2-bet-${card}`).fill('0')
+  await expect(warn).toBeVisible()
+  await expect(warn).toHaveAttribute('data-params', 'phi_V,phi_D,phi_R')
+  await expect(section.getByTestId('est-cmp-phi_V-em')).toHaveAttribute('data-kind', 'none')
+  await expect(section.getByText(fr['out.p2.isnash'], { exact: true })).toHaveCount(0)
+  // Le module continue de fonctionner : la ligne de theta reste un flottant.
+  await expect(section.getByTestId('est-cmp-theta_V-em')).toHaveAttribute('data-kind', 'float')
+
+  await section.getByTestId('est-p2-nash').click()
+  await expect(warn).toHaveCount(0)
+  await expect(section.getByText(fr['out.p2.isnash'], { exact: true })).toBeVisible()
+})
+
+test('toucher un curseur de J1 coche « Libre » et recalcule la vraie valeur ; un profil replace les six curseurs', async ({
+  page,
+}) => {
+  await page.goto('./')
+  const section = page.locator('#estimation')
+  await expect(section.getByTestId('est-profile-trop_prudent')).toBeChecked()
+
+  await section.getByTestId('est-j1-call-D').fill('3')
+  await expect(section.getByTestId('est-profile-libre')).toBeChecked()
+  await expect(section.getByTestId('est-j1-call-D')).toHaveValue('3')
+  await expect(section.getByTestId('est-cmp-phi_D-true')).toHaveAttribute('data-value', '1/4')
+
+  await section.getByTestId('est-profile-bluffeur').check()
+  await expect(section.getByTestId('est-profile-bluffeur')).toBeChecked()
+  await expect(section.getByTestId('est-j1-call-D')).not.toHaveValue('3')
+  // Les curseurs vont de 0 a 12 par pas de 1.
+  const slider = section.getByTestId('est-j1-bet-V')
+  await expect(slider).toHaveAttribute('min', '0')
+  await expect(slider).toHaveAttribute('max', '12')
+  await expect(slider).toHaveAttribute('step', '1')
+  // Le testid est sur la radio : le texte « rien a exploiter » est dans la pastille (son label parent), jamais en couleur seule.
+  await expect(section.getByTestId('est-profile-nash').locator('..')).toContainText(fr['est.j1.nash.tag'])
+})
+
+test('les reglages du module 2 ne touchent pas le selecteur de la phase 1, et ne reprennent aucun de ses data-testid', async ({
+  page,
+}) => {
+  await page.goto('./')
+  const section = page.locator('#estimation')
+  const phase1 = page.locator('#calculateur')
+  await expect(phase1.getByTestId('profile-nash')).toBeChecked()
+  const readCursors = async (): Promise<string[]> => {
+    const values: string[] = []
+    for (const kind of ['bet', 'call']) {
+      for (const card of ['V', 'D', 'R']) values.push(await phase1.getByTestId(`cursor-${kind}-${card}`).inputValue())
+    }
+    return values
+  }
+  const cursors = await readCursors()
+
+  await section.getByTestId('est-profile-bluffeur').check()
+  await section.getByTestId('est-j1-bet-V').fill('0')
+  await expect(phase1.getByTestId('profile-nash')).toBeChecked()
+  expect(await readCursors()).toEqual(cursors)
+
+  await expect(
+    section.locator('[data-testid^="profile-"], [data-testid^="cursor-"], [data-testid^="p2-"]'),
+  ).toHaveCount(0)
 })
