@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { Rational } from '../src/core/num/rational'
-import { DECIMAL_DIGITS, decimalSeparator, formatDecimal, formatFraction } from '../src/ui/format'
+import { DECIMAL_DIGITS, decimalSeparator, formatDecimal, formatFloat, formatFraction, formatSci } from '../src/ui/format'
 
 const of = Rational.of
 
@@ -46,5 +46,57 @@ describe('formatFraction', () => {
   it('den est null pour un entier', () => {
     expect(formatFraction(of(2))).toEqual({ sign: '', num: '2', den: null })
     expect(formatFraction(Rational.ZERO)).toEqual({ sign: '', num: '0', den: null })
+  })
+})
+
+describe('formatFloat', () => {
+  it('arrondit par toFixed avec le separateur de la langue', () => {
+    expect(formatFloat(0.5, 3, 'fr')).toBe('0,500')
+    expect(formatFloat(0.5, 3, 'en')).toBe('0.500')
+    expect(formatFloat(1 / 3, 2, 'en')).toBe('0.33')
+    expect(formatFloat(2, 0, 'fr')).toBe('2')
+  })
+
+  it('ecrit le signe moins en U+2212 et « + » seulement si signed et positif', () => {
+    expect(formatFloat(-0.25, 3, 'en')).toBe('−0.250')
+    expect(formatFloat(0.25, 3, 'en', true)).toBe('+0.250')
+    expect(formatFloat(0.25, 3, 'en')).toBe('0.250')
+    expect(formatFloat(-0.25, 3, 'en', true)).toBe('−0.250')
+  })
+
+  it('n ecrit aucun signe quand le texte arrondi est nul', () => {
+    expect(formatFloat(-0.0004, 3, 'fr')).toBe('0,000')
+    expect(formatFloat(0.0004, 3, 'fr', true)).toBe('0,000')
+    expect(formatFloat(-0, 3, 'en', true)).toBe('0.000')
+  })
+
+  it('leve une RangeError pour une valeur non finie', () => {
+    expect(() => formatFloat(Number.NaN, 3, 'fr')).toThrow(RangeError)
+    expect(() => formatFloat(Number.POSITIVE_INFINITY, 3, 'fr')).toThrow(RangeError)
+    expect(() => formatFloat(Number.NEGATIVE_INFINITY, 3, 'en')).toThrow(RangeError)
+  })
+})
+
+describe('formatSci', () => {
+  it('coefficient sans zeros finaux, exposant negatif en U+2212', () => {
+    expect(formatSci(1e-9, 'fr')).toEqual({ coefficient: '1', exponent: '−9' })
+    expect(formatSci(3.25e-8, 'en', 3)).toEqual({ coefficient: '3.25', exponent: '−8' })
+    expect(formatSci(3.2e-8, 'en')).toEqual({ coefficient: '3.2', exponent: '−8' })
+  })
+
+  it('separateur de la langue, exposant positif sans signe', () => {
+    expect(formatSci(3.25e-8, 'fr', 3).coefficient).toBe('3,25')
+    expect(formatSci(1250, 'en', 3)).toEqual({ coefficient: '1.25', exponent: '3' })
+  })
+
+  it('zero, valeur negative, nombre de chiffres', () => {
+    expect(formatSci(0, 'fr')).toEqual({ coefficient: '0', exponent: '0' })
+    expect(formatSci(-4.5e-3, 'fr')).toEqual({ coefficient: '−4,5', exponent: '−3' })
+    expect(formatSci(1.23456e-5, 'en', 2)).toEqual({ coefficient: '1.2', exponent: '−5' })
+  })
+
+  it('leve une RangeError pour une valeur non finie', () => {
+    expect(() => formatSci(Number.NaN, 'fr')).toThrow(RangeError)
+    expect(() => formatSci(Number.POSITIVE_INFINITY, 'fr')).toThrow(RangeError)
   })
 })

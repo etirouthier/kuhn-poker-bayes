@@ -43,6 +43,37 @@ export function formatFraction(r: Rational): { sign: '' | '−'; num: string; de
 }
 
 /**
+ * Text of a floating-point estimate (module 2), fixed to `digits` decimals in the language of the reader.
+ * A float is never exact: the "≈" marker is rendered by the Flt component, not here. A value that rounds to
+ * zero carries no sign (no "−0,000"); "+" is written only when `signed` and the rounded value is positive.
+ * A non-finite value is a bug of the caller (absent data is `null`, handled by Flt), never displayed (D-06).
+ */
+export function formatFloat(x: number, digits: number, lang: string, signed: boolean = false): string {
+  if (!Number.isFinite(x)) throw new RangeError(`formatFloat: non-finite value ${String(x)}`)
+  const fixed = x.toFixed(digits)
+  const zero = !/[1-9]/.test(fixed)
+  const text = fixed.replace('-', '').replace('.', decimalSeparator(lang))
+  if (zero) return text
+  if (x < 0) return MINUS + text
+  return signed ? '+' + text : text
+}
+
+/**
+ * Scientific notation of a float, as the two parts Flt renders around "× 10": the coefficient (trailing zeros
+ * removed, decimal separator of the language) and the exponent (U+2212 for a negative one). `digits` is the
+ * number of significant digits. Used for tiny magnitudes (EM gain, stopping threshold).
+ */
+export function formatSci(x: number, lang: string, digits: number = 3): { coefficient: string; exponent: string } {
+  if (!Number.isFinite(x)) throw new RangeError(`formatSci: non-finite value ${String(x)}`)
+  const [mantissa, exp] = x.toExponential(digits - 1).split('e') as [string, string]
+  const trimmed = mantissa.includes('.') ? mantissa.replace(/\.?0+$/, '') : mantissa
+  return {
+    coefficient: trimmed.replace('.', decimalSeparator(lang)).replace('-', MINUS),
+    exponent: String(Number(exp)).replace('-', MINUS),
+  }
+}
+
+/**
  * Decimal text in the given language. `approx` is true iff the displayed decimal differs from
  * the value, i.e. n * 10^digits is not divisible by d. The "≈" marker and any "+" prefix are
  * rendered by the Frac component, not here.
