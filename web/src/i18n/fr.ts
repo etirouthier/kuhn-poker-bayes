@@ -154,6 +154,7 @@ export const fr = {
 
   // Module Inférence (02-UI-SPEC.md). Aucun nombre du jeu dans les textes ; U+00A0 devant « : ».
   'nav.inference': 'Inférence',
+  'nav.estimation': 'Estimation',
   'inf.title': 'Inférence : comment le posterior se calcule',
   'inf.lead':
     'Le calculateur donne le posterior de la carte de J1. Ici, on regarde comment il se calcule, de trois façons exactes qui donnent la même fraction, puis on change de point de vue.',
@@ -421,6 +422,38 @@ export const fr = {
   'out.impossible':
     'Avec ces deux stratégies, la séquence observée ne peut pas se produire : la masse totale vaut 0, il n’y a donc pas de probabilité à calculer. Changez un coup observé, une probabilité de J2 ou le profil de J1.',
   'out.reason.fold.j2': 'J2 se couche',
+
+  'est.title': 'Estimation : apprendre J1 depuis un historique',
+  'est.lead':
+    'J1 joue toujours de la même façon, mais on ne connaît pas sa stratégie. On observe un historique de donnes. Quand une main se termine par une couche, la carte de J1 reste cachée. On estime alors sa CPD de deux façons : en comptant seulement les cartes révélées (le naïf), ou en pondérant les cartes cachées (l’EM).',
+  'est.nonbayes':
+    'Ce module n’est pas bayésien : l’EM cherche le maximum de vraisemblance, sans prior. Le prior arrive au module 3.',
+  'est.nav.aria': 'Parties du module Estimation',
+  'est.nav.compare': 'Comparaison',
+
+  'est.cmp.title': 'Naïf, EM et vraie CPD',
+  'est.cmp.lead':
+    'Le naïf ne compte que les donnes où la carte de J1 a été montrée. L’EM utilise toutes les donnes et pèse les cartes cachées.',
+  'est.kind.exact': 'exact (fraction)',
+  'est.kind.float': 'estimation (≈, virgule flottante)',
+  'est.kind.float.note':
+    '≈ signifie « valeur approchée ». Les nombres en italique, sous le badge pointillé, sont calculés en virgule flottante : ce sont des estimations, pas des fractions exactes. Ils ne suivent pas la bascule fraction/décimal.',
+  'est.cmp.caption': 'Vraie valeur, estimation naïve et estimation EM de chacun des six paramètres',
+  'est.col.param': 'Paramètre',
+  'est.col.true': 'Vraie valeur',
+  'est.col.naive': 'Naïf',
+  'est.col.em': 'EM',
+  'est.col.nnaive': 'Mains informatives (naïf)',
+  'est.col.wem': 'Poids total (EM)',
+  'est.col.def':
+    'Une main est informative pour un paramètre si sa carte de J1 est révélée et si J1 a eu à jouer ce coup. Le poids total de l’EM additionne les poids des cartes cachées.',
+  'est.param.bet': 'J1 mise avec {card}',
+  'est.param.call': 'J1 suit avec {card}',
+  'est.nodata.long': 'Aucune main informative : ce paramètre ne peut pas être estimé avec cet historique.',
+
+  'est.em.error':
+    'L’EM s’est arrêté : une donne devient impossible avec les paramètres de l’itération {k}. Choisissez un autre profil de J1 ou une autre graine.',
+  'est.em.bug': 'La log-vraisemblance a baissé : c’est un bogue du simulateur, pas une propriété de l’EM.',
 }
 
 export type MessageKey = keyof typeof fr

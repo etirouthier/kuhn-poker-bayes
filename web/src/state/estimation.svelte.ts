@@ -1,0 +1,161 @@
+/**
+ * Store du module 2 (Estimation) : l'etat propre de l'experience, jamais partage avec le calculateur (D-03).
+ * Ce module n'importe ni le store du scenario ni celui de la langue : changer un reglage ici ne touche pas la
+ * phase 1, et inversement ; la langue ne change aucun nombre.
+ *
+ * Etat : vrai J1 (profil et six curseurs entiers sur 12, defaut « trop prudent », D-01), strategie de J2 qui produit
+ * l'historique (Nash par defaut), nombre de donnes et graine. La vraie CPD de J1 reste en douziemes entiers : elle
+ * n'est convertie en rationnels exacts (`Rational.of(k, 12)`) que par `toP1Cpd`, jamais en flottant (EST-01).
+ *
+ * Un reglage hors grille leve RangeError avant toute ecriture : jamais d'arrondi silencieux (WEB-05).
+ *
+ * Calcul : historique, naif et EM sont recalcules de facon synchrone et memoises par cle de situation (RESEARCH,
+ * « Anti-Patterns ») ; deux lectures sans changement de reglage renvoient le meme objet. Les mains (jusqu'a 10 000)
+ * restent un tableau ordinaire, jamais un `$state` profond.
+ */
+import type { Card, P1Cpd } from '../core/kuhn/network'
+import {
+  CURSOR_DEN,
+  NASH_P2_CURSORS,
+  PRESETS,
+  assertGridValue,
+  nashCursors,
+  toP1Cpd,
+  toP2Cpd,
+  type Cursors,
+  type ProfileName,
+} from '../core/kuhn/presets'
+import type { Rational } from '../core/num/rational'
+import { em, informativeCounts, naive, type EmResult, type InformativeCounts, type MaybeParams } from '../core/learn/estimate'
+import { DEFAULT_HISTORY_SIZE, HISTORY_SIZES, simulateHistory, type History } from '../core/learn/history'
+import { DEFAULT_SEED, SEED_MAX, streamRng } from '../core/rng'
+
+/** Ordre des pastilles de profil du module 2 (le profil Nash y est celui de alpha = 2/12, sans curseur alpha). */
+export const EST_PROFILE_ORDER = ['bluffeur', 'passif', 'trop_prudent', 'collant', 'nash', 'libre'] as const
+/** alpha = 2/12 = 1/6 : le profil Nash du module 2. */
+export const EST_NASH_ALPHA_K = 2
+
+export type ParamId = 'theta_V' | 'theta_D' | 'theta_R' | 'phi_V' | 'phi_D' | 'phi_R'
+/** Ordre d'affichage : theta_V, theta_D, theta_R, phi_V, phi_D, phi_R. */
+export const PARAM_IDS: readonly ParamId[] = ['theta_V', 'theta_D', 'theta_R', 'phi_V', 'phi_D', 'phi_R']
+
+/** theta = J1 mise (`bet`), phi = J1 suit apres un check puis une mise de J2 (`call`). */
+export function paramParts(id: ParamId): { kind: 'bet' | 'call'; card: Card } {
+  const [symbol, card] = id.split('_') as ['theta' | 'phi', Card]
+  return { kind: symbol === 'theta' ? 'bet' : 'call', card }
+}
+
+/** Copie profonde : assigner PRESETS tel quel ferait ecrire les curseurs dans la table de reference. */
+function copyCursors(c: Cursors): Cursors {
+  return { bet: { ...c.bet }, call: { ...c.call } }
+}
+
+const defaults = () => ({
+  profile: 'trop_prudent' as ProfileName,
+  j1: copyCursors(PRESETS.trop_prudent),
+  p2: copyCursors(NASH_P2_CURSORS),
+  size: DEFAULT_HISTORY_SIZE as number,
+  seed: DEFAULT_SEED,
+})
+
+export const est = $state(defaults())
+
+export function setEstProfile(name: ProfileName): void {
+  if (name === 'nash') est.j1 = nashCursors(EST_NASH_ALPHA_K)
+  else if (name !== 'libre') est.j1 = copyCursors(PRESETS[name])
+  est.profile = name
+}
+
+/** Curseur de J1 : `bet` = theta, `call` = phi. Hors grille : RangeError, rien d'ecrit. Toucher un curseur donne « libre ». */
+export function setEstJ1Cursor(kind: 'bet' | 'call', card: Card, k: number): void {
+  assertGridValue(k, CURSOR_DEN, `setEstJ1Cursor ${kind}.${card}`)
+  est.j1[kind][card] = k
+  est.profile = 'libre'
+}
+
+/** Curseur de J2 : `call` = P(A2 = suit | C2, mise), `bet` = P(A2 = mise | C2, check). Hors grille : RangeError, rien d'ecrit. */
+export function setEstP2Cursor(kind: 'bet' | 'call', card: Card, k: number): void {
+  assertGridValue(k, CURSOR_DEN, `setEstP2Cursor ${kind}.${card}`)
+  est.p2[kind][card] = k
+}
+
+/** Remet la strategie de J2 sur Nash (copie : la reference NASH_P2_CURSORS n'est jamais ecrite). */
+export function resetEstP2Nash(): void {
+  est.p2 = copyCursors(NASH_P2_CURSORS)
+}
+
+export function setEstSize(n: number): void {
+  if (!(HISTORY_SIZES as readonly number[]).includes(n)) {
+    throw new RangeError(`setEstSize : taille ${n} absente de HISTORY_SIZES (${HISTORY_SIZES.join(', ')})`)
+  }
+  est.size = n
+}
+
+/** Graine : un entier de 0 a SEED_MAX (32 bits non signes). Autre valeur : RangeError, la graine precedente reste. */
+export function setEstSeed(seed: number): void {
+  if (!Number.isInteger(seed) || seed < 0 || seed > SEED_MAX) {
+    throw new RangeError(`setEstSeed : entier de 0 a ${SEED_MAX} attendu, recu ${seed}`)
+  }
+  est.seed = seed
+}
+
+export type EstimationResult = {
+  key: string
+  history: History
+  /** Vraie CPD de J1, en rationnels exacts (douziemes). */
+  trueP1: P1Cpd<Rational>
+  /** Estimation naive ; `null` pour un parametre sans main revelee (D-06). */
+  naive: { theta: MaybeParams; phi: MaybeParams }
+  /** Effectifs entiers des mains revelees, ceux que le naif divise. */
+  informative: InformativeCounts
+  /** Resultat de l'EM. Brancher sur `em.status` : hors `ok`, les poids sont null et `failedAt` est renseigne. */
+  em: EmResult
+  /** Parametres sans aucun poids EM (aucune main informative, D-02). */
+  noDataParams: ParamId[]
+}
+
+/** Cle de situation : tout ce qui change l'historique. Ni la langue ni l'affichage fraction/decimal n'y entrent. */
+export function estSituationKey(): string {
+  return JSON.stringify({ j1: est.j1, p2: est.p2, size: est.size, seed: est.seed })
+}
+
+// Un seul resultat garde : le dernier calcule. Variable ordinaire (pas un $state) : l'historique de 10 000 mains ne devient
+// jamais un proxy reactif, et la reactivite vient de la lecture des reglages dans estSituationKey().
+let cache: EstimationResult | null = null
+
+/** Historique, naif et EM de la situation courante : recalcul synchrone au premier appel apres un changement de reglage. */
+export function estimation(): EstimationResult {
+  const key = estSituationKey()
+  if (cache !== null && cache.key === key) return cache
+  const trueP1 = toP1Cpd(est.j1)
+  const history = simulateHistory(trueP1, toP2Cpd(est.p2), est.size, streamRng(est.seed, 'history'))
+  const result = em(history.counts)
+  const noData = result.noData
+  cache = {
+    key,
+    history,
+    trueP1,
+    naive: naive(history.counts),
+    informative: informativeCounts(history.counts),
+    em: result,
+    noDataParams: PARAM_IDS.filter((id) => {
+      const { kind, card } = paramParts(id)
+      return (kind === 'bet' ? noData.theta : noData.phi).includes(card)
+    }),
+  }
+  return cache
+}
+
+/** Zone de statut du module (annonces polies de la section) : une seule, rendue par Estimation.svelte. */
+export const estStatus = $state({ text: '' })
+
+export function announceEst(text: string): void {
+  estStatus.text = text
+}
+
+/** Remet le module a son etat d'ouverture (tests). */
+export function resetEstimation(): void {
+  Object.assign(est, defaults())
+  estStatus.text = ''
+  cache = null
+}

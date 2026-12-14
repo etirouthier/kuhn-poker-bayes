@@ -148,6 +148,7 @@ export const en = {
   'hand.analyse': 'Analyze this situation',
 
   'nav.inference': 'Inference',
+  'nav.estimation': 'Estimation',
   'inf.title': 'Inference: how the posterior is computed',
   'inf.lead':
     'The calculator gives the posterior of P1’s card. Here we watch how it is computed, in three exact ways that give the same fraction, then we change point of view.',
@@ -406,4 +407,36 @@ export const en = {
   'out.impossible':
     'With these two strategies, the observed sequence cannot happen: the total mass is 0, so there is no probability to compute. Change an observed move, a P2 probability or P1’s profile.',
   'out.reason.fold.j2': 'P2 folds',
+
+  'est.title': 'Estimation: learning P1 from a history',
+  'est.lead':
+    'P1 always plays the same way, but we do not know its strategy. We observe a history of deals. When a hand ends with a fold, P1’s card stays hidden. We then estimate its CPD in two ways: counting only the revealed cards (the naive one), or weighting the hidden cards (EM).',
+  'est.nonbayes':
+    'This module is not Bayesian: EM looks for the maximum likelihood, without a prior. The prior comes in module 3.',
+  'est.nav.aria': 'Parts of the Estimation module',
+  'est.nav.compare': 'Comparison',
+
+  'est.cmp.title': 'Naive, EM and true CPD',
+  'est.cmp.lead':
+    'The naive one counts only the deals where P1’s card was shown. EM uses all the deals and weighs the hidden cards.',
+  'est.kind.exact': 'exact (fraction)',
+  'est.kind.float': 'estimate (≈, floating point)',
+  'est.kind.float.note':
+    '≈ means “approximate value”. Numbers in italics, under the dotted badge, are computed in floating point: they are estimates, not exact fractions. They do not follow the fraction/decimal switch.',
+  'est.cmp.caption': 'True value, naive estimate and EM estimate of each of the six parameters',
+  'est.col.param': 'Parameter',
+  'est.col.true': 'True value',
+  'est.col.naive': 'Naive',
+  'est.col.em': 'EM',
+  'est.col.nnaive': 'Informative hands (naive)',
+  'est.col.wem': 'Total weight (EM)',
+  'est.col.def':
+    'A hand is informative for a parameter if P1’s card is revealed and P1 had to make that move. EM’s total weight adds up the weights of the hidden cards.',
+  'est.param.bet': 'P1 bets with {card}',
+  'est.param.call': 'P1 calls with {card}',
+  'est.nodata.long': 'No informative hand: this parameter cannot be estimated with this history.',
+
+  'est.em.error':
+    'EM stopped: a deal becomes impossible with the parameters of iteration {k}. Choose another P1 profile or another seed.',
+  'est.em.bug': 'The log-likelihood went down: this is a simulator bug, not a property of EM.',
 } satisfies Record<MessageKey, string> satisfies Record<MessageKey, string>
