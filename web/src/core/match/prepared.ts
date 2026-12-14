@@ -63,9 +63,15 @@ export type Prepared = {
 
 type Decision = { impossible: true } | { impossible: false; actions: A2[]; tie: boolean; margin: Rational }
 
-/** Stub (RED): the implementation lands in the GREEN commit. */
-export function classifyMargin(_margin: Rational | null): { tie: boolean; near: boolean } {
-  throw new Error('classifyMargin: non implemente')
+/**
+ * Exact reading of a margin (D-17): a tie only for a margin exactly zero, "close to a tie" only for a non-zero
+ * margin strictly below 1/1000. Both are `Rational.cmp`, never a float tolerance. An impossible situation
+ * (margin null) is neither.
+ */
+export function classifyMargin(margin: Rational | null): { tie: boolean; near: boolean } {
+  if (margin === null) return { tie: false, near: false }
+  const tie = margin.isZero()
+  return { tie, near: !tie && margin.cmp(NEAR_MARGIN) < 0 }
 }
 
 /** Exact estimate of J1 from float estimates; a null parameter takes the starting value. */
@@ -100,8 +106,11 @@ function decide(p1: P1Cpd<Rational>, c2: Card, a1: A1): Decision {
   return { impossible: false, actions: best.actions, tie: best.tie, margin: best.margin }
 }
 
-/** Parameters without data that enter the situation: theta_c for c != c2, plus phi_c after a check. */
-function enteringUnknown(c2: Card, a1: A1, usedStart: readonly ParamName[]): ParamName[] {
+/**
+ * Parameters without data that enter the situation: theta_c for each candidate card c != c2 (J1's bet depends
+ * on its card), plus phi_c for c != c2 after a check (J1 then answers a bet of J2).
+ */
+export function startParamsOf(c2: Card, a1: A1, usedStart: readonly ParamName[]): ParamName[] {
   const entering: ParamName[] = CARDS.filter((c) => c !== c2).map((c) => `theta_${c}` as ParamName)
   if (a1 === 'check') entering.push(...CARDS.filter((c) => c !== c2).map((c) => `phi_${c}` as ParamName))
   return entering.filter((name) => usedStart.includes(name))
@@ -138,7 +147,9 @@ function prepare(p1: P1Cpd<Rational>, usedStart: ParamName[], fallback: P2Cpd<Ra
   const situations: SituationDecision[] = SITUATIONS.map(({ c2, a1 }) => {
     const slot = a1 === 'mise' ? cpd.call : cpd.bet
     const first: A2 = a1 === 'mise' ? 'suit' : 'mise'
-    const depends = usedStart.length > 0 && dependsOnStart(p1, c2, a1, enteringUnknown(c2, a1, usedStart))
+    const entering = startParamsOf(c2, a1, usedStart)
+    const depends = entering.length > 0 && dependsOnStart(p1, c2, a1, entering)
+    const startParams = depends ? entering : []
     const d = decide(p1, c2, a1)
     if (d.impossible) {
       const p = (a1 === 'mise' ? fallback.call : fallback.bet)[c2]
@@ -152,13 +163,13 @@ function prepare(p1: P1Cpd<Rational>, usedStart: ParamName[], fallback: P2Cpd<Ra
         near: false,
         impossible: true,
         dependsOnStart: depends,
-        startParams: [],
+        startParams,
         p,
       }
     }
     const p = d.tie ? half : d.actions[0] === first ? Rational.ONE : Rational.ZERO
     slot[c2] = p
-    const near = !d.margin.isZero() && d.margin.cmp(NEAR_MARGIN) < 0
+    const { near } = classifyMargin(d.margin)
     return {
       c2,
       a1,
@@ -168,7 +179,7 @@ function prepare(p1: P1Cpd<Rational>, usedStart: ParamName[], fallback: P2Cpd<Ra
       near,
       impossible: false,
       dependsOnStart: depends,
-      startParams: [],
+      startParams,
       p,
     }
   })
