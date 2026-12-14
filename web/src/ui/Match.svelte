@@ -3,13 +3,14 @@
    * Section #match (module 2) : la reponse preparee de J2, puis (plans suivants) le match. Elle lit l'estimation du module
    * (graine, taille de l'historique) sans jamais la modifier : le rappel de graine est un texte et un lien vers les
    * reglages de #estimation, aucun champ n'est duplique (D-12, D-13). Elle ne lit pas le store du calculateur (D-03).
-   * Titre, texte d'introduction, rappel, navigation interne, puis les sous-sections ; pour l'instant la table de meilleure
-   * reponse. Aucun nombre n'est ecrit ici : tout vient du moteur et du store.
+   * Titre, texte d'introduction, rappel, navigation interne, puis les sous-sections ; la table de meilleure
+   * reponse puis le match des quatre J2. Aucun nombre n'est ecrit ici : tout vient du moteur et du store.
    */
   import { est } from '../state/estimation.svelte'
   import { locale, t } from '../state/locale.svelte'
   import BestResponseTable from './BestResponseTable.svelte'
   import { formatCount } from './format'
+  import MatchTable from './MatchTable.svelte'
 </script>
 
 <section id="match" aria-labelledby="mt-title">
@@ -21,9 +22,11 @@
   </p>
   <nav aria-label={t('mt.nav.aria')}>
     <a href="#match-reponse">{t('mt.nav.br')}</a>
+    <a href="#match-partie">{t('mt.nav.play')}</a>
   </nav>
 
   <BestResponseTable />
+  <MatchTable />
 </section>
 
 <style>

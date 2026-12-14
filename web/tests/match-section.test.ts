@@ -73,8 +73,12 @@ describe('section #match : structure et navigation (D-12, D-13)', () => {
     expect(out).toContain('data-testid="mt-recap"')
     expect(out).toContain('href="#est-reglages"')
     expect(out).toContain(fr['mt.recap.change'])
-    expect(out).not.toContain('<input')
+    // Le rappel est un texte : aucun champ de graine ni de taille d'historique dans #match (les seules entrees de la
+    // section sont les pastilles de taille du match, dans #match-partie).
     expect(out).not.toContain('<select')
+    expect(out).not.toContain('type="text"')
+    expect(out).not.toContain('type="number"')
+    expect(out.replace(/<input[^>]*name="mt-size"[^>]*>/g, '')).not.toContain('<input')
   })
 
   it('le rappel suit la graine et la taille de l\'historique du module', () => {
