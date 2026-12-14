@@ -255,7 +255,9 @@ test('le graphique de comparaison a role img, une legende HTML pour les trois se
   await expect(plot).toHaveAttribute('aria-labelledby', /\S/)
 
   // La legende est du HTML, dans la meme figure que le graphique : les series se distinguent par leur forme, pas la couleur.
-  const figure = page.locator('#estimation figure').filter({ has: plot })
+  // `has` est evalue a partir de chaque figure (pas de la page) : le locator interieur ne doit donc pas repartir de
+  // `#estimation`, que la figure ne contient pas.
+  const figure = page.locator('#estimation figure').filter({ has: page.getByTestId('est-plot') })
   const legend = figure.getByTestId('est-plot-legend')
   await expect(legend.locator('li')).toHaveCount(3)
   for (const key of ['est.mark.true', 'est.mark.naive', 'est.mark.em'] as const) {
