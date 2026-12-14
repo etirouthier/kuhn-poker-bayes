@@ -300,6 +300,9 @@ function textOf(fragment: string): string {
     .trim()
 }
 
+/** Meme reduction des blancs que `textOf`, pour comparer un texte du catalogue a un texte rendu. */
+const norm = (text: string): string => text.replace(/\s+/g, ' ').trim()
+
 /** Le SVG du nuage de points, de sa balise ouvrante a sa fermeture. */
 function plotOf(markup: string): string {
   const start = markup.search(/<svg\b[^>]*data-testid="est-rep-plot"/)
@@ -411,11 +414,13 @@ describe('RepetitionPlot : nuage de points (D-14, D-17)', () => {
       const allowed = new Set<string>([lang === 'fr' ? fr['est.rep.mark.true'] : en['est.rep.mark.true']])
       for (const x of UNIT_TICKS) allowed.add(tickLabel(x, lang))
       for (const size of REPETITION_SIZES) {
+        // textOf reduit tous les blancs (U+202F, U+00A0 compris) a une espace ordinaire : les attendus de meme.
         const label = (lang === 'fr' ? fr : en)['est.rep.size'].replace('{n}', formatCount(size, lang))
         const cut = label.lastIndexOf(' ')
-        allowed.add(label.slice(0, cut))
-        allowed.add(label.slice(cut + 1))
+        allowed.add(norm(label.slice(0, cut)))
+        allowed.add(norm(label.slice(cut + 1)))
       }
+      for (const x of UNIT_TICKS) allowed.add(norm(tickLabel(x, lang)))
       const texts = svgTexts(plotOf(html()))
       expect(texts.length).toBeGreaterThan(0)
       for (const text of texts) expect(allowed.has(text), `<text> « ${text} » hors de l'ensemble autorise (${lang})`).toBe(true)
@@ -429,8 +434,8 @@ describe('RepetitionPlot : nuage de points (D-14, D-17)', () => {
     expect(start).toBeGreaterThan(-1)
     const block = out.slice(out.lastIndexOf('<', start), out.indexOf('</div>', start))
     const text = textOf(block)
-    expect(text).toContain(fr['est.rep.hint'])
-    expect(text.replace(fr['est.rep.hint'], '')).not.toMatch(/biais/i)
+    expect(text).toContain(norm(fr['est.rep.hint']))
+    expect(text.replace(norm(fr['est.rep.hint']), '')).not.toMatch(/biais/i)
     expect(text).not.toContain('NaN')
     const stats = repStats()
     const first = REPETITION_SIZES[0]
@@ -452,6 +457,6 @@ describe('RepetitionPlot : nuage de points (D-14, D-17)', () => {
     }
     // La vraie valeur est exacte : un Frac, jamais un flottant.
     const truth = estimation().trueP1.bet.V.toString()
-    expect(block).toMatch(new RegExp(`data-testid="est-rep-reading-true"[^>]*>\\s*<span[^>]*data-value="${truth}"`))
+    expect(block).toMatch(new RegExp(`data-testid="est-rep-reading-true"[^>]*>(?:\\s|<!--.*?-->)*<span[^>]*data-value="${truth}"`))
   })
 })

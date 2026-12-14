@@ -19,15 +19,21 @@
   import {
     cancelRepetitions,
     rep,
+    repPoints,
     repRecords,
     repStale,
     repStats,
+    repTruth,
     runRepetitions,
     setRepN,
     setRepParam,
   } from '../state/repetitions.svelte'
+  import { UNIT_TICKS, linearScale, tickLabel } from './charts/scale'
+  import { jitter } from './charts/jitter'
+  import Marker from './charts/Marker.svelte'
   import Flt from './Flt.svelte'
   import FltInterval from './FltInterval.svelte'
+  import Frac from './Frac.svelte'
   import { formatCount } from './format'
   import { withSubscripts } from './notation'
 
@@ -38,6 +44,100 @@
   const stale = $derived(repStale())
   const sizesText = $derived(REPETITION_SIZES.map((n) => formatCount(n, lang)).join(', '))
   const METHODS = ['naive', 'em'] as const
+  type Method = (typeof METHODS)[number]
+
+  // ---- Geometrie du nuage de points (viewBox 360 x 288, marge gauche 48, marge basse 28) ----
+  const LEFT = 48
+  const RIGHT = 344
+  const TOP = 22
+  const BAND = 38
+  const GROUP_GAP = 6
+  const GROUP = 2 * BAND + GROUP_GAP
+  const AXIS = TOP + 3 * GROUP - GROUP_GAP + 2
+  /** Les points d'une bande tiennent dans les 24 premiers pixels ; la ligne moyenne / ecart-type est a 33 px du haut. */
+  const POINT_TOP = 4
+  const POINT_SPAN = 20
+  const STAT_Y = 33
+  const sx = linearScale([0, 1], [LEFT, RIGHT])
+
+  const truth = $derived(repTruth(rep.param))
+  const truthX = $derived(truth === null ? null : sx(truth.toNumber()))
+  const truthAnchor = $derived(truthX === null ? 'middle' : truthX < LEFT + 24 ? 'start' : truthX > RIGHT - 24 ? 'end' : 'middle')
+  const markOpacity = $derived(stale ? 0.3 : 0.6)
+  const statOpacity = $derived(stale ? 0.3 : 1)
+
+  type Band = {
+    key: string
+    size: number
+    method: Method
+    top: number
+    points: { index: number; x: number; y: number }[]
+    mean: number | null
+    lo: number | null
+    hi: number | null
+  }
+  /** Bandes du nuage : trois groupes (un par taille) de deux bandes, naif au-dessus, EM en dessous. */
+  const bands = $derived.by((): Band[] => {
+    const out: Band[] = []
+    REPETITION_SIZES.forEach((size, g) => {
+      METHODS.forEach((method, m) => {
+        const top = TOP + g * GROUP + m * BAND
+        const s = stats[size]![method]
+        out.push({
+          key: `${size}-${method}`,
+          size,
+          method,
+          top,
+          points: repPoints(size, method, rep.param).map((p) => ({ index: p.index, x: sx(p.value), y: top + POINT_TOP + jitter(p.index) * POINT_SPAN })),
+          mean: s.mean === null ? null : sx(s.mean),
+          // Barre de ± un ecart-type, bornee a [0, 1] ; rien sous deux estimations.
+          lo: s.mean === null || s.sd === null ? null : sx(Math.max(0, s.mean - s.sd)),
+          hi: s.mean === null || s.sd === null ? null : sx(Math.min(1, s.mean + s.sd)),
+        })
+      })
+    })
+    return out
+  })
+
+  /** Etiquette d'un groupe, sur deux lignes (le nombre, puis le mot) pour tenir dans la marge de 48 px. */
+  function groupLabel(size: number): [string, string] {
+    const label = t('est.rep.size', { n: formatCount(size, lang) })
+    const cut = label.lastIndexOf(' ')
+    return cut < 0 ? [label, ''] : [label.slice(0, cut), label.slice(cut + 1)]
+  }
+
+  /** Repetitions sans donnee pour le parametre, par bande : un EM qui n'a pas abouti n'en fait pas partie (phrase a part). */
+  const noDataLines = $derived(
+    REPETITION_SIZES.flatMap((size) =>
+      METHODS.map((method) => ({
+        size,
+        method,
+        k: stats[size]![method].noData - (method === 'em' ? stats[size]!.emFailed : 0),
+      })),
+    ).filter((line) => line.k >= 1),
+  )
+
+  // ---- Lecture calculee : les nombres de la table aux tailles extremes, puis la vraie valeur ----
+  const MARK = '⁣' // U+2063 : emplacement d'un nombre, remplace par son composant (Flt, ou Frac pour la vraie valeur)
+  const READING_KEYS = ['nsd1', 'nsd3', 'nm1', 'nm3', 'esd1', 'esd3', 'em1', 'em3', 'true'] as const
+  const readingParts = $derived(
+    t('est.rep.reading', Object.fromEntries(READING_KEYS.map((k) => [k, `${MARK}${k}${MARK}`]))).split(/⁣(\w+)⁣/),
+  )
+  const reading = $derived.by((): Record<string, { value: number | null; count: number }> => {
+    const a = stats[REPETITION_SIZES[0]]!
+    const b = stats[REPETITION_SIZES[2]]!
+    const of = (s: { sd: number | null; mean: number | null; count: number }, f: 'sd' | 'mean') => ({ value: s[f], count: s.count })
+    return {
+      nsd1: of(a.naive, 'sd'),
+      nsd3: of(b.naive, 'sd'),
+      nm1: of(a.naive, 'mean'),
+      nm3: of(b.naive, 'mean'),
+      esd1: of(a.em, 'sd'),
+      esd3: of(b.em, 'sd'),
+      em1: of(a.em, 'mean'),
+      em3: of(b.em, 'mean'),
+    }
+  })
 
   const symbolOf = (id: ParamId): string => `${paramParts(id).kind === 'bet' ? 'θ' : 'φ'}${paramParts(id).card}`
   const describe = (id: ParamId): string => {
@@ -157,6 +257,85 @@
           {/if}
         {/snippet}
 
+        <div class="layout">
+        <div class="left">
+          <p class="visually-hidden" id="est-rep-alt">{t('est.rep.chart.alt', { param: symbolOf(rep.param as ParamId) })}</p>
+          <svg viewBox="0 0 360 288" role="img" aria-labelledby="est-rep-title est-rep-alt" data-testid="est-rep-plot">
+            <rect x="0" y="0" width="360" height="288" rx="8" class="bg" />
+            {#each UNIT_TICKS as v (v)}
+              <line x1={sx(v)} x2={sx(v)} y1={TOP - 4} y2={AXIS} class="grid" />
+              <text x={sx(v)} y={AXIS + 16} class="tick" text-anchor="middle">{tickLabel(v, lang)}</text>
+            {/each}
+            <line x1={LEFT} x2={RIGHT} y1={AXIS} y2={AXIS} class="axis" />
+
+            {#each REPETITION_SIZES as size, g (size)}
+              {@const label = groupLabel(size)}
+              <text x={LEFT - 6} y={TOP + g * GROUP + 32} class="tick" text-anchor="end">{label[0]}</text>
+              {#if label[1] !== ''}
+                <text x={LEFT - 6} y={TOP + g * GROUP + 50} class="tick" text-anchor="end">{label[1]}</text>
+              {/if}
+            {/each}
+
+            {#each bands as band (band.key)}
+              <g data-testid="est-rep-points-{band.key}">
+                {#each band.points as p (p.index)}
+                  <Marker shape={band.method === 'naive' ? 'square' : 'disc'} x={p.x} y={p.y} opacity={markOpacity} />
+                {/each}
+              </g>
+              <g data-testid="est-rep-stat-{band.key}">
+                {#if band.mean !== null}
+                  {#if band.lo !== null && band.hi !== null}
+                    <g opacity={statOpacity} class="sd">
+                      <line x1={band.lo} x2={band.hi} y1={band.top + STAT_Y} y2={band.top + STAT_Y} />
+                      <line x1={band.lo} x2={band.lo} y1={band.top + STAT_Y - 3} y2={band.top + STAT_Y + 3} />
+                      <line x1={band.hi} x2={band.hi} y1={band.top + STAT_Y - 3} y2={band.top + STAT_Y + 3} />
+                    </g>
+                  {/if}
+                  <Marker shape="triangle" x={band.mean} y={band.top + STAT_Y} opacity={statOpacity} />
+                {/if}
+              </g>
+            {/each}
+
+            {#if truthX !== null}
+              <line x1={truthX} x2={truthX} y1={TOP - 6} y2={AXIS} class="truth" data-testid="est-rep-truth" />
+              <text x={truthX + (truthAnchor === 'start' ? 4 : truthAnchor === 'end' ? -4 : 0)} y="14" class="mark" text-anchor={truthAnchor}>{t('est.rep.mark.true')}</text>
+            {/if}
+          </svg>
+
+          <ul class="legend" data-testid="est-rep-legend">
+            <li>
+              <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><Marker shape="square" x={8} y={8} /></svg>
+              {t('est.mark.naive')}
+            </li>
+            <li>
+              <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><Marker shape="disc" x={8} y={8} /></svg>
+              {t('est.mark.em')}
+            </li>
+            <li>
+              <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><line x1="8" x2="8" y1="1" y2="15" class="truth" /></svg>
+              {t('est.rep.mark.true')}
+            </li>
+            <li>
+              <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><Marker shape="triangle" x={8} y={8} /></svg>
+              {t('est.rep.mark.mean')}
+            </li>
+            <li>
+              <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+                <g class="sd"><line x1="2" x2="14" y1="8" y2="8" /><line x1="2" x2="2" y1="5" y2="11" /><line x1="14" x2="14" y1="5" y2="11" /></g>
+              </svg>
+              {t('est.rep.mark.sd')}
+            </li>
+          </ul>
+
+          {#each noDataLines as line (`${line.size}-${line.method}`)}
+            <p class="plain" data-testid="est-rep-nodata-{line.size}-{line.method}">
+              <span class="who">{t('est.rep.size', { n: formatCount(line.size, lang) })}, {t(line.method === 'naive' ? 'est.mark.naive' : 'est.mark.em')}</span>
+              {t('est.rep.nodata', { k: formatCount(line.k, lang) })}
+            </p>
+          {/each}
+        </div>
+
+        <div class="right">
         <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
         <div class="scroll" role="region" tabindex="0" aria-labelledby="est-rep-title">
           <table data-testid="est-rep-table">
@@ -232,6 +411,13 @@
         {#if isPhi}
           <p class="plain" data-testid="est-rep-naive-phi">{t('est.rep.naive.phi')}</p>
         {/if}
+        </div>
+        </div>
+
+        <div class="reading" data-testid="est-rep-reading">
+          <p>{#each readingParts as part, i}{#if i % 2 === 0}{part}{:else if part === 'true'}<span data-testid="est-rep-reading-true">{#if truth !== null}<Frac value={truth} />{/if}</span>{:else}{@render num(reading[part]!.value, reading[part]!.count, false, `est-rep-reading-${part}`)}{/if}{/each}</p>
+          <p class="hint">{t('est.rep.hint')}</p>
+        </div>
       {/if}
     </div>
   {/if}
@@ -473,6 +659,88 @@
     line-height: var(--lh-label);
     color: var(--text);
   }
+  .layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    column-gap: var(--space-xl);
+    row-gap: var(--space-md);
+  }
+  .left,
+  .right {
+    min-width: 0;
+  }
+  svg[data-testid='est-rep-plot'] {
+    display: block;
+    width: 100%;
+    max-width: 560px;
+    height: auto;
+  }
+  .bg {
+    fill: var(--panel);
+  }
+  .grid {
+    stroke: var(--border);
+    stroke-width: 1;
+  }
+  .axis {
+    stroke: var(--border-strong);
+    stroke-width: 1;
+  }
+  .tick {
+    fill: var(--text-muted);
+    font-size: var(--size-label);
+  }
+  /* Ligne de la vraie valeur : 2 px, couleur de texte, jamais l'accent (l'accent marque la selection, pas une serie). */
+  .truth {
+    stroke: var(--text);
+    stroke-width: 2;
+  }
+  .sd line {
+    stroke: var(--text-muted);
+    stroke-width: 2;
+  }
+  .mark {
+    fill: var(--text);
+    font-size: 14px;
+    font-weight: 600;
+    paint-order: stroke;
+    stroke: var(--panel);
+    stroke-width: 3px;
+  }
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-xs) var(--space-md);
+    margin: var(--space-sm) 0 0;
+    padding: 0;
+    list-style: none;
+    font-size: var(--size-label);
+    line-height: var(--lh-label);
+  }
+  .legend li {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-xs);
+  }
+  .legend .truth,
+  .legend .sd line {
+    stroke-width: 2;
+  }
+  .who {
+    font-weight: var(--weight-semibold);
+  }
+  .reading {
+    margin-top: var(--space-lg);
+  }
+  .reading p {
+    margin: 0 0 var(--space-sm);
+    font-size: var(--size-body);
+    font-weight: var(--weight-regular);
+    line-height: var(--lh-body);
+  }
+  .reading .hint {
+    color: var(--text);
+  }
   .visually-hidden {
     position: absolute;
     width: 1px;
@@ -487,6 +755,12 @@
   @media (min-width: 640px) {
     .sub {
       margin-top: var(--space-2xl);
+    }
+  }
+  /* A partir de 960 px : nuage de points a gauche, table a droite. */
+  @media (min-width: 960px) {
+    .layout {
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
     }
   }
 </style>
