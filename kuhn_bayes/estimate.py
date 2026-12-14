@@ -144,15 +144,36 @@ def _ratio(yes_no: list[float], a: float, b: float, default: Optional[float]) ->
     return (yes_no[0] + a) / total if total > 0 else default
 
 
-def naive(hands: list[Hand]) -> tuple[MaybeParams, MaybeParams]:
-    """Counts on revealed hands only. Biased: folds hide cards selectively.
+def informative_counts(hands: list[Hand]) -> Counts:
+    """Whole-number counts on revealed hands only: exactly the counts `naive` divides.
 
-    A parameter with no revealed observation is None (no data), never NaN or zero.
+    A hand counts for phi only when J1 faced a bet (`Counts.add`). Hidden hands are ignored.
     """
     counts = Counts()
     for h in hands:
         if h.c1:
             counts.add(h, h.c1)
+    return counts
+
+
+def expected_counts(hands: list[Hand], theta: Params, phi: Params) -> Counts:
+    """E-step of `em`: fractional counts sum_m q_m(c) * 1[action] under (theta, phi), hidden hands included.
+
+    Raises ValueError if a hand is impossible under (theta, phi) (see `posterior_c1`).
+    """
+    counts = Counts()
+    for m, h in enumerate(hands):
+        for c, q in _posterior_or_raise(m, h, theta, phi).items():
+            counts.add(h, c, q)
+    return counts
+
+
+def naive(hands: list[Hand]) -> tuple[MaybeParams, MaybeParams]:
+    """Counts on revealed hands only. Biased: folds hide cards selectively.
+
+    A parameter with no revealed observation is None (no data), never NaN or zero.
+    """
+    counts = informative_counts(hands)
     return (
         {c: _ratio(counts.bet[c], 0, 0, None) for c in CARDS},
         {c: _ratio(counts.call[c], 0, 0, None) for c in CARDS},
@@ -214,10 +235,7 @@ def em(
     trace = [EMStep(0, theta, phi, loglik, loglik + log_prior(theta, phi, a, b))]
     converged = False
     for k in range(1, iterations + 1):
-        counts = Counts()
-        for m, h in enumerate(hands):
-            for c, q in _posterior_or_raise(m, h, theta, phi).items():
-                counts.add(h, c, q)
+        counts = expected_counts(hands, theta, phi)
         theta = {c: _ratio(counts.bet[c], a, b, theta[c]) for c in CARDS}
         phi = {c: _ratio(counts.call[c], a, b, phi[c]) for c in CARDS}
         loglik = observed_loglik(hands, theta, phi)

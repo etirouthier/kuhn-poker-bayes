@@ -7,12 +7,31 @@ import json
 import math
 import os
 import tempfile
+from dataclasses import dataclass
 from fractions import Fraction
 from pathlib import Path
 from typing import Callable, Optional
 
-from kuhn_bayes.decision import action_values, bayes_table, best_response, best_response_value, exploitation, game_value
-from kuhn_bayes.estimate import em, naive, posterior_c1
+from kuhn_bayes.decision import (
+    PreparedStrategy,
+    action_values,
+    bayes_table,
+    best_response,
+    best_response_value,
+    exploitation,
+    game_value,
+    prepared_strategy,
+)
+from kuhn_bayes.estimate import (
+    Counts,
+    EMResult,
+    MaybeParams,
+    em,
+    expected_counts,
+    informative_counts,
+    naive,
+    posterior_c1,
+)
 from kuhn_bayes.inference import (
     JOINT_LEVELS,
     NATURAL_BASE,
@@ -23,6 +42,7 @@ from kuhn_bayes.inference import (
     natural_frequencies,
     round_half_up,
 )
+from kuhn_bayes.match import Z_95, Summary, draw_scripts, paired_summary, play_script, summarize
 from kuhn_bayes.model import (
     CARDS,
     NASH_P2,
@@ -659,14 +679,334 @@ def build_estimators() -> dict:
     return {"schema": SCHEMA, "generator": GENERATOR, "results": results}
 
 
+# EM with its stopping rule (module 2): 200 iterations at most, stop when the log-posterior gain falls below tol.
+EM_STOP_ITERATIONS = 200
+EM_STOP_TOL = 1e-9
+EM_CAP_ITERATIONS = 20  # the cap case: too few iterations to stop, so converged = false
+# The stop iteration is only reproducible across two implementations if no gain sits on the tolerance (RESEARCH Q1).
+KNIFE_EDGE = 1e-3
+
+# A J2 that never bets after a check: no phi is observable, whatever J1 does (the "no data" case of D-06).
+NEVER_BETS_P2 = P2Strategy(call=NASH_P2.call, bet={c: Fraction(0) for c in CARDS})
+NEVER_BETS_HISTORY = ("trop_prudent_j2_jamais_mise_s3_n200", PROFILES["trop_prudent"], NEVER_BETS_P2, 3, 200)
+
+
+@dataclass(frozen=True)
+class EMStopRun:
+    """One history, its EM at EM_STOP_ITERATIONS and tol EM_STOP_TOL, and the parameters that have no data."""
+
+    name: str
+    hands: list[Hand]
+    iterations: int  # the cap passed to em()
+    result: EMResult
+    em_no_data: dict[str, tuple[str, ...]]  # {"theta": cards, "phi": cards}: zero total EM weight at the final point
+
+
+def _em_stop_histories() -> list[tuple[str, list[Hand]]]:
+    """The three histories of datasets.json, then the one where J2 never bets after a check."""
+    histories = [(name, simulate(n, p1, NASH_P2, seed)) for name, p1, seed, n in DATASETS]
+    name, p1, p2, seed, n = NEVER_BETS_HISTORY
+    histories.append((name, simulate(n, p1, p2, seed)))
+    return histories
+
+
+def _hand_dict(h: Hand) -> dict:
+    return {"c1": h.c1, "c2": h.c2, "a1": h.a1, "a2": h.a2, "a3": h.a3}
+
+
+def _counts_dict(counts: Counts) -> dict:
+    return {
+        "bet": {c: [counts.bet[c][0], counts.bet[c][1]] for c in CARDS},
+        "call": {c: [counts.call[c][0], counts.call[c][1]] for c in CARDS},
+    }
+
+
+def _check_knife_edge(where: str, result: EMResult, tol: float) -> None:
+    """Refuse a stop iteration that another implementation could reproduce one iteration off (T-03-01)."""
+    trace = result.trace
+    gains = [s.log_posterior - p.log_posterior for p, s in zip(trace, trace[1:])]
+    earlier = gains[:-1] if result.converged else gains
+    if result.converged:
+        stop_gain = gains[-1]
+        if abs(stop_gain - tol) < KNIFE_EDGE * tol:
+            raise SystemExit(f"{where}: arete de couteau, le gain d'arret {stop_gain} est collé a tol = {tol}")
+        if stop_gain < KNIFE_EDGE * tol:
+            raise SystemExit(f"{where}: arete de couteau, le gain d'arret {stop_gain} est du bruit (< {KNIFE_EDGE} tol)")
+    for k, gain in enumerate(earlier, start=1):
+        if gain < tol * (1 + KNIFE_EDGE):
+            raise SystemExit(f"{where}: arete de couteau, le gain {gain} de l'iteration {k} est collé a tol = {tol}")
+
+
+def _em_stop_run(name: str, hands: list[Hand], iterations: int) -> EMStopRun:
+    """EM with the stopping rule, its knife-edge guard, and the parameters with exactly zero EM weight."""
+    where = f"{name} / em_stop ({iterations} iterations)"
+    try:
+        result = em(hands, iterations=iterations, a=0.0, b=0.0, init=0.5, tol=EM_STOP_TOL)
+        weights = expected_counts(hands, result.theta, result.phi)
+    except ValueError as err:
+        raise SystemExit(f"{where}: {err} (changer la graine du jeu {name})") from err
+    for step in result.trace:
+        _check_finite(where, step.loglik, step.log_posterior, *step.theta.values(), *step.phi.values())
+    for prev, step in zip(result.trace, result.trace[1:]):
+        if step.log_posterior < prev.log_posterior - LOGPOST_TOLERANCE:  # D-17: a drop is a bug, not data
+            raise SystemExit(f"{where}: log_posterior baisse a l'iteration {step.k}")
+    _check_knife_edge(where, result, EM_STOP_TOL)
+    em_no_data = {
+        "theta": tuple(c for c in CARDS if sum(weights.bet[c]) == 0),
+        "phi": tuple(c for c in CARDS if sum(weights.call[c]) == 0),
+    }
+    # em() keeps the previous value of such a parameter; from init = 1/2 it can only be the initial value.
+    for kind, params in (("theta", result.theta), ("phi", result.phi)):
+        for c in em_no_data[kind]:
+            if params[c] != 0.5:
+                raise SystemExit(f"{where}: {kind}_{c} sans donnee vaut {params[c]}, pas la valeur de depart 1/2")
+    return EMStopRun(name, hands, iterations, result, em_no_data)
+
+
+def _em_stop_case(run: EMStopRun, label: str) -> dict:
+    result = run.result
+    trace = result.trace
+    weights = expected_counts(run.hands, result.theta, result.phi)
+    informative = informative_counts(run.hands)
+    naive_theta, naive_phi = naive(run.hands)
+    _check_finite(
+        label,
+        *(x for pair in (*weights.bet.values(), *weights.call.values()) for x in pair),
+    )
+    return {
+        "name": label,
+        "hands": [_hand_dict(h) for h in run.hands],
+        "iterations": run.iterations,
+        "stop_k": len(trace) - 1,
+        "converged": result.converged,
+        "theta": {c: None if c in run.em_no_data["theta"] else result.theta[c] for c in CARDS},
+        "phi": {c: None if c in run.em_no_data["phi"] else result.phi[c] for c in CARDS},
+        "no_data": {"theta": list(run.em_no_data["theta"]), "phi": list(run.em_no_data["phi"])},
+        "trace": [{"k": s.k, "loglik": s.loglik, "theta": _floats(s.theta), "phi": _floats(s.phi)} for s in trace],
+        "informative": {
+            "bet": {c: int(sum(informative.bet[c])) for c in CARDS},
+            "call": {c: int(sum(informative.call[c])) for c in CARDS},
+        },
+        "naive": {"theta": _maybe_floats(naive_theta), "phi": _maybe_floats(naive_phi)},
+        "weights": _counts_dict(weights),
+    }
+
+
+def build_em_stop() -> dict:
+    """EM with a stopping rule on four histories (200 iterations, tol 1e-9) and one capped case (converged = false)."""
+    runs = [_em_stop_run(name, hands, EM_STOP_ITERATIONS) for name, hands in _em_stop_histories()]
+    cases = []
+    for run in runs:
+        if not run.result.converged:
+            raise SystemExit(f"{run.name}: l'EM n'a pas converge en {EM_STOP_ITERATIONS} iterations")
+        cases.append(_em_stop_case(run, run.name))
+    latest = max(runs, key=lambda r: len(r.result.trace))  # the history that stops last
+    capped = _em_stop_run(latest.name, latest.hands, EM_CAP_ITERATIONS)
+    if capped.result.converged:
+        raise SystemExit(f"{latest.name}: l'EM converge en {EM_CAP_ITERATIONS} iterations, pas de cas a plafond")
+    cases.append(_em_stop_case(capped, f"{latest.name}_plafond_{EM_CAP_ITERATIONS}"))
+    return {"schema": SCHEMA, "generator": GENERATOR, "tol": EM_STOP_TOL, "cases": cases}
+
+
+def _em_stop_runs() -> list[EMStopRun]:
+    """The EM of each em_stop history at EM_STOP_ITERATIONS, shared by the fixtures that estimate from them."""
+    return [_em_stop_run(name, hands, EM_STOP_ITERATIONS) for name, hands in _em_stop_histories()]
+
+
+def _em_estimate(run: EMStopRun) -> tuple[MaybeParams, MaybeParams]:
+    """EM estimate with None (no data) where the total EM weight is zero, as the web exposes it (D-06)."""
+    return (
+        {c: None if c in run.em_no_data["theta"] else run.result.theta[c] for c in CARDS},
+        {c: None if c in run.em_no_data["phi"] else run.result.phi[c] for c in CARDS},
+    )
+
+
+def _prepare(theta: MaybeParams, phi: MaybeParams) -> tuple[PreparedStrategy, dict[str, list[str]]]:
+    """Best response to an estimate. A parameter without data enters at 1/2, the EM's starting value (D-06)."""
+    start = Fraction(1, 2)
+    no_data = {
+        "theta": [c for c in CARDS if theta[c] is None],
+        "phi": [c for c in CARDS if phi[c] is None],
+    }
+    estimate = P1Strategy(
+        bet={c: start if theta[c] is None else Fraction(theta[c]) for c in CARDS},
+        call={c: start if phi[c] is None else Fraction(phi[c]) for c in CARDS},
+    )
+    names = frozenset(f"{kind}_{c}" for kind, cards in no_data.items() for c in cards)
+    return prepared_strategy(estimate, names), no_data
+
+
+# True CPDs of J1 that a prepared strategy is played against: the four profiles and Nash at alpha = 1/6.
+TRUE_PROFILES: tuple[tuple[str, P1Strategy], ...] = (*PROFILES.items(), ("nash_alpha_1_6", nash_p1()))
+FALLBACK_PROBABILITIES = (Fraction(0), Fraction(1, 2), Fraction(1))
+
+
+def _check_prepared(where: str, prepared: PreparedStrategy) -> None:
+    """Every probability of a prepared strategy is 0, 1/2 or 1, except the Nash fallback of an impossible situation."""
+    for s in prepared.situations:
+        p = (prepared.strategy.call if s.a1 == "mise" else prepared.strategy.bet)[s.c2]
+        if s.impossible:
+            fallback = (NASH_P2.call if s.a1 == "mise" else NASH_P2.bet)[s.c2]
+            if p != fallback or s.margin is not None or s.actions or s.tie:
+                raise SystemExit(f"{where} / {s.c2} {s.a1}: une situation impossible ne joue pas Nash : {p}")
+        elif p not in FALLBACK_PROBABILITIES:
+            raise SystemExit(f"{where} / {s.c2} {s.a1}: probabilite preparee {p} hors de 0, 1/2, 1")
+        elif s.margin is None or (s.margin == 0) != s.tie or (p == Fraction(1, 2)) != s.tie:
+            raise SystemExit(f"{where} / {s.c2} {s.a1}: marge {s.margin}, egalite {s.tie} et probabilite {p} incoherentes")
+
+
+def _best_response_case(name: str, theta: MaybeParams, phi: MaybeParams, exact: bool) -> dict:
+    """One estimate: the decision of each situation, the prepared strategy, and its exact value against each true J1.
+
+    `exact` marks an estimate that is a true CPD itself (strings "n/d", not floats): a float is not 1/12.
+    """
+    prepared, no_data = _prepare(theta, phi)
+    _check_prepared(name, prepared)
+    values = {}
+    for profile, p1 in TRUE_PROFILES:
+        value = game_value(p1, prepared.strategy)
+        if value > best_response_value(p1):
+            raise SystemExit(f"{name} / {profile}: valeur {value} au-dessus de l'oracle {best_response_value(p1)}")
+        values[profile] = frac(value)
+    return {
+        "name": name,
+        "exact": exact,
+        "theta": {c: None if theta[c] is None else (frac(theta[c]) if exact else float(theta[c])) for c in CARDS},
+        "phi": {c: None if phi[c] is None else (frac(phi[c]) if exact else float(phi[c])) for c in CARDS},
+        "no_data": no_data,
+        "situations": [
+            {
+                "c2": s.c2,
+                "a1": s.a1,
+                "actions": list(s.actions),
+                "tie": s.tie,
+                "margin": None if s.margin is None else frac(s.margin),
+                "impossible": s.impossible,
+                "depends_on_start": s.depends_on_start,
+            }
+            for s in prepared.situations
+        ],
+        "strategy": {"call": _cpd(prepared.strategy.call), "bet": _cpd(prepared.strategy.bet)},
+        "values": values,
+    }
+
+
+# Estimates built by hand: all at 1/2, one that makes a situation impossible, one whose phi have no data.
+EDGE_ESTIMATES: tuple[tuple[str, MaybeParams, MaybeParams], ...] = (
+    ("bord_tout_a_1_2", {c: 0.5 for c in CARDS}, {c: 0.5 for c in CARDS}),
+    ("bord_theta_V_D_nuls", {"V": 0.0, "D": 0.0, "R": 0.5}, {c: 0.5 for c in CARDS}),
+    ("bord_phi_sans_donnee", {"V": 0.5, "D": 0.0, "R": 0.5}, {c: None for c in CARDS}),
+)
+
+
+def build_best_response() -> dict:
+    """Best response of J2 to estimated CPDs of J1: decisions, prepared strategy, exact value against five true J1."""
+    for profile, p1 in TRUE_PROFILES:  # the oracle: playing the best response to the true CPD earns best_response_value
+        oracle = prepared_strategy(p1)
+        _check_prepared(f"oracle {profile}", oracle)
+        if game_value(p1, oracle.strategy) != best_response_value(p1):
+            raise SystemExit(f"{profile}: la strategie preparee sur la vraie CPD ne vaut pas la meilleure reponse")
+    nash = dict(TRUE_PROFILES)["nash_alpha_1_6"]
+    value = game_value(nash, prepared_strategy(nash).strategy)
+    if not value == game_value(nash, NASH_P2) == best_response_value(nash):
+        raise SystemExit(f"nash: les trois valeurs (Nash, oracle, prepare) different : {value}")
+
+    cases = []
+    for run in _em_stop_runs():
+        naive_theta, naive_phi = naive(run.hands)
+        cases.append(_best_response_case(f"naif_{run.name}", naive_theta, naive_phi, False))
+        em_theta, em_phi = _em_estimate(run)
+        cases.append(_best_response_case(f"em_{run.name}", em_theta, em_phi, False))
+    cases += [_best_response_case(name, theta, phi, False) for name, theta, phi in EDGE_ESTIMATES]
+    cases += [_best_response_case(f"oracle_{profile}", p1.bet, p1.call, True) for profile, p1 in TRUE_PROFILES]
+
+    situations = [s for case in cases for s in case["situations"]]
+    for key in ("impossible", "depends_on_start", "tie"):
+        if not any(s[key] for s in situations):
+            raise SystemExit(f"aucune situation '{key}' : un cas de bord ne la couvre plus")
+    return {
+        "schema": SCHEMA,
+        "generator": GENERATOR,
+        "true_profiles": [{"name": name, "p1": {"bet": _cpd(p1.bet), "call": _cpd(p1.call)}} for name, p1 in TRUE_PROFILES],
+        "cases": cases,
+    }
+
+
+MATCH_SCRIPTS = 200
+MATCH_SEED = 11
+# (true J1, history whose naive and EM estimates J2 prepares against). The first history makes J2's bets
+# unobservable: every phi has no data, so the prepared strategies start from 1/2 (D-01, D-06).
+MATCH_CASES: tuple[tuple[str, str], ...] = (
+    ("trop_prudent", NEVER_BETS_HISTORY[0]),
+    ("bluffeur", "bluffeur_s1_n200"),
+)
+
+
+def _summary_dict(s: Summary) -> dict:
+    values = [x for x in (s.mean, s.sd, s.lo, s.hi) if x is not None]
+    _check_finite("resume du match", *values)
+    return {"n": s.n, "mean": s.mean, "sd": s.sd, "lo": s.lo, "hi": s.hi, "degenerate": s.degenerate}
+
+
+def _match_case(profile: str, run: EMStopRun) -> dict:
+    """Four J2 strategies played on 200 listed scripts against one true J1; gains, summaries and paired gaps."""
+    p1 = PROFILES[profile]
+    where = f"match {profile}"
+    em_strategy, _ = _prepare(*_em_estimate(run))
+    naive_strategy, _ = _prepare(*naive(run.hands))
+    strategies: dict[str, P2Strategy] = {
+        "em": em_strategy.strategy,
+        "naive": naive_strategy.strategy,
+        "nash": NASH_P2,
+        "oracle": prepared_strategy(p1).strategy,
+    }
+    exact = {name: game_value(p1, s) for name, s in strategies.items()}
+    if exact["oracle"] != best_response_value(p1):
+        raise SystemExit(f"{where}: l'oracle vaut {exact['oracle']}, pas la meilleure reponse {best_response_value(p1)}")
+    scripts = draw_scripts(MATCH_SCRIPTS, MATCH_SEED)
+    plays = []
+    gains: dict[str, list[int]] = {name: [] for name in strategies}
+    for i, script in enumerate(scripts):
+        played = {name: play_script(p1, s, script) for name, s in strategies.items()}
+        if len({p.a1 for p in played.values()}) != 1:
+            raise SystemExit(f"{where} / script {i}: J1 ne joue pas la meme premiere action contre les quatre J2")
+        for name, p in played.items():
+            if p.j2 not in range(-2, 3):
+                raise SystemExit(f"{where} / script {i} / {name}: gain {p.j2} hors de -2..2")
+            gains[name].append(p.j2)
+        plays.append({name: {"a1": p.a1, "a2": p.a2, "a3": p.a3, "j2": p.j2} for name, p in played.items()})
+    return {
+        "name": f"{profile}_{run.name}",
+        "true_profile": profile,
+        "history": run.name,
+        "true_p1": {"bet": _cpd(p1.bet), "call": _cpd(p1.call)},
+        "strategies": {name: {"call": _cpd(s.call), "bet": _cpd(s.bet)} for name, s in strategies.items()},
+        "exact": {name: frac(v) for name, v in exact.items()},
+        "scripts": [{"c1": s.c1, "c2": s.c2, "u_a1": s.u_a1, "u_tie": s.u_tie, "u_a3": s.u_a3} for s in scripts],
+        "plays": plays,
+        "summaries": {name: _summary_dict(summarize(g)) for name, g in gains.items()},
+        "gaps": {name: _summary_dict(paired_summary(gains[name], gains["nash"])) for name in ("em", "naive", "oracle")},
+    }
+
+
+def build_match() -> dict:
+    """Match of four J2 strategies (EM, naive, Nash, oracle) on 200 listed scripts, for two true J1."""
+    runs = {run.name: run for run in _em_stop_runs()}
+    cases = [_match_case(profile, runs[history]) for profile, history in MATCH_CASES]
+    return {"schema": SCHEMA, "generator": GENERATOR, "z_95": Z_95, "cases": cases}
+
+
 # File name -> builder. Later plans register their own fixtures here.
 BUILDERS: dict[str, Callable[[], dict]] = {
+    "best_response.json": build_best_response,
     "calculator.json": build_calculator,
     "datasets.json": build_datasets,
     "elimination.json": build_elimination,
+    "em_stop.json": build_em_stop,
     "estep.json": build_estep,
     "estimators.json": build_estimators,
     "joint.json": build_joint,
+    "match.json": build_match,
     "outcomes.json": build_outcomes,
     "outside.json": build_outside,
     "payoffs.json": build_payoffs,

@@ -33,9 +33,124 @@ class FixtureTests(unittest.TestCase):
     def test_every_builder_is_rendered(self):
         self.assertEqual(set(render_all()), set(BUILDERS))
         self.assertTrue(
-            {"payoffs.json", "outcomes.json", "calculator.json", "elimination.json", "joint.json", "outside.json"}
+            {
+                "payoffs.json",
+                "outcomes.json",
+                "calculator.json",
+                "elimination.json",
+                "joint.json",
+                "outside.json",
+                "em_stop.json",
+                "best_response.json",
+                "match.json",
+            }
             <= set(BUILDERS)
         )
+
+    def test_match_shape_and_invariants(self):
+        fixture = json.loads(render_all()["match.json"])
+        self.assertEqual(fixture["z_95"], 1.96)
+        self.assertEqual(len(fixture["cases"]), 2)
+        self.assertEqual([c["true_profile"] for c in fixture["cases"]], ["trop_prudent", "bluffeur"])
+        for case in fixture["cases"]:
+            ids = ["em", "naive", "nash", "oracle"]
+            self.assertEqual(sorted(case["strategies"]), sorted(ids))
+            self.assertEqual(len(case["scripts"]), 200)
+            self.assertEqual(len(case["plays"]), 200)
+            gains = {i: [p[i]["j2"] for p in case["plays"]] for i in ids}
+            for i in ids:
+                self.assertTrue(all(g in range(-2, 3) for g in gains[i]), i)
+                self.assertEqual(case["summaries"][i]["n"], 200)
+                self.assertAlmostEqual(case["summaries"][i]["mean"], sum(gains[i]) / 200, delta=1e-12)
+            for play in case["plays"]:
+                self.assertEqual(len({play[i]["a1"] for i in ids}), 1)  # J1 opens the same way against every J2
+            self.assertEqual(sorted(case["gaps"]), ["em", "naive", "oracle"])
+            for i in ("em", "naive", "oracle"):
+                paired = [a - b for a, b in zip(gains[i], gains["nash"])]
+                self.assertAlmostEqual(case["gaps"][i]["mean"], sum(paired) / 200, delta=1e-12)
+            for s in case["scripts"]:
+                self.assertTrue(all(0 <= s[u] < 1 for u in ("u_a1", "u_tie", "u_a3")))
+                self.assertNotEqual(s["c1"], s["c2"])
+        # the oracle of each case is the exact best response to the true J1 (calculator.json)
+        calc = {v["profile"]: v for v in json.loads(render_all()["calculator.json"])["values"]}
+        for case in fixture["cases"]:
+            self.assertEqual(case["exact"]["oracle"], calc[case["true_profile"]]["best_response_j2"])
+            self.assertEqual(case["exact"]["nash"], calc[case["true_profile"]]["nash_j2"])
+        first = fixture["cases"][0]  # J2 never bets after a check: every phi starts from 1/2
+        self.assertEqual(first["history"], "trop_prudent_j2_jamais_mise_s3_n200")
+
+    def test_match_export_stops_when_j1_opens_differently_against_two_j2(self):
+        from scripts import export_fixtures
+
+        real = export_fixtures.play_script
+
+        def leaky(p1, p2, script):
+            played = real(p1, p2, script)
+            if p2 is export_fixtures.NASH_P2:  # a J2-dependent a1: the common random numbers are broken
+                return type(played)("check" if played.a1 == "mise" else "mise", played.a2, played.a3, played.j2)
+            return played
+
+        with mock.patch.object(export_fixtures, "play_script", leaky):
+            with self.assertRaises(SystemExit) as raised:
+                export_fixtures.build_match()
+        self.assertIn("premiere action", str(raised.exception))
+
+    def test_best_response_shape_and_coverage(self):
+        fixture = json.loads(render_all()["best_response.json"])
+        self.assertEqual([p["name"] for p in fixture["true_profiles"]], ["bluffeur", "passif", "trop_prudent", "collant", "nash_alpha_1_6"])
+        situations = [s for case in fixture["cases"] for s in case["situations"]]
+        self.assertTrue(any(s["impossible"] for s in situations))
+        self.assertTrue(any(s["depends_on_start"] for s in situations))
+        self.assertTrue(any(s["tie"] for s in situations))
+        # best_response_value of each true J1 (calculator.json): Nash value 1/18 plus the exploitation
+        oracle_value = {"bluffeur": "1/6", "passif": "1/12", "trop_prudent": "1/6", "collant": "5/27", "nash_alpha_1_6": "1/18"}
+        for case in fixture["cases"]:
+            self.assertEqual([(s["c2"], s["a1"]) for s in case["situations"]], [(c, a) for c in "VDR" for a in ("mise", "check")])
+            self.assertEqual(sorted(case["values"]), sorted(p["name"] for p in fixture["true_profiles"]))
+            for s in case["situations"]:
+                # impossible <=> no margin and no action; a tie has margin 0 and two actions (D-08, D-16)
+                self.assertEqual(s["impossible"], s["margin"] is None)
+                self.assertEqual(s["impossible"], s["actions"] == [])
+                self.assertEqual(s["tie"], len(s["actions"]) == 2)
+            if case["name"].startswith("oracle_"):  # the best response to the true CPD earns the oracle value
+                profile = case["name"][len("oracle_"):]
+                self.assertEqual(case["values"][profile], oracle_value[profile], case["name"])
+        no_data = {c["name"]: c["no_data"] for c in fixture["cases"]}
+        self.assertEqual(no_data["bord_phi_sans_donnee"]["phi"], ["V", "D", "R"])
+        self.assertEqual(no_data["em_trop_prudent_j2_jamais_mise_s3_n200"]["phi"], ["V", "D", "R"])
+        self.assertTrue(all(c["exact"] == c["name"].startswith("oracle_") for c in fixture["cases"]))
+
+    def test_em_stop_shape_and_no_data(self):
+        cases = json.loads(render_all()["em_stop.json"])["cases"]
+        self.assertEqual(len(cases), 5)
+        self.assertEqual([c["converged"] for c in cases], [True, True, True, True, False])
+        for case in cases:
+            self.assertEqual(case["stop_k"], len(case["trace"]) - 1, case["name"])
+            self.assertLessEqual(case["stop_k"], case["iterations"], case["name"])
+            for kind in ("theta", "phi"):
+                for c in ("V", "D", "R"):
+                    # null exactly when the total EM weight of the parameter is 0 (D-06), never a substituted value
+                    weight = case["weights"]["bet" if kind == "theta" else "call"][c]
+                    self.assertEqual(case[kind][c] is None, c in case["no_data"][kind], case["name"])
+                    self.assertEqual(sum(weight) == 0, c in case["no_data"][kind], case["name"])
+        capped = cases[-1]
+        self.assertEqual((capped["iterations"], capped["stop_k"]), (20, 20))
+        never_bets = next(c for c in cases if c["name"] == "trop_prudent_j2_jamais_mise_s3_n200")
+        self.assertEqual(never_bets["no_data"]["phi"], ["V", "D", "R"])
+        self.assertEqual(never_bets["phi"], {"V": None, "D": None, "R": None})
+        self.assertEqual(never_bets["no_data"]["theta"], [])  # a1 is always observed
+        self.assertEqual(never_bets["informative"]["call"], {"V": 0, "D": 0, "R": 0})
+
+    def test_em_stop_refuses_a_knife_edge_stop(self):
+        from scripts import export_fixtures
+
+        real = export_fixtures.EM_STOP_TOL
+        # tol just above a recorded gain: that stop iteration now sits within 1e-3 tol of the tolerance
+        with mock.patch.object(export_fixtures, "EM_STOP_TOL", 1.0000005 * 9.812595180846984e-10):
+            with self.assertRaises(SystemExit) as raised:
+                export_fixtures.build_em_stop()
+        self.assertIn("arete de couteau", str(raised.exception))
+        self.assertEqual(real, export_fixtures.EM_STOP_TOL)
 
     def test_outside_shape_and_impossible_cases(self):
         outside = json.loads(render_all()["outside.json"])
