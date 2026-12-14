@@ -583,6 +583,8 @@ export const en = {
     'If a cloud tightens around a value different from the “true” line, the estimator is biased: having more data does not fix it.',
   'est.rep.notconverged':
     '{k} repetitions out of {n} reached {max} iterations before the stopping rule: with hidden cards, EM converges slowly.',
+  'est.rep.emfailed':
+    'For {n} deals, EM did not finish in {k} repetitions: they have no EM estimate, which is not a lack of data.',
   'est.rep.naive.phi':
     'For φ, the naive estimate is 1 or “no data” by construction: after a check then a bet, a card is revealed only if P1 calls.',
 

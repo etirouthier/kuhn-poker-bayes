@@ -12,6 +12,7 @@
   import EStepPanel from './EStepPanel.svelte'
   import EstimateTable from './EstimateTable.svelte'
   import HistoryBrowser from './HistoryBrowser.svelte'
+  import RepetitionPlot from './RepetitionPlot.svelte'
   import SetupPanel from './SetupPanel.svelte'
 
   // L'etape E se calcule aux parametres de l'iteration que le lecteur EM affiche : elle suit le lecteur en direct.
@@ -28,6 +29,7 @@
     <a href="#est-comparaison">{t('est.nav.compare')}</a>
     <a href="#est-em">{t('est.nav.em')}</a>
     <a href="#est-etape-e">{t('est.nav.estep')}</a>
+    <a href="#est-repetitions">{t('est.nav.reps')}</a>
   </nav>
 
   <SetupPanel />
@@ -42,6 +44,7 @@
     hiddenCount={hiddenHands().length}
     playing={emPlayer.playing}
   />
+  <RepetitionPlot />
 
   <p class="status" role="status" data-testid="est-status">{estStatus.text}</p>
 </section>
