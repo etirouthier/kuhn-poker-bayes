@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { en } from '../src/i18n/en'
 import { fr } from '../src/i18n/fr'
+import { slowCpu } from './slow-cpu'
 
 // WEB-05 sur la page reelle : la graine et les reglages rejouent la session entiere, quel que soit l'ordre dans lequel
 // l'apprenant les fixe et meme apres un rechargement de la page. Aucun nombre n'est ecrit en dur : les valeurs sont lues
@@ -173,6 +174,7 @@ test('clavier seul : du lien de navigation a la liste des donnes, focus visible 
   await expect(est.getByTestId('est-e-panel')).not.toHaveAttribute('data-n', n)
 
   // Repetitions : Entree lance le calcul, le focus passe a Arreter, Entree l'arrete.
+  await slowCpu(page)
   await tabToVisible(page, 'est-rep-run')
   await page.keyboard.press('Enter')
   await expect(est.getByTestId('est-rep-progress')).toBeVisible()

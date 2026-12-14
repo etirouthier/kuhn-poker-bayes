@@ -1,6 +1,7 @@
 import { expect, test, type Locator } from '@playwright/test'
 import { en } from '../src/i18n/en'
 import { fr } from '../src/i18n/fr'
+import { slowCpu } from './slow-cpu'
 
 // Sous-section #est-repetitions (EST-06, D-14) sur la page reelle. Les textes viennent des dictionnaires ; aucun nombre
 // estime n'est ecrit en dur.
@@ -32,6 +33,7 @@ test('repetitions : etat vide a l ouverture, puis 100 repetitions menent a la ta
 
 test('repetitions : la progression avance et la page reste utilisable pendant le calcul (non-gel)', async ({ page }) => {
   test.setTimeout(180_000)
+  await slowCpu(page)
   await page.goto('./')
   const section = page.locator('#est-repetitions')
   await section.getByTestId('est-rep-n-200').check({ force: true })
@@ -61,6 +63,7 @@ test('repetitions : la progression avance et la page reste utilisable pendant le
 
 test('repetitions : Arreter pendant le calcul annonce l interruption et garde la table', async ({ page }) => {
   test.setTimeout(180_000)
+  await slowCpu(page)
   await page.goto('./')
   const section = page.locator('#est-repetitions')
   await section.getByTestId('est-rep-n-500').check({ force: true })

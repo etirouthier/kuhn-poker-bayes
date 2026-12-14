@@ -1,5 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import { fr } from '../src/i18n/fr'
+import { slowCpu } from './slow-cpu'
 
 // WEB-01 : a 390 px de large, la page ne defile jamais horizontalement, a l'ouverture, a chaque ancre et
 // dans la situation qui affiche le tableau d'esperance le plus large (Collant, Roi, check).
@@ -444,7 +445,8 @@ test('390 px : les commandes du module 2 gardent des cibles de 44 px dans la fen
     ],
     'module 2',
   )
-  // Arreter un calcul : le bouton n'existe que pendant le calcul ; 500 repetitions laissent le temps de le mesurer.
+  // Arreter un calcul : le bouton n'existe que pendant le calcul ; le processeur ralenti laisse le temps de le mesurer.
+  await slowCpu(page)
   await page.getByTestId('est-rep-n-500').check()
   await page.getByTestId('est-rep-run').click()
   await expectTouchTargets(page, ['est-rep-cancel'], 'arret du calcul')
