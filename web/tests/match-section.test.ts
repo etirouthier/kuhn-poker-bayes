@@ -74,11 +74,11 @@ describe('section #match : structure et navigation (D-12, D-13)', () => {
     expect(out).toContain('href="#est-reglages"')
     expect(out).toContain(fr['mt.recap.change'])
     // Le rappel est un texte : aucun champ de graine ni de taille d'historique dans #match (les seules entrees de la
-    // section sont les pastilles de taille du match, dans #match-partie).
+    // section sont les pastilles de taille du match, dans #match-partie, et le curseur de donne de #match-courbe).
     expect(out).not.toContain('<select')
     expect(out).not.toContain('type="text"')
     expect(out).not.toContain('type="number"')
-    expect(out.replace(/<input[^>]*name="mt-size"[^>]*>/g, '')).not.toContain('<input')
+    expect(out.replace(/<input[^>]*(?:name="mt-size"|data-testid="mt-curve-scrub")[^>]*>/g, '')).not.toContain('<input')
   })
 
   it('le rappel suit la graine et la taille de l\'historique du module', () => {
@@ -364,7 +364,7 @@ describe('recalcul, memoisation et separation du calculateur (D-03)', () => {
     mt.open = 4
     mt.page = 3
     resetMatch()
-    expect(mt).toEqual({ size: 1000, deal: 0, open: null, page: 1 })
+    expect(mt).toEqual({ size: 1000, deal: 1000, open: null, page: 1 })
   })
 })
 

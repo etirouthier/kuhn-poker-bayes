@@ -52,8 +52,9 @@ test('le rappel de graine est un texte avec un lien vers les reglages, sans cham
   await page.goto('./')
   const match = page.locator('#match')
   await expect(match.getByTestId('mt-recap')).toBeVisible()
-  // Aucun champ de reglage de l'estimation ici ; les seules entrees de #match sont les pastilles de taille du match.
-  await expect(match.locator('input:not([name="mt-size"]), select, textarea')).toHaveCount(0)
+  // Aucun champ de reglage de l'estimation ici ; les seules entrees de #match sont les pastilles de taille du match et le
+  // curseur de donne de la courbe.
+  await expect(match.locator('input:not([name="mt-size"]):not([data-testid="mt-curve-scrub"]), select, textarea')).toHaveCount(0)
   const change = match.getByRole('link', { name: fr['mt.recap.change'], exact: true })
   await expect(change).toHaveAttribute('href', '#est-reglages')
   await change.click()
@@ -245,4 +246,179 @@ test('la navigation interne mene au match, et la bascule de langue traduit la ta
   await expect(page.locator('#match-partie').getByTestId('mt-table').locator('caption')).toHaveText(en['mt.table.caption'])
   await expect(exact).toHaveAttribute('data-value', before!)
   await expect(page.locator('#match-partie')).not.toContainText('NaN')
+})
+
+// Sous-sections #match-courbe et #match-donnes (EST-08, D-10) : la courbe du gain cumule, le curseur de donne, le parcours
+// des donnes et le detail d'une donne. Les textes viennent des dictionnaires ; les valeurs se lisent dans les attributs
+// data-*. La donne 30 est sur la page 2 de la liste (25 donnes par page) : on y arrive par « Page suivante ».
+
+test('la courbe du gain cumule est une image nommee ; la legende HTML nomme les quatre series et le mot de leur style', async ({ page }) => {
+  await page.goto('./')
+  const curve = page.locator('#match-courbe')
+  await expect(curve.getByTestId('mt-curve')).toHaveAttribute('role', 'img')
+  await expect(curve.locator('#mt-curve-title')).toHaveText(fr['mt.curve.title'])
+  const legend = curve.getByTestId('mt-curve-legend')
+  await expect(legend.locator('li')).toHaveCount(IDS.length)
+  for (const id of IDS) {
+    const item = legend.getByTestId(`mt-curve-legend-${id}`)
+    await expect(item).toContainText(fr[`mt.s.${id}`])
+    await expect(item).toContainText(fr[`mt.style.${id}`])
+  }
+  // L'alternative textuelle : quatre lignes, une par J2, toujours visibles.
+  await expect(curve.getByTestId('mt-curve-table').locator('tbody tr')).toHaveCount(IDS.length)
+  for (const id of IDS) await expect(curve.getByTestId(`mt-curve-cum-${id}`)).toBeVisible()
+})
+
+test('le curseur de donne au clavier : Debut donne 0 partout, Fin donne le total exact de l\'oracle (moyenne observee x N)', async ({ page }) => {
+  await page.goto('./')
+  const scrub = page.getByTestId('mt-curve-scrub')
+  await expect(scrub).toHaveAttribute('min', '0')
+  await expect(scrub).toHaveAttribute('step', '1')
+  const max = await scrub.getAttribute('max')
+  expect(max).not.toBeNull()
+  await scrub.focus()
+  await scrub.press('Home')
+  await expect(scrub).toHaveValue('0')
+  for (const id of IDS) await expect(page.getByTestId(`mt-curve-cum-${id}`)).toHaveAttribute('data-value', '0')
+  await scrub.press('End')
+  await expect(scrub).toHaveValue(max!)
+  const cumulative = Number(await page.getByTestId('mt-curve-cum-oracle').getAttribute('data-value'))
+  expect(Number.isInteger(cumulative)).toBe(true)
+  const mean = Number(await page.getByTestId('mt-mean-oracle').getAttribute('data-value'))
+  // La moyenne observee est la somme des gains divisee par N : le total est son produit par N, a l'arrondi pres.
+  expect(cumulative).toBe(Math.round(mean * Number(max)))
+})
+
+test('ouvrir la donne 30 : detail sous la table, bouton deplie, curseur sur 30, page 2 ; Echap referme et rend le focus', async ({ page }) => {
+  await page.goto('./')
+  const donnes = page.locator('#match-donnes')
+  await expect(donnes.getByTestId('mt-deals-table')).toHaveAttribute('data-page', '1')
+  await expect(donnes.getByTestId('mt-deal-row-30')).toHaveCount(0)
+  await donnes.getByTestId('mt-deals-next').click()
+  await expect(donnes.getByTestId('mt-deals-table')).toHaveAttribute('data-page', '2')
+
+  const open = donnes.getByTestId('mt-deals-open-30')
+  await expect(open).toHaveAttribute('aria-expanded', 'false')
+  await open.click()
+  const detail = donnes.getByTestId('mt-deal-detail')
+  await expect(detail).toBeVisible()
+  await expect(open).toHaveAttribute('aria-expanded', 'true')
+  await expect(page.getByTestId('mt-curve-scrub')).toHaveValue('30')
+  await expect(page.getByTestId('mt-curve-at')).toHaveAttribute('data-deal', '30')
+  await expect(donnes.getByTestId('mt-deals-table')).toHaveAttribute('data-page', '2')
+  await expect(donnes.getByTestId('mt-deal-row-30')).toHaveAttribute('aria-current', 'true')
+  await expect(detail).toHaveAttribute('data-deal', '30')
+
+  // Une seule donne ouverte : ouvrir la 31 referme la 30.
+  await donnes.getByTestId('mt-deals-open-31').click()
+  await expect(donnes.getByTestId('mt-deal-detail')).toHaveCount(1)
+  await expect(donnes.getByTestId('mt-deal-detail')).toHaveAttribute('data-deal', '31')
+  await expect(open).toHaveAttribute('aria-expanded', 'false')
+
+  // Echap referme le detail et rend le focus au bouton qui l'a ouvert.
+  await open.click()
+  await expect(donnes.getByTestId('mt-deal-detail')).toHaveAttribute('data-deal', '30')
+  await page.keyboard.press('Escape')
+  await expect(donnes.getByTestId('mt-deal-detail')).toHaveCount(0)
+  await expect(open).toBeFocused()
+  await expect(open).toHaveAttribute('aria-expanded', 'false')
+})
+
+test('dans le detail, les quatre J2 jouent les memes cartes et le meme premier coup de J1, et le resume est dit', async ({ page }) => {
+  await page.goto('./')
+  const donnes = page.locator('#match-donnes')
+  await donnes.getByTestId('mt-deals-open-3').click()
+  const detail = donnes.getByTestId('mt-deal-detail')
+  await expect(detail).toBeVisible()
+  await expect(detail.locator('[data-testid^="mt-deal-line-"]')).toHaveCount(IDS.length)
+  const first = await detail.getByTestId('mt-deal-line-em').getAttribute('data-a1')
+  expect(['mise', 'check']).toContain(first)
+  for (const id of IDS) {
+    const line = detail.getByTestId(`mt-deal-line-${id}`)
+    await expect(line).toHaveAttribute('data-a1', first!)
+    await expect(line).toHaveAttribute('data-moves', new RegExp(`^${first}(,|$)`))
+    await expect(line).toContainText(fr[`mt.s.${id}`])
+  }
+  // Le resume est calcule : « pareil » exactement quand les quatre suites de coups sont identiques.
+  const moves = await Promise.all(IDS.map((id) => detail.getByTestId(`mt-deal-line-${id}`).getAttribute('data-moves')))
+  const same = new Set(moves).size === 1
+  await expect(detail.getByTestId('mt-deal-summary')).toHaveAttribute('data-same', same ? 'true' : 'false')
+  await expect(detail.getByTestId('mt-deal-summary')).toHaveText(same ? fr['mt.deal.same'] : fr['mt.deal.differ'])
+})
+
+test('avec un detail ouvert, deplacer le curseur ouvre la donne choisie : curseur, ligne marquee et detail restent alignes', async ({ page }) => {
+  await page.goto('./')
+  const donnes = page.locator('#match-donnes')
+  await donnes.getByTestId('mt-deals-open-3').click()
+  const scrub = page.getByTestId('mt-curve-scrub')
+  await scrub.focus()
+  await scrub.press('ArrowRight')
+  await expect(scrub).toHaveValue('4')
+  await expect(donnes.getByTestId('mt-deal-detail')).toHaveAttribute('data-deal', '4')
+  await expect(donnes.getByTestId('mt-deal-row-4')).toHaveAttribute('aria-current', 'true')
+  await expect(donnes.getByTestId('mt-deals-open-4')).toHaveAttribute('aria-expanded', 'true')
+})
+
+test('« Page precedente » a la page 1 : le bouton reste actif au clavier (aria-disabled), un clic ne change pas de page', async ({ page }) => {
+  await page.goto('./')
+  const donnes = page.locator('#match-donnes')
+  const prev = donnes.getByTestId('mt-deals-prev')
+  await expect(prev).toHaveAttribute('aria-disabled', 'true')
+  await expect(prev).not.toHaveAttribute('disabled', /.*/)
+  await prev.click({ force: true })
+  await expect(donnes.getByTestId('mt-deals-table')).toHaveAttribute('data-page', '1')
+  await expect(donnes.getByTestId('mt-deal-row-1')).toHaveCount(1)
+  await expect(donnes.getByTestId('mt-deal-row-25')).toHaveCount(1)
+  await expect(donnes.getByTestId('mt-deal-row-26')).toHaveCount(0)
+  await donnes.getByTestId('mt-deals-next').click()
+  await expect(donnes.getByTestId('mt-deals-table')).toHaveAttribute('data-page', '2')
+  await expect(prev).toHaveAttribute('aria-disabled', 'false')
+})
+
+test('changer la taille du match remet le curseur a la fin et referme le detail', async ({ page }) => {
+  await page.goto('./')
+  const donnes = page.locator('#match-donnes')
+  await donnes.getByTestId('mt-deals-open-3').click()
+  await expect(donnes.getByTestId('mt-deal-detail')).toBeVisible()
+  await page.getByTestId('mt-size-100').check()
+  await expect(donnes.getByTestId('mt-deal-detail')).toHaveCount(0)
+  const scrub = page.getByTestId('mt-curve-scrub')
+  await expect(scrub).toHaveAttribute('max', '100')
+  await expect(scrub).toHaveValue('100')
+  await expect(donnes.getByTestId('mt-deals-table')).toHaveAttribute('data-page', '1')
+})
+
+test('aucun « NaN » ni fond vert ou rouge dans #match-courbe et #match-donnes, a l\'ouverture comme apres un changement de taille ou de donne', async ({ page }) => {
+  await page.goto('./')
+  const curve = page.locator('#match-courbe')
+  const donnes = page.locator('#match-donnes')
+  await expect(curve).not.toContainText('NaN')
+  await expect(donnes).not.toContainText('NaN')
+  await donnes.getByTestId('mt-deals-open-3').click()
+  await expect(donnes).not.toContainText('NaN')
+  for (const size of [100, 3000]) {
+    await page.getByTestId(`mt-size-${size}`).check()
+    await expect(page.getByTestId('mt-curve-scrub')).toHaveValue(String(size))
+    await expect(curve).not.toContainText('NaN')
+    await expect(donnes).not.toContainText('NaN')
+  }
+  // Les gains ne sont jamais colores : aucun fond vert ou rouge sur les cellules de la table des donnes ni de la table de la courbe.
+  await page.getByTestId('mt-size-1000').check()
+  await donnes.getByTestId('mt-deals-open-3').click()
+  const colored = await page.locator('#match-courbe td, #match-courbe th, #match-donnes td, #match-donnes th, [data-testid="mt-deal-detail"]').evaluateAll((els) =>
+    els
+      .map((el) => {
+        const background = el.ownerDocument.defaultView?.getComputedStyle(el).backgroundColor ?? ''
+        const m = /^rgba?\((\d+), (\d+), (\d+)(?:, ([\d.]+))?\)$/.exec(background)
+        if (m === null) return null
+        const [r, g, b] = [Number(m[1]), Number(m[2]), Number(m[3])]
+        const alpha = m[4] === undefined ? 1 : Number(m[4])
+        if (alpha === 0) return null
+        const green = g > r + 30 && g > b + 30
+        const red = r > g + 30 && r > b + 30
+        return green || red ? background : null
+      })
+      .filter((c) => c !== null),
+  )
+  expect(colored).toEqual([])
 })

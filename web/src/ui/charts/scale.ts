@@ -89,6 +89,32 @@ export function markerPoints(n: number, every: number): number[] {
 }
 
 /**
+ * Reduit une serie de points a au plus deux points par colonne sans perdre ses extremes (T-03-31, T-03-32) : les indices
+ * sont repartis en `buckets` colonnes contigues ; chacune garde son minimum et son maximum (premiere occurrence), dans
+ * l'ordre d'apparition, et le premier et le dernier point de la serie sont toujours gardes. Une serie d'au plus
+ * `2 * buckets` points est rendue telle quelle. Les indices rendus sont strictement croissants.
+ */
+export function envelope(values: ArrayLike<number>, buckets: number): { i: number; v: number }[] {
+  const n = values.length
+  const columns = Math.max(Math.floor(buckets), 1)
+  if (n <= 2 * columns) return Array.from({ length: n }, (_, i) => ({ i, v: values[i]! }))
+  const keep = new Set<number>([0, n - 1])
+  for (let b = 0; b < columns; b++) {
+    const start = Math.floor((b * n) / columns)
+    const end = Math.floor(((b + 1) * n) / columns)
+    let lo = start
+    let hi = start
+    for (let i = start + 1; i < end; i++) {
+      if (values[i]! < values[lo]!) lo = i
+      if (values[i]! > values[hi]!) hi = i
+    }
+    keep.add(lo)
+    keep.add(hi)
+  }
+  return [...keep].sort((a, b) => a - b).map((i) => ({ i, v: values[i]! }))
+}
+
+/**
  * Libelle d'une graduation : entier par `formatCount`, sinon la decimale minimale a 2 chiffres au plus, dans la langue.
  * Pas de « ≈ » : une graduation est une position fixee, pas une donnee. Le signe moins est U+2212.
  */
