@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { Rational } from '../src/core/num/rational'
-import { DECIMAL_DIGITS, decimalSeparator, formatDecimal, formatFloat, formatFraction } from '../src/ui/format'
+import { DECIMAL_DIGITS, decimalSeparator, formatDecimal, formatFloat, formatFraction, formatSci } from '../src/ui/format'
 
 const of = Rational.of
 
@@ -74,5 +74,29 @@ describe('formatFloat', () => {
     expect(() => formatFloat(Number.NaN, 3, 'fr')).toThrow(RangeError)
     expect(() => formatFloat(Number.POSITIVE_INFINITY, 3, 'fr')).toThrow(RangeError)
     expect(() => formatFloat(Number.NEGATIVE_INFINITY, 3, 'en')).toThrow(RangeError)
+  })
+})
+
+describe('formatSci', () => {
+  it('coefficient sans zeros finaux, exposant negatif en U+2212', () => {
+    expect(formatSci(1e-9, 'fr')).toEqual({ coefficient: '1', exponent: '−9' })
+    expect(formatSci(3.25e-8, 'en', 3)).toEqual({ coefficient: '3.25', exponent: '−8' })
+    expect(formatSci(3.2e-8, 'en')).toEqual({ coefficient: '3.2', exponent: '−8' })
+  })
+
+  it('separateur de la langue, exposant positif sans signe', () => {
+    expect(formatSci(3.25e-8, 'fr', 3).coefficient).toBe('3,25')
+    expect(formatSci(1250, 'en', 3)).toEqual({ coefficient: '1.25', exponent: '3' })
+  })
+
+  it('zero, valeur negative, nombre de chiffres', () => {
+    expect(formatSci(0, 'fr')).toEqual({ coefficient: '0', exponent: '0' })
+    expect(formatSci(-4.5e-3, 'fr')).toEqual({ coefficient: '−4,5', exponent: '−3' })
+    expect(formatSci(1.23456e-5, 'en', 2)).toEqual({ coefficient: '1.2', exponent: '−5' })
+  })
+
+  it('leve une RangeError pour une valeur non finie', () => {
+    expect(() => formatSci(Number.NaN, 'fr')).toThrow(RangeError)
+    expect(() => formatSci(Number.POSITIVE_INFINITY, 'fr')).toThrow(RangeError)
   })
 })
