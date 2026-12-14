@@ -3,11 +3,12 @@
    * Section #estimation (module 2) : estimer la CPD de J1 depuis un historique de donnes. L'etat vit dans le store du
    * module (estimation.svelte.ts), jamais dans celui du calculateur : changer un reglage ici ne bouge pas le scenario
    * de la phase 1, et inversement (D-03). Titre, texte d'introduction, navigation interne, puis les sous-sections ;
-   * pour l'instant la comparaison naif / EM / vraie CPD. Aucun nombre n'est ecrit ici : tout vient du moteur.
+   * la comparaison naif / EM / vraie CPD, puis la courbe de l'EM. Aucun nombre n'est ecrit ici : tout vient du moteur.
    * La zone de statut est unique pour le module : elle annonce les recalculs (historique, graine) en pause de lecture.
    */
-  import { estStatus } from '../state/estimation.svelte'
+  import { emPlayer, estStatus, estimation } from '../state/estimation.svelte'
   import { t } from '../state/locale.svelte'
+  import EmCurve from './EmCurve.svelte'
   import EstimateTable from './EstimateTable.svelte'
   import SetupPanel from './SetupPanel.svelte'
 </script>
@@ -19,10 +20,12 @@
   <nav aria-label={t('est.nav.aria')}>
     <a href="#est-reglages">{t('est.nav.setup')}</a>
     <a href="#est-comparaison">{t('est.nav.compare')}</a>
+    <a href="#est-em">{t('est.nav.em')}</a>
   </nav>
 
   <SetupPanel />
   <EstimateTable />
+  <EmCurve result={estimation().em} player={emPlayer} />
 
   <p class="status" role="status" data-testid="est-status">{estStatus.text}</p>
 </section>
