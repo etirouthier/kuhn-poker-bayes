@@ -171,7 +171,11 @@
   .lead {
     margin: 0 0 var(--space-md);
   }
+  /* `position: relative` : le libelle masque de la derniere colonne (`.visually-hidden`, absolu) est ancre ici. Sans
+     bloc conteneur positionne, il resterait ancre au bloc initial, a sa position statique (le bord droit de la table,
+     ~530 px) : il echappe alors a ce defilement et elargit la page. */
   .scroll {
+    position: relative;
     max-width: 100%;
     overflow-x: auto;
   }
