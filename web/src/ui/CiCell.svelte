@@ -29,7 +29,9 @@
     line-height: var(--lh-label);
     color: var(--text-muted);
   }
+  /* `position: relative` : le texte masque (absolu) reste ancre a sa cellule, donc a la region de defilement de la table. */
   .none {
+    position: relative;
     display: inline-block;
   }
   .visually-hidden {

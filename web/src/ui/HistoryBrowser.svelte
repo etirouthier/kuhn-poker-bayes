@@ -276,7 +276,10 @@
     width: 20px;
     height: 20px;
   }
+  /* `position: relative` : les textes masques des cellules (`.visually-hidden`, absolus) sont ancres a cette region et
+     defilent avec elle, au lieu de rester ancres au bloc initial et d'elargir la page (cf. DealBrowser). */
   .scroll {
+    position: relative;
     max-width: 100%;
     max-height: 640px;
     overflow: auto;
