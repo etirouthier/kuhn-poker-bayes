@@ -42,6 +42,7 @@ from kuhn_bayes.inference import (
     natural_frequencies,
     round_half_up,
 )
+from kuhn_bayes.match import Z_95, Summary, draw_scripts, paired_summary, play_script, summarize
 from kuhn_bayes.model import (
     CARDS,
     NASH_P2,
@@ -931,6 +932,70 @@ def build_best_response() -> dict:
     }
 
 
+MATCH_SCRIPTS = 200
+MATCH_SEED = 11
+# (true J1, history whose naive and EM estimates J2 prepares against). The first history makes J2's bets
+# unobservable: every phi has no data, so the prepared strategies start from 1/2 (D-01, D-06).
+MATCH_CASES: tuple[tuple[str, str], ...] = (
+    ("trop_prudent", NEVER_BETS_HISTORY[0]),
+    ("bluffeur", "bluffeur_s1_n200"),
+)
+
+
+def _summary_dict(s: Summary) -> dict:
+    values = [x for x in (s.mean, s.sd, s.lo, s.hi) if x is not None]
+    _check_finite("resume du match", *values)
+    return {"n": s.n, "mean": s.mean, "sd": s.sd, "lo": s.lo, "hi": s.hi, "degenerate": s.degenerate}
+
+
+def _match_case(profile: str, run: EMStopRun) -> dict:
+    """Four J2 strategies played on 200 listed scripts against one true J1; gains, summaries and paired gaps."""
+    p1 = PROFILES[profile]
+    where = f"match {profile}"
+    em_strategy, _ = _prepare(*_em_estimate(run))
+    naive_strategy, _ = _prepare(*naive(run.hands))
+    strategies: dict[str, P2Strategy] = {
+        "em": em_strategy.strategy,
+        "naive": naive_strategy.strategy,
+        "nash": NASH_P2,
+        "oracle": prepared_strategy(p1).strategy,
+    }
+    exact = {name: game_value(p1, s) for name, s in strategies.items()}
+    if exact["oracle"] != best_response_value(p1):
+        raise SystemExit(f"{where}: l'oracle vaut {exact['oracle']}, pas la meilleure reponse {best_response_value(p1)}")
+    scripts = draw_scripts(MATCH_SCRIPTS, MATCH_SEED)
+    plays = []
+    gains: dict[str, list[int]] = {name: [] for name in strategies}
+    for i, script in enumerate(scripts):
+        played = {name: play_script(p1, s, script) for name, s in strategies.items()}
+        if len({p.a1 for p in played.values()}) != 1:
+            raise SystemExit(f"{where} / script {i}: J1 ne joue pas la meme premiere action contre les quatre J2")
+        for name, p in played.items():
+            if p.j2 not in range(-2, 3):
+                raise SystemExit(f"{where} / script {i} / {name}: gain {p.j2} hors de -2..2")
+            gains[name].append(p.j2)
+        plays.append({name: {"a1": p.a1, "a2": p.a2, "a3": p.a3, "j2": p.j2} for name, p in played.items()})
+    return {
+        "name": f"{profile}_{run.name}",
+        "true_profile": profile,
+        "history": run.name,
+        "true_p1": {"bet": _cpd(p1.bet), "call": _cpd(p1.call)},
+        "strategies": {name: {"call": _cpd(s.call), "bet": _cpd(s.bet)} for name, s in strategies.items()},
+        "exact": {name: frac(v) for name, v in exact.items()},
+        "scripts": [{"c1": s.c1, "c2": s.c2, "u_a1": s.u_a1, "u_tie": s.u_tie, "u_a3": s.u_a3} for s in scripts],
+        "plays": plays,
+        "summaries": {name: _summary_dict(summarize(g)) for name, g in gains.items()},
+        "gaps": {name: _summary_dict(paired_summary(gains[name], gains["nash"])) for name in ("em", "naive", "oracle")},
+    }
+
+
+def build_match() -> dict:
+    """Match of four J2 strategies (EM, naive, Nash, oracle) on 200 listed scripts, for two true J1."""
+    runs = {run.name: run for run in _em_stop_runs()}
+    cases = [_match_case(profile, runs[history]) for profile, history in MATCH_CASES]
+    return {"schema": SCHEMA, "generator": GENERATOR, "z_95": Z_95, "cases": cases}
+
+
 # File name -> builder. Later plans register their own fixtures here.
 BUILDERS: dict[str, Callable[[], dict]] = {
     "best_response.json": build_best_response,
@@ -941,6 +1006,7 @@ BUILDERS: dict[str, Callable[[], dict]] = {
     "estep.json": build_estep,
     "estimators.json": build_estimators,
     "joint.json": build_joint,
+    "match.json": build_match,
     "outcomes.json": build_outcomes,
     "outside.json": build_outside,
     "payoffs.json": build_payoffs,
