@@ -21,7 +21,7 @@ Requirements for initial release. Each maps to roadmap phases.
 - [x] **WEB-02**: L'apprenant bascule entre français et anglais à tout moment sans perdre son état ; chaque texte existe dans les deux langues
 - [x] **WEB-03**: Les nombres du moteur web concordent avec les fixtures Python en CI (égalité exacte pour les rationnels, 1e-12 pour les flottants déterministes, test statistique pour les sorties aléatoires)
 - [x] **WEB-04**: Le jeu est défini une seule fois (réseau bayésien construit à partir des CPD) ; énumération, simulation et inférence en dérivent
-- [ ] **WEB-05**: L'apprenant voit et peut fixer la graine ; la même graine rejoue la même session
+- [x] **WEB-05**: L'apprenant voit et peut fixer la graine ; la même graine rejoue la même session
 - [x] **WEB-06**: Chaque calcul animé se contrôle : lecture/pause, pas suivant et précédent, vitesse, remise à zéro
 - [x] **WEB-07**: Les valeurs exactes s'affichent en fractions avec bascule décimale ; une observation impossible est signalée explicitement
 - [x] **WEB-08**: Le simulateur se navigue au clavier, respecte la préférence « mouvement réduit », et n'utilise jamais la couleur comme seul signal
@@ -41,14 +41,14 @@ Requirements for initial release. Each maps to roadmap phases.
 
 ### Module 2 : estimation hors ligne et match (EST)
 
-- [ ] **EST-01**: L'apprenant choisit un profil de J1 (profils exploitables par défaut ; Nash proposé comme cas « rien à exploiter »), le nombre de donnes et la stratégie de J2 qui a produit l'historique
-- [ ] **EST-02**: L'apprenant parcourt l'historique des parties, cartes cachées comprises
-- [ ] **EST-03**: L'apprenant compare naïf, EM et vraie CPD, avec le nombre de mains informatives par paramètre
-- [ ] **EST-04**: L'apprenant voit la courbe de log-vraisemblance de l'EM par itération et le critère d'arrêt
-- [ ] **EST-05**: L'étape E est visible : une main cachée se découpe en complétions pondérées
-- [ ] **EST-06**: L'apprenant répète l'expérience 100 à 500 fois et voit le biais du naïf persister quand la variance baisse
-- [ ] **EST-07**: L'apprenant voit la meilleure réponse de J2 à la CPD estimée ; en cas d'égalité, elle est affichée « indifférent » et J2 tire au hasard entre les actions égales
-- [ ] **EST-08**: L'apprenant joue le match sur les mêmes donnes et compare le gain de la stratégie préparée à Nash et à l'oracle (lignes d'espérance exactes et intervalle de confiance)
+- [x] **EST-01**: L'apprenant choisit un profil de J1 (profils exploitables par défaut ; Nash proposé comme cas « rien à exploiter »), le nombre de donnes et la stratégie de J2 qui a produit l'historique
+- [x] **EST-02**: L'apprenant parcourt l'historique des parties, cartes cachées comprises
+- [x] **EST-03**: L'apprenant compare naïf, EM et vraie CPD, avec le nombre de mains informatives par paramètre
+- [x] **EST-04**: L'apprenant voit la courbe de log-vraisemblance de l'EM par itération et le critère d'arrêt
+- [x] **EST-05**: L'étape E est visible : une main cachée se découpe en complétions pondérées
+- [x] **EST-06**: L'apprenant répète l'expérience 100 à 500 fois et voit le biais du naïf persister quand la variance baisse
+- [x] **EST-07**: L'apprenant voit la meilleure réponse de J2 à la CPD estimée ; en cas d'égalité, elle est affichée « indifférent » et J2 tire au hasard entre les actions égales
+- [x] **EST-08**: L'apprenant joue le match sur les mêmes donnes et compare le gain de la stratégie préparée à Nash et à l'oracle (lignes d'espérance exactes et intervalle de confiance)
 
 ### Module 3 : apprentissage bayésien en ligne (LIVE)
 
@@ -114,7 +114,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | WEB-02 | Phase 1 | Complete |
 | WEB-03 | Phase 1 | Complete |
 | WEB-04 | Phase 1 | Complete |
-| WEB-05 | Phase 3 | Pending |
+| WEB-05 | Phase 3 | Complete |
 | WEB-06 | Phase 2 | Complete |
 | WEB-07 | Phase 1 | Complete |
 | WEB-08 | Phase 2 | Complete |
@@ -128,14 +128,14 @@ Which phases cover which requirements. Updated during roadmap creation.
 | INF-07 | Phase 2 | Complete |
 | INF-08 | Phase 2 | Complete |
 | INF-09 | Phase 2 | Complete |
-| EST-01 | Phase 3 | Pending |
-| EST-02 | Phase 3 | Pending |
-| EST-03 | Phase 3 | Pending |
-| EST-04 | Phase 3 | Pending |
-| EST-05 | Phase 3 | Pending |
-| EST-06 | Phase 3 | Pending |
-| EST-07 | Phase 3 | Pending |
-| EST-08 | Phase 3 | Pending |
+| EST-01 | Phase 3 | Complete |
+| EST-02 | Phase 3 | Complete |
+| EST-03 | Phase 3 | Complete |
+| EST-04 | Phase 3 | Complete |
+| EST-05 | Phase 3 | Complete |
+| EST-06 | Phase 3 | Complete |
+| EST-07 | Phase 3 | Complete |
+| EST-08 | Phase 3 | Complete |
 | LIVE-01 | Phase 4 | Pending |
 | LIVE-02 | Phase 4 | Pending |
 | LIVE-03 | Phase 4 | Pending |
