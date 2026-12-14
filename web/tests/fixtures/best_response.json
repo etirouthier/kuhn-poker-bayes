@@ -1,0 +1,1786 @@
+{
+ "cases": [
+  {
+   "exact": false,
+   "name": "naif_nash_1_6_s0_n200",
+   "no_data": {
+    "phi": [
+     "V"
+    ],
+    "theta": []
+   },
+   "phi": {
+    "D": 1.0,
+    "R": 1.0,
+    "V": null
+   },
+   "situations": [
+    {
+     "a1": "mise",
+     "actions": [
+      "couche"
+     ],
+     "c2": "V",
+     "depends_on_start": false,
+     "impossible": false,
+     "margin": "1",
+     "tie": false
+    },
+    {
+     "a1": "check",
+     "actions": [
+      "check"
+     ],
+     "c2": "V",
+     "depends_on_start": false,
+     "impossible": false,
+     "margin": "1",
+     "tie": false
+    },
+    {
+     "a1": "mise",
+     "actions": [
+      "suit"
+     ],
+     "c2": "D",
+     "depends_on_start": false,
+     "impossible": false,
+     "margin": "2462665551535473/1904461359854099",
+     "tie": false
+    },
+    {
+     "a1": "check",
+     "actions": [
+      "check"
+     ],
+     "c2": "D",
+     "depends_on_start": false,
+     "impossible": false,
+     "margin": "32293754265801835/117452729037898486",
+     "tie": false
+    },
+    {
+     "a1": "mise",
+     "actions": [
+      "suit"
+     ],
+     "c2": "R",
+     "depends_on_start": false,
+     "impossible": false,
+     "margin": "3",
+     "tie": false
+    },
+    {
+     "a1": "check",
+     "actions": [
+      "mise"
+     ],
+     "c2": "R",
+     "depends_on_start": false,
+     "impossible": false,
+     "margin": "100443918961960153/128830243885992370",
+     "tie": false
+    }
+   ],
+   "strategy": {
+    "bet": {
+     "D": "0",
+     "R": "1",
+     "V": "0"
+    },
+    "call": {
+     "D": "1",
+     "R": "1",
+     "V": "0"
+    }
+   },
+   "theta": {
+    "D": 0.0,
+    "R": 0.15789473684210525,
+    "V": 0.21212121212121213
+   },
+   "values": {
+    "bluffeur": "1/6",
+    "collant": "5/27",
+    "nash_alpha_1_6": "1/18",
+    "passif": "1/12",
+    "trop_prudent": "0"
+   }
+  },
+  {
+   "exact": false,
+   "name": "em_nash_1_6_s0_n200",
+   "no_data": {
+    "phi": [],
+    "theta": []
+   },
+   "phi": {
+    "D": 0.569449680309559,
+    "R": 0.9999999993213177,
+    "V": 0.0
+   },
+   "situations": [
+    {
+     "a1": "mise",
+     "actions": [
+      "couche"
+     ],
+     "c2": "V",
+     "depends_on_start": false,
+     "impossible": false,
+     "margin": "1",
+     "tie": false
+    },
+    {
+     "a1": "check",
+     "actions": [
+      "check"
+     ],
+     "c2": "V",
+     "depends_on_start": false,
+     "impossible": false,
+     "margin": "7867870318869030589708510108773492206349264937/66860057597720598727694992467578833756808544256",
+     "tie": false
+    },
+    {
+     "a1": "mise",
+     "actions": [
+      "suit"
+     ],
+     "c2": "D",
+     "depends_on_start": false,
+     "impossible": false,
+     "margin": "116717849174575/25791317254072949",
+     "tie": false
+    },
+    {
+     "a1": "check",
+     "actions": [
+      "check"
+     ],
+     "c2": "D",
+     "depends_on_start": false,
+     "impossible": false,
+     "margin": "1214118777586029456345700348725/3360722369090154025138725584896",
+     "tie": false
+    },
+    {
+     "a1": "mise",
+     "actions": [
+      "suit"
+     ],
+     "c2": "R",
+     "depends_on_start": false,
+     "impossible": false,
+     "margin": "3",
+     "tie": false
+    },
+    {
+     "a1": "check",
+     "actions": [
+      "mise"
+     ],
+     "c2": "R",
+     "depends_on_start": false,
+     "impossible": false,
+     "margin": "2364351250426078165560330425348159198457906953/7557569842803634665970997869100427543406706688",
+     "tie": false
+    }
+   ],
+   "strategy": {
+    "bet": {
+     "D": "0",
+     "R": "1",
+     "V": "0"
+    },
+    "call": {
+     "D": "1",
+     "R": "1",
+     "V": "0"
+    }
+   },
+   "theta": {
+    "D": 2.3622560270880985e-16,
+    "R": 0.5360797494319577,
+    "V": 0.17977310684013872
+   },
+   "values": {
+    "bluffeur": "1/6",
+    "collant": "5/27",
+    "nash_alpha_1_6": "1/18",
+    "passif": "1/12",
+    "trop_prudent": "0"
+   }
+  },
+  {
+   "exact": false,
+   "name": "naif_bluffeur_s1_n200",
+   "no_data": {
+    "phi": [
+     "V"
+    ],
+    "theta": []
+   },
+   "phi": {
+    "D": 1.0,
+    "R": 1.0,
+    "V": null
+   },
+   "situations": [
+    {
+     "a1": "mise",
+     "actions": [
+      "couche"
+     ],
+     "c2": "V",
+     "depends_on_start": false,
+     "impossible": false,
+     "margin": "1",
+     "tie": false
+    },
+    {
+     "a1": "check",
+     "actions": [
+      "check"
+     ],
+     "c2": "V",
+     "depends_on_start": false,
+     "impossible": false,
+     "margin": "1",
+     "tie": false
+    },
+    {
+     "a1": "mise",
+     "actions": [
+      "suit"
+     ],
+     "c2": "D",
+     "depends_on_start": false,
+     "impossible": false,
+     "margin": "37029596936157411/15011998757901653",
+     "tie": false
+    },
+    {
+     "a1": "check",
+     "actions": [
+      "check"
+     ],
+     "c2": "D",
+     "depends_on_start": false,
+     "impossible": false,
+     "margin": "4503599627370496/7005599420354105",
+     "tie": false
+    },
+    {
+     "a1": "mise",
+     "actions": [
+      "suit"
+     ],
+     "c2": "R",
+     "depends_on_start": false,
+     "impossible": false,
+     "margin": "3",
+     "tie": false
+    },
+    {
+     "a1": "check",
+     "actions": [
+      "mise"
+     ],
+     "c2": "R",
+     "depends_on_start": false,
+     "impossible": false,
+     "margin": "20516398302465593/23018398095449202",
+     "tie": false
+    }
+   ],
+   "strategy": {
+    "bet": {
+     "D": "0",
+     "R": "1",
+     "V": "0"
+    },
+    "call": {
+     "D": "1",
+     "R": "1",
+     "V": "0"
+    }
+   },
+   "theta": {
+    "D": 0.0,
+    "R": 0.1111111111111111,
+    "V": 0.7222222222222222
+   },
+   "values": {
+    "bluffeur": "1/6",
+    "collant": "5/27",
+    "nash_alpha_1_6": "1/18",
+    "passif": "1/12",
+    "trop_prudent": "0"
+   }
+  },
+  {
+   "exact": false,
+   "name": "em_bluffeur_s1_n200",
+   "no_data": {
+    "phi": [],
+    "theta": []
+   },
+   "phi": {
+    "D": 0.5383266204974168,
+    "R": 0.9999999839385336,
+    "V": 0.0
+   },
+   "situations": [
+    {
+     "a1": "mise",
+     "actions": [
+      "couche"
+     ],
+     "c2": "V",
+     "depends_on_start": false,
+     "impossible": false,
+     "margin": "1",
+     "tie": false
+    },
+    {
+     "a1": "check",
+     "actions": [
+      "check"
+     ],
+     "c2": "V",
+     "depends_on_start": false,
+     "impossible": false,
+     "margin": "37506060988987348860722524700278870777600889634449804949026701514569617740100159839/485945325167111312443616088097044548131672987299171310406172718390958607636371603456",
+     "tie": false
+    },
+    {
+     "a1": "mise",
+     "actions": [
+      "suit"
+     ],
+     "c2": "D",
+     "depends_on_start": false,
+     "impossible": false,
+     "margin": "143678924098555/116012112455952",
+     "tie": false
+    },
+    {
+     "a1": "check",
+     "actions": [
+      "check"
+     ],
+     "c2": "D",
+     "depends_on_start": false,
+     "impossible": false,
+     "margin": "267332248458266764756324515105/462527540118721122080357613568",
+     "tie": false
+    },
+    {
+     "a1": "mise",
+     "actions": [
+      "suit"
+     ],
+     "c2": "R",
+     "depends_on_start": false,
+     "impossible": false,
+     "margin": "3",
+     "tie": false
+    },
+    {
+     "a1": "check",
+     "actions": [
+      "mise"
+     ],
+     "c2": "R",
+     "depends_on_start": false,
+     "impossible": false,
+     "margin": "522895189748668529537111769613274436179050334564162558003431385694107721968561572191/1326558320626430386184120733386967015881173039369782333838235344023583062930195742720",
+     "tie": false
+    }
+   ],
+   "strategy": {
+    "bet": {
+     "D": "0",
+     "R": "1",
+     "V": "0"
+    },
+    "call": {
+     "D": "1",
+     "R": "1",
+     "V": "0"
+    }
+   },
+   "theta": {
+    "D": 2.260914872374923e-53,
+    "R": 0.4991410720217162,
+    "V": 0.6342929297574911
+   },
+   "values": {
+    "bluffeur": "1/6",
+    "collant": "5/27",
+    "nash_alpha_1_6": "1/18",
+    "passif": "1/12",
+    "trop_prudent": "0"
+   }
+  },
+  {
+   "exact": false,
+   "name": "naif_collant_s7_n50",
+   "no_data": {
+    "phi": [
+     "R"
+    ],
+    "theta": []
+   },
+   "phi": {
+    "D": 1.0,
+    "R": null,
+    "V": 1.0
+   },
+   "situations": [
+    {
+     "a1": "mise",
+     "actions": [
+      "couche"
+     ],
+     "c2": "V",
+     "depends_on_start": false,
+     "impossible": false,
+     "margin": "1",
+     "tie": false
+    },
+    {
+     "a1": "check",
+     "actions": [
+      "check"
+     ],
+     "c2": "V",
+     "depends_on_start": true,
+     "impossible": false,
+     "margin": "21617278211378381/64851834634135142",
+     "tie": false
+    },
+    {
+     "a1": "mise",
+     "actions": [
+      "suit"
+     ],
+     "c2": "D",
+     "depends_on_start": false,
+     "impossible": false,
+     "margin": "9907919180215091/8106479329266893",
+     "tie": false
+    },
+    {
+     "a1": "check",
+     "actions": [
+      "mise"
+     ],
+     "c2": "D",
+     "depends_on_start": true,
+     "impossible": false,
+     "margin": "13811038857269521/18614878459798050",
+     "tie": false
+    },
+    {
+     "a1": "mise",
+     "actions": [
+      "suit"
+     ],
+     "c2": "R",
+     "depends_on_start": false,
+     "impossible": false,
+     "margin": "3",
+     "tie": false
+    },
+    {
+     "a1": "check",
+     "actions": [
+      "mise"
+     ],
+     "c2": "R",
+     "depends_on_start": false,
+     "impossible": false,
+     "margin": "1",
+     "tie": false
+    }
+   ],
+   "strategy": {
+    "bet": {
+     "D": "1",
+     "R": "1",
+     "V": "0"
+    },
+    "call": {
+     "D": "1",
+     "R": "1",
+     "V": "0"
+    }
+   },
+   "theta": {
+    "D": 0.0,
+    "R": 0.2,
+    "V": 0.25
+   },
+   "values": {
+    "bluffeur": "1/12",
+    "collant": "4/27",
+    "nash_alpha_1_6": "-1/36",
+    "passif": "-1/18",
+    "trop_prudent": "-1/12"
+   }
+  },
+  {
+   "exact": false,
+   "name": "em_collant_s7_n50",
+   "no_data": {
+    "phi": [
+     "R"
+    ],
+    "theta": []
+   },
+   "phi": {
+    "D": 0.8770715681411695,
+    "R": null,
+    "V": 0.658031375227537
+   },
+   "situations": [
+    {
+     "a1": "mise",
+     "actions": [
+      "couche"
+     ],
+     "c2": "V",
+     "depends_on_start": false,
+     "impossible": false,
+     "margin": "1",
+     "tie": false
+    },
+    {
+     "a1": "check",
+     "actions": [
+      "check"
+     ],
+     "c2": "V",
+     "depends_on_start": false,
+     "impossible": false,
+     "margin": "3062507748689016612623919963301394648803112615585497429/7743636424949576407162030808303216450443524894273568768",
+     "tie": false
+    },
+    {
+     "a1": "mise",
+     "actions": [
+      "suit"
+     ],
+     "c2": "D",
+     "depends_on_start": false,
+     "impossible": false,
+     "margin": "4753508363614891/19280895905323849",
+     "tie": false
+    },
+    {
+     "a1": "check",
+     "actions": [
+      "mise"
+     ],
+     "c2": "D",
+     "depends_on_start": false,
+     "impossible": false,
+     "margin": "92515134432466983354206485658359/150851682429255109823269645058048",
+     "tie": false
+    },
+    {
+     "a1": "mise",
+     "actions": [
+      "suit"
+     ],
+     "c2": "R",
+     "depends_on_start": false,
+     "impossible": false,
+     "margin": "3",
+     "tie": false
+    },
+    {
+     "a1": "check",
+     "actions": [
+      "mise"
+     ],
+     "c2": "R",
+     "depends_on_start": false,
+     "impossible": false,
+     "margin": "8064728898059860984191557851464540736136724598673544647/10215343333884815343378554144803267779264204592950280192",
+     "tie": false
+    }
+   ],
+   "strategy": {
+    "bet": {
+     "D": "1",
+     "R": "1",
+     "V": "0"
+    },
+    "call": {
+     "D": "1",
+     "R": "1",
+     "V": "0"
+    }
+   },
+   "theta": {
+    "D": 1.3780572030640154e-24,
+    "R": 0.7367603659430102,
+    "V": 0.3335443625315618
+   },
+   "values": {
+    "bluffeur": "1/12",
+    "collant": "4/27",
+    "nash_alpha_1_6": "-1/36",
+    "passif": "-1/18",
+    "trop_prudent": "-1/12"
+   }
+  },
+  {
+   "exact": false,
+   "name": "naif_trop_prudent_j2_jamais_mise_s3_n200",
+   "no_data": {
+    "phi": [
+     "V",
+     "D",
+     "R"
+    ],
+    "theta": []
+   },
+   "phi": {
+    "D": null,
+    "R": null,
+    "V": null
+   },
+   "situations": [
+    {
+     "a1": "mise",
+     "actions": [
+      "couche"
+     ],
+     "c2": "V",
+     "depends_on_start": false,
+     "impossible": false,
+     "margin": "1",
+     "tie": false
+    },
+    {
+     "a1": "check",
+     "actions": [
+      "mise"
+     ],
+     "c2": "V",
+     "depends_on_start": true,
+     "impossible": false,
+     "margin": "1/2",
+     "tie": false
+    },
+    {
+     "a1": "mise",
+     "actions": [
+      "suit"
+     ],
+     "c2": "D",
+     "depends_on_start": false,
+     "impossible": false,
+     "margin": "165/139",
+     "tie": false
+    },
+    {
+     "a1": "check",
+     "actions": [
+      "mise"
+     ],
+     "c2": "D",
+     "depends_on_start": true,
+     "impossible": false,
+     "margin": "1/2",
+     "tie": false
+    },
+    {
+     "a1": "mise",
+     "actions": [
+      "suit"
+     ],
+     "c2": "R",
+     "depends_on_start": false,
+     "impossible": false,
+     "margin": "3",
+     "tie": false
+    },
+    {
+     "a1": "check",
+     "actions": [
+      "mise"
+     ],
+     "c2": "R",
+     "depends_on_start": true,
+     "impossible": false,
+     "margin": "1/2",
+     "tie": false
+    }
+   ],
+   "strategy": {
+    "bet": {
+     "D": "1",
+     "R": "1",
+     "V": "1"
+    },
+    "call": {
+     "D": "1",
+     "R": "1",
+     "V": "0"
+    }
+   },
+   "theta": {
+    "D": 0.0,
+    "R": 0.07894736842105263,
+    "V": 0.09523809523809523
+   },
+   "values": {
+    "bluffeur": "1/12",
+    "collant": "-11/108",
+    "nash_alpha_1_6": "-1/36",
+    "passif": "-1/9",
+    "trop_prudent": "1/12"
+   }
+  },
+  {
+   "exact": false,
+   "name": "em_trop_prudent_j2_jamais_mise_s3_n200",
+   "no_data": {
+    "phi": [
+     "V",
+     "D",
+     "R"
+    ],
+    "theta": []
+   },
+   "phi": {
+    "D": null,
+    "R": null,
+    "V": null
+   },
+   "situations": [
+    {
+     "a1": "mise",
+     "actions": [
+      "couche"
+     ],
+     "c2": "V",
+     "depends_on_start": false,
+     "impossible": false,
+     "margin": "1",
+     "tie": false
+    },
+    {
+     "a1": "check",
+     "actions": [
+      "mise"
+     ],
+     "c2": "V",
+     "depends_on_start": true,
+     "impossible": false,
+     "margin": "1/2",
+     "tie": false
+    },
+    {
+     "a1": "mise",
+     "actions": [
+      "couche"
+     ],
+     "c2": "D",
+     "depends_on_start": false,
+     "impossible": false,
+     "margin": "1177976617885673/23182233671013453",
+     "tie": false
+    },
+    {
+     "a1": "check",
+     "actions": [
+      "mise"
+     ],
+     "c2": "D",
+     "depends_on_start": true,
+     "impossible": false,
+     "margin": "1/2",
+     "tie": false
+    },
+    {
+     "a1": "mise",
+     "actions": [
+      "suit"
+     ],
+     "c2": "R",
+     "depends_on_start": false,
+     "impossible": false,
+     "margin": "3",
+     "tie": false
+    },
+    {
+     "a1": "check",
+     "actions": [
+      "mise"
+     ],
+     "c2": "R",
+     "depends_on_start": true,
+     "impossible": false,
+     "margin": "1/2",
+     "tie": false
+    }
+   ],
+   "strategy": {
+    "bet": {
+     "D": "1",
+     "R": "1",
+     "V": "1"
+    },
+    "call": {
+     "D": "0",
+     "R": "1",
+     "V": "0"
+    }
+   },
+   "theta": {
+    "D": 2.4806137748376737e-11,
+    "R": 0.49075103446903656,
+    "V": 0.152685205125956
+   },
+   "values": {
+    "bluffeur": "-1/12",
+    "collant": "-11/108",
+    "nash_alpha_1_6": "-1/36",
+    "passif": "-1/8",
+    "trop_prudent": "1/12"
+   }
+  },
+  {
+   "exact": false,
+   "name": "bord_tout_a_1_2",
+   "no_data": {
+    "phi": [],
+    "theta": []
+   },
+   "phi": {
+    "D": 0.5,
+    "R": 0.5,
+    "V": 0.5
+   },
+   "situations": [
+    {
+     "a1": "mise",
+     "actions": [
+      "couche"
+     ],
+     "c2": "V",
+     "depends_on_start": false,
+     "impossible": false,
+     "margin": "1",
+     "tie": false
+    },
+    {
+     "a1": "check",
+     "actions": [
+      "mise"
+     ],
+     "c2": "V",
+     "depends_on_start": false,
+     "impossible": false,
+     "margin": "1/2",
+     "tie": false
+    },
+    {
+     "a1": "mise",
+     "actions": [
+      "suit"
+     ],
+     "c2": "D",
+     "depends_on_start": false,
+     "impossible": false,
+     "margin": "1",
+     "tie": false
+    },
+    {
+     "a1": "check",
+     "actions": [
+      "mise"
+     ],
+     "c2": "D",
+     "depends_on_start": false,
+     "impossible": false,
+     "margin": "1/2",
+     "tie": false
+    },
+    {
+     "a1": "mise",
+     "actions": [
+      "suit"
+     ],
+     "c2": "R",
+     "depends_on_start": false,
+     "impossible": false,
+     "margin": "3",
+     "tie": false
+    },
+    {
+     "a1": "check",
+     "actions": [
+      "mise"
+     ],
+     "c2": "R",
+     "depends_on_start": false,
+     "impossible": false,
+     "margin": "1/2",
+     "tie": false
+    }
+   ],
+   "strategy": {
+    "bet": {
+     "D": "1",
+     "R": "1",
+     "V": "1"
+    },
+    "call": {
+     "D": "1",
+     "R": "1",
+     "V": "0"
+    }
+   },
+   "theta": {
+    "D": 0.5,
+    "R": 0.5,
+    "V": 0.5
+   },
+   "values": {
+    "bluffeur": "1/12",
+    "collant": "-11/108",
+    "nash_alpha_1_6": "-1/36",
+    "passif": "-1/9",
+    "trop_prudent": "1/12"
+   }
+  },
+  {
+   "exact": false,
+   "name": "bord_theta_V_D_nuls",
+   "no_data": {
+    "phi": [],
+    "theta": []
+   },
+   "phi": {
+    "D": 0.5,
+    "R": 0.5,
+    "V": 0.5
+   },
+   "situations": [
+    {
+     "a1": "mise",
+     "actions": [
+      "couche"
+     ],
+     "c2": "V",
+     "depends_on_start": false,
+     "impossible": false,
+     "margin": "1",
+     "tie": false
+    },
+    {
+     "a1": "check",
+     "actions": [
+      "mise"
+     ],
+     "c2": "V",
+     "depends_on_start": false,
+     "impossible": false,
+     "margin": "1/2",
+     "tie": false
+    },
+    {
+     "a1": "mise",
+     "actions": [
+      "couche"
+     ],
+     "c2": "D",
+     "depends_on_start": false,
+     "impossible": false,
+     "margin": "1",
+     "tie": false
+    },
+    {
+     "a1": "check",
+     "actions": [
+      "mise"
+     ],
+     "c2": "D",
+     "depends_on_start": false,
+     "impossible": false,
+     "margin": "1/2",
+     "tie": false
+    },
+    {
+     "a1": "mise",
+     "actions": [],
+     "c2": "R",
+     "depends_on_start": false,
+     "impossible": true,
+     "margin": null,
+     "tie": false
+    },
+    {
+     "a1": "check",
+     "actions": [
+      "mise"
+     ],
+     "c2": "R",
+     "depends_on_start": false,
+     "impossible": false,
+     "margin": "1/2",
+     "tie": false
+    }
+   ],
+   "strategy": {
+    "bet": {
+     "D": "1",
+     "R": "1",
+     "V": "1"
+    },
+    "call": {
+     "D": "0",
+     "R": "1",
+     "V": "0"
+    }
+   },
+   "theta": {
+    "D": 0.0,
+    "R": 0.5,
+    "V": 0.0
+   },
+   "values": {
+    "bluffeur": "-1/12",
+    "collant": "-11/108",
+    "nash_alpha_1_6": "-1/36",
+    "passif": "-1/8",
+    "trop_prudent": "1/12"
+   }
+  },
+  {
+   "exact": false,
+   "name": "bord_phi_sans_donnee",
+   "no_data": {
+    "phi": [
+     "V",
+     "D",
+     "R"
+    ],
+    "theta": []
+   },
+   "phi": {
+    "D": null,
+    "R": null,
+    "V": null
+   },
+   "situations": [
+    {
+     "a1": "mise",
+     "actions": [
+      "couche"
+     ],
+     "c2": "V",
+     "depends_on_start": false,
+     "impossible": false,
+     "margin": "1",
+     "tie": false
+    },
+    {
+     "a1": "check",
+     "actions": [
+      "mise"
+     ],
+     "c2": "V",
+     "depends_on_start": true,
+     "impossible": false,
+     "margin": "1/2",
+     "tie": false
+    },
+    {
+     "a1": "mise",
+     "actions": [
+      "suit"
+     ],
+     "c2": "D",
+     "depends_on_start": false,
+     "impossible": false,
+     "margin": "1",
+     "tie": false
+    },
+    {
+     "a1": "check",
+     "actions": [
+      "mise"
+     ],
+     "c2": "D",
+     "depends_on_start": true,
+     "impossible": false,
+     "margin": "1/2",
+     "tie": false
+    },
+    {
+     "a1": "mise",
+     "actions": [
+      "suit"
+     ],
+     "c2": "R",
+     "depends_on_start": false,
+     "impossible": false,
+     "margin": "3",
+     "tie": false
+    },
+    {
+     "a1": "check",
+     "actions": [
+      "mise"
+     ],
+     "c2": "R",
+     "depends_on_start": true,
+     "impossible": false,
+     "margin": "1/2",
+     "tie": false
+    }
+   ],
+   "strategy": {
+    "bet": {
+     "D": "1",
+     "R": "1",
+     "V": "1"
+    },
+    "call": {
+     "D": "1",
+     "R": "1",
+     "V": "0"
+    }
+   },
+   "theta": {
+    "D": 0.0,
+    "R": 0.5,
+    "V": 0.5
+   },
+   "values": {
+    "bluffeur": "1/12",
+    "collant": "-11/108",
+    "nash_alpha_1_6": "-1/36",
+    "passif": "-1/9",
+    "trop_prudent": "1/12"
+   }
+  },
+  {
+   "exact": true,
+   "name": "oracle_bluffeur",
+   "no_data": {
+    "phi": [],
+    "theta": []
+   },
+   "phi": {
+    "D": "1/2",
+    "R": "1",
+    "V": "0"
+   },
+   "situations": [
+    {
+     "a1": "mise",
+     "actions": [
+      "couche"
+     ],
+     "c2": "V",
+     "depends_on_start": false,
+     "impossible": false,
+     "margin": "1",
+     "tie": false
+    },
+    {
+     "a1": "check",
+     "actions": [
+      "check",
+      "mise"
+     ],
+     "c2": "V",
+     "depends_on_start": false,
+     "impossible": false,
+     "margin": "0",
+     "tie": true
+    },
+    {
+     "a1": "mise",
+     "actions": [
+      "suit"
+     ],
+     "c2": "D",
+     "depends_on_start": false,
+     "impossible": false,
+     "margin": "1",
+     "tie": false
+    },
+    {
+     "a1": "check",
+     "actions": [
+      "check"
+     ],
+     "c2": "D",
+     "depends_on_start": false,
+     "impossible": false,
+     "margin": "1/2",
+     "tie": false
+    },
+    {
+     "a1": "mise",
+     "actions": [
+      "suit"
+     ],
+     "c2": "R",
+     "depends_on_start": false,
+     "impossible": false,
+     "margin": "3",
+     "tie": false
+    },
+    {
+     "a1": "check",
+     "actions": [
+      "mise"
+     ],
+     "c2": "R",
+     "depends_on_start": false,
+     "impossible": false,
+     "margin": "1/3",
+     "tie": false
+    }
+   ],
+   "strategy": {
+    "bet": {
+     "D": "0",
+     "R": "1",
+     "V": "1/2"
+    },
+    "call": {
+     "D": "1",
+     "R": "1",
+     "V": "0"
+    }
+   },
+   "theta": {
+    "D": "0",
+    "R": "1/2",
+    "V": "1/2"
+   },
+   "values": {
+    "bluffeur": "1/6",
+    "collant": "13/216",
+    "nash_alpha_1_6": "1/18",
+    "passif": "1/18",
+    "trop_prudent": "1/12"
+   }
+  },
+  {
+   "exact": true,
+   "name": "oracle_passif",
+   "no_data": {
+    "phi": [],
+    "theta": []
+   },
+   "phi": {
+    "D": "1/2",
+    "R": "1",
+    "V": "0"
+   },
+   "situations": [
+    {
+     "a1": "mise",
+     "actions": [
+      "couche"
+     ],
+     "c2": "V",
+     "depends_on_start": false,
+     "impossible": false,
+     "margin": "1",
+     "tie": false
+    },
+    {
+     "a1": "check",
+     "actions": [
+      "check"
+     ],
+     "c2": "V",
+     "depends_on_start": false,
+     "impossible": false,
+     "margin": "2/11",
+     "tie": false
+    },
+    {
+     "a1": "mise",
+     "actions": [
+      "suit"
+     ],
+     "c2": "D",
+     "depends_on_start": false,
+     "impossible": false,
+     "margin": "1/3",
+     "tie": false
+    },
+    {
+     "a1": "check",
+     "actions": [
+      "check"
+     ],
+     "c2": "D",
+     "depends_on_start": false,
+     "impossible": false,
+     "margin": "10/21",
+     "tie": false
+    },
+    {
+     "a1": "mise",
+     "actions": [
+      "suit"
+     ],
+     "c2": "R",
+     "depends_on_start": false,
+     "impossible": false,
+     "margin": "3",
+     "tie": false
+    },
+    {
+     "a1": "check",
+     "actions": [
+      "mise"
+     ],
+     "c2": "R",
+     "depends_on_start": false,
+     "impossible": false,
+     "margin": "6/23",
+     "tie": false
+    }
+   ],
+   "strategy": {
+    "bet": {
+     "D": "0",
+     "R": "1",
+     "V": "0"
+    },
+    "call": {
+     "D": "1",
+     "R": "1",
+     "V": "0"
+    }
+   },
+   "theta": {
+    "D": "0",
+    "R": "1/6",
+    "V": "1/12"
+   },
+   "values": {
+    "bluffeur": "1/6",
+    "collant": "5/27",
+    "nash_alpha_1_6": "1/18",
+    "passif": "1/12",
+    "trop_prudent": "0"
+   }
+  },
+  {
+   "exact": true,
+   "name": "oracle_trop_prudent",
+   "no_data": {
+    "phi": [],
+    "theta": []
+   },
+   "phi": {
+    "D": "1/6",
+    "R": "1",
+    "V": "0"
+   },
+   "situations": [
+    {
+     "a1": "mise",
+     "actions": [
+      "couche"
+     ],
+     "c2": "V",
+     "depends_on_start": false,
+     "impossible": false,
+     "margin": "1",
+     "tie": false
+    },
+    {
+     "a1": "check",
+     "actions": [
+      "mise"
+     ],
+     "c2": "V",
+     "depends_on_start": false,
+     "impossible": false,
+     "margin": "2/3",
+     "tie": false
+    },
+    {
+     "a1": "mise",
+     "actions": [
+      "suit",
+      "couche"
+     ],
+     "c2": "D",
+     "depends_on_start": false,
+     "impossible": false,
+     "margin": "0",
+     "tie": true
+    },
+    {
+     "a1": "check",
+     "actions": [
+      "check"
+     ],
+     "c2": "D",
+     "depends_on_start": false,
+     "impossible": false,
+     "margin": "3/8",
+     "tie": false
+    },
+    {
+     "a1": "mise",
+     "actions": [
+      "suit"
+     ],
+     "c2": "R",
+     "depends_on_start": false,
+     "impossible": false,
+     "margin": "3",
+     "tie": false
+    },
+    {
+     "a1": "check",
+     "actions": [
+      "mise"
+     ],
+     "c2": "R",
+     "depends_on_start": false,
+     "impossible": false,
+     "margin": "1/11",
+     "tie": false
+    }
+   ],
+   "strategy": {
+    "bet": {
+     "D": "0",
+     "R": "1",
+     "V": "1"
+    },
+    "call": {
+     "D": "1/2",
+     "R": "1",
+     "V": "0"
+    }
+   },
+   "theta": {
+    "D": "0",
+    "R": "1/2",
+    "V": "1/6"
+   },
+   "values": {
+    "bluffeur": "1/12",
+    "collant": "-7/108",
+    "nash_alpha_1_6": "1/18",
+    "passif": "1/48",
+    "trop_prudent": "1/6"
+   }
+  },
+  {
+   "exact": true,
+   "name": "oracle_collant",
+   "no_data": {
+    "phi": [],
+    "theta": []
+   },
+   "phi": {
+    "D": "1",
+    "R": "1",
+    "V": "1/3"
+   },
+   "situations": [
+    {
+     "a1": "mise",
+     "actions": [
+      "couche"
+     ],
+     "c2": "V",
+     "depends_on_start": false,
+     "impossible": false,
+     "margin": "1",
+     "tie": false
+    },
+    {
+     "a1": "check",
+     "actions": [
+      "check"
+     ],
+     "c2": "V",
+     "depends_on_start": false,
+     "impossible": false,
+     "margin": "1",
+     "tie": false
+    },
+    {
+     "a1": "mise",
+     "actions": [
+      "suit",
+      "couche"
+     ],
+     "c2": "D",
+     "depends_on_start": false,
+     "impossible": false,
+     "margin": "0",
+     "tie": true
+    },
+    {
+     "a1": "check",
+     "actions": [
+      "check"
+     ],
+     "c2": "D",
+     "depends_on_start": false,
+     "impossible": false,
+     "margin": "1/6",
+     "tie": false
+    },
+    {
+     "a1": "mise",
+     "actions": [
+      "suit"
+     ],
+     "c2": "R",
+     "depends_on_start": false,
+     "impossible": false,
+     "margin": "3",
+     "tie": false
+    },
+    {
+     "a1": "check",
+     "actions": [
+      "mise"
+     ],
+     "c2": "R",
+     "depends_on_start": false,
+     "impossible": false,
+     "margin": "23/33",
+     "tie": false
+    }
+   ],
+   "strategy": {
+    "bet": {
+     "D": "0",
+     "R": "1",
+     "V": "0"
+    },
+    "call": {
+     "D": "1/2",
+     "R": "1",
+     "V": "0"
+    }
+   },
+   "theta": {
+    "D": "0",
+    "R": "1/2",
+    "V": "1/6"
+   },
+   "values": {
+    "bluffeur": "1/12",
+    "collant": "5/27",
+    "nash_alpha_1_6": "1/18",
+    "passif": "11/144",
+    "trop_prudent": "0"
+   }
+  },
+  {
+   "exact": true,
+   "name": "oracle_nash_alpha_1_6",
+   "no_data": {
+    "phi": [],
+    "theta": []
+   },
+   "phi": {
+    "D": "1/2",
+    "R": "1",
+    "V": "0"
+   },
+   "situations": [
+    {
+     "a1": "mise",
+     "actions": [
+      "couche"
+     ],
+     "c2": "V",
+     "depends_on_start": false,
+     "impossible": false,
+     "margin": "1",
+     "tie": false
+    },
+    {
+     "a1": "check",
+     "actions": [
+      "check",
+      "mise"
+     ],
+     "c2": "V",
+     "depends_on_start": false,
+     "impossible": false,
+     "margin": "0",
+     "tie": true
+    },
+    {
+     "a1": "mise",
+     "actions": [
+      "suit",
+      "couche"
+     ],
+     "c2": "D",
+     "depends_on_start": false,
+     "impossible": false,
+     "margin": "0",
+     "tie": true
+    },
+    {
+     "a1": "check",
+     "actions": [
+      "check"
+     ],
+     "c2": "D",
+     "depends_on_start": false,
+     "impossible": false,
+     "margin": "3/8",
+     "tie": false
+    },
+    {
+     "a1": "mise",
+     "actions": [
+      "suit"
+     ],
+     "c2": "R",
+     "depends_on_start": false,
+     "impossible": false,
+     "margin": "3",
+     "tie": false
+    },
+    {
+     "a1": "check",
+     "actions": [
+      "mise"
+     ],
+     "c2": "R",
+     "depends_on_start": false,
+     "impossible": false,
+     "margin": "3/11",
+     "tie": false
+    }
+   ],
+   "strategy": {
+    "bet": {
+     "D": "0",
+     "R": "1",
+     "V": "1/2"
+    },
+    "call": {
+     "D": "1/2",
+     "R": "1",
+     "V": "0"
+    }
+   },
+   "theta": {
+    "D": "0",
+    "R": "1/2",
+    "V": "1/6"
+   },
+   "values": {
+    "bluffeur": "1/12",
+    "collant": "13/216",
+    "nash_alpha_1_6": "1/18",
+    "passif": "7/144",
+    "trop_prudent": "1/12"
+   }
+  }
+ ],
+ "generator": "scripts/export_fixtures.py",
+ "schema": 1,
+ "true_profiles": [
+  {
+   "name": "bluffeur",
+   "p1": {
+    "bet": {
+     "D": "0",
+     "R": "1/2",
+     "V": "1/2"
+    },
+    "call": {
+     "D": "1/2",
+     "R": "1",
+     "V": "0"
+    }
+   }
+  },
+  {
+   "name": "passif",
+   "p1": {
+    "bet": {
+     "D": "0",
+     "R": "1/6",
+     "V": "1/12"
+    },
+    "call": {
+     "D": "1/2",
+     "R": "1",
+     "V": "0"
+    }
+   }
+  },
+  {
+   "name": "trop_prudent",
+   "p1": {
+    "bet": {
+     "D": "0",
+     "R": "1/2",
+     "V": "1/6"
+    },
+    "call": {
+     "D": "1/6",
+     "R": "1",
+     "V": "0"
+    }
+   }
+  },
+  {
+   "name": "collant",
+   "p1": {
+    "bet": {
+     "D": "0",
+     "R": "1/2",
+     "V": "1/6"
+    },
+    "call": {
+     "D": "1",
+     "R": "1",
+     "V": "1/3"
+    }
+   }
+  },
+  {
+   "name": "nash_alpha_1_6",
+   "p1": {
+    "bet": {
+     "D": "0",
+     "R": "1/2",
+     "V": "1/6"
+    },
+    "call": {
+     "D": "1/2",
+     "R": "1",
+     "V": "0"
+    }
+   }
+  }
+ ]
+}

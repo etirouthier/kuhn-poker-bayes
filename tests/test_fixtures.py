@@ -41,9 +41,35 @@ class FixtureTests(unittest.TestCase):
                 "joint.json",
                 "outside.json",
                 "em_stop.json",
+                "best_response.json",
             }
             <= set(BUILDERS)
         )
+
+    def test_best_response_shape_and_coverage(self):
+        fixture = json.loads(render_all()["best_response.json"])
+        self.assertEqual([p["name"] for p in fixture["true_profiles"]], ["bluffeur", "passif", "trop_prudent", "collant", "nash_alpha_1_6"])
+        situations = [s for case in fixture["cases"] for s in case["situations"]]
+        self.assertTrue(any(s["impossible"] for s in situations))
+        self.assertTrue(any(s["depends_on_start"] for s in situations))
+        self.assertTrue(any(s["tie"] for s in situations))
+        # best_response_value of each true J1 (calculator.json): Nash value 1/18 plus the exploitation
+        oracle_value = {"bluffeur": "1/6", "passif": "1/12", "trop_prudent": "1/6", "collant": "5/27", "nash_alpha_1_6": "1/18"}
+        for case in fixture["cases"]:
+            self.assertEqual([(s["c2"], s["a1"]) for s in case["situations"]], [(c, a) for c in "VDR" for a in ("mise", "check")])
+            self.assertEqual(sorted(case["values"]), sorted(p["name"] for p in fixture["true_profiles"]))
+            for s in case["situations"]:
+                # impossible <=> no margin and no action; a tie has margin 0 and two actions (D-08, D-16)
+                self.assertEqual(s["impossible"], s["margin"] is None)
+                self.assertEqual(s["impossible"], s["actions"] == [])
+                self.assertEqual(s["tie"], len(s["actions"]) == 2)
+            if case["name"].startswith("oracle_"):  # the best response to the true CPD earns the oracle value
+                profile = case["name"][len("oracle_"):]
+                self.assertEqual(case["values"][profile], oracle_value[profile], case["name"])
+        no_data = {c["name"]: c["no_data"] for c in fixture["cases"]}
+        self.assertEqual(no_data["bord_phi_sans_donnee"]["phi"], ["V", "D", "R"])
+        self.assertEqual(no_data["em_trop_prudent_j2_jamais_mise_s3_n200"]["phi"], ["V", "D", "R"])
+        self.assertTrue(all(c["exact"] == c["name"].startswith("oracle_") for c in fixture["cases"]))
 
     def test_em_stop_shape_and_no_data(self):
         cases = json.loads(render_all()["em_stop.json"])["cases"]

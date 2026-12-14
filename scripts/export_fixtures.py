@@ -12,8 +12,26 @@ from fractions import Fraction
 from pathlib import Path
 from typing import Callable, Optional
 
-from kuhn_bayes.decision import action_values, bayes_table, best_response, best_response_value, exploitation, game_value
-from kuhn_bayes.estimate import Counts, EMResult, em, expected_counts, informative_counts, naive, posterior_c1
+from kuhn_bayes.decision import (
+    PreparedStrategy,
+    action_values,
+    bayes_table,
+    best_response,
+    best_response_value,
+    exploitation,
+    game_value,
+    prepared_strategy,
+)
+from kuhn_bayes.estimate import (
+    Counts,
+    EMResult,
+    MaybeParams,
+    em,
+    expected_counts,
+    informative_counts,
+    naive,
+    posterior_c1,
+)
 from kuhn_bayes.inference import (
     JOINT_LEVELS,
     NATURAL_BASE,
@@ -789,8 +807,133 @@ def build_em_stop() -> dict:
     return {"schema": SCHEMA, "generator": GENERATOR, "tol": EM_STOP_TOL, "cases": cases}
 
 
+def _em_stop_runs() -> list[EMStopRun]:
+    """The EM of each em_stop history at EM_STOP_ITERATIONS, shared by the fixtures that estimate from them."""
+    return [_em_stop_run(name, hands, EM_STOP_ITERATIONS) for name, hands in _em_stop_histories()]
+
+
+def _em_estimate(run: EMStopRun) -> tuple[MaybeParams, MaybeParams]:
+    """EM estimate with None (no data) where the total EM weight is zero, as the web exposes it (D-06)."""
+    return (
+        {c: None if c in run.em_no_data["theta"] else run.result.theta[c] for c in CARDS},
+        {c: None if c in run.em_no_data["phi"] else run.result.phi[c] for c in CARDS},
+    )
+
+
+def _prepare(theta: MaybeParams, phi: MaybeParams) -> tuple[PreparedStrategy, dict[str, list[str]]]:
+    """Best response to an estimate. A parameter without data enters at 1/2, the EM's starting value (D-06)."""
+    start = Fraction(1, 2)
+    no_data = {
+        "theta": [c for c in CARDS if theta[c] is None],
+        "phi": [c for c in CARDS if phi[c] is None],
+    }
+    estimate = P1Strategy(
+        bet={c: start if theta[c] is None else Fraction(theta[c]) for c in CARDS},
+        call={c: start if phi[c] is None else Fraction(phi[c]) for c in CARDS},
+    )
+    names = frozenset(f"{kind}_{c}" for kind, cards in no_data.items() for c in cards)
+    return prepared_strategy(estimate, names), no_data
+
+
+# True CPDs of J1 that a prepared strategy is played against: the four profiles and Nash at alpha = 1/6.
+TRUE_PROFILES: tuple[tuple[str, P1Strategy], ...] = (*PROFILES.items(), ("nash_alpha_1_6", nash_p1()))
+FALLBACK_PROBABILITIES = (Fraction(0), Fraction(1, 2), Fraction(1))
+
+
+def _check_prepared(where: str, prepared: PreparedStrategy) -> None:
+    """Every probability of a prepared strategy is 0, 1/2 or 1, except the Nash fallback of an impossible situation."""
+    for s in prepared.situations:
+        p = (prepared.strategy.call if s.a1 == "mise" else prepared.strategy.bet)[s.c2]
+        if s.impossible:
+            fallback = (NASH_P2.call if s.a1 == "mise" else NASH_P2.bet)[s.c2]
+            if p != fallback or s.margin is not None or s.actions or s.tie:
+                raise SystemExit(f"{where} / {s.c2} {s.a1}: une situation impossible ne joue pas Nash : {p}")
+        elif p not in FALLBACK_PROBABILITIES:
+            raise SystemExit(f"{where} / {s.c2} {s.a1}: probabilite preparee {p} hors de 0, 1/2, 1")
+        elif s.margin is None or (s.margin == 0) != s.tie or (p == Fraction(1, 2)) != s.tie:
+            raise SystemExit(f"{where} / {s.c2} {s.a1}: marge {s.margin}, egalite {s.tie} et probabilite {p} incoherentes")
+
+
+def _best_response_case(name: str, theta: MaybeParams, phi: MaybeParams, exact: bool) -> dict:
+    """One estimate: the decision of each situation, the prepared strategy, and its exact value against each true J1.
+
+    `exact` marks an estimate that is a true CPD itself (strings "n/d", not floats): a float is not 1/12.
+    """
+    prepared, no_data = _prepare(theta, phi)
+    _check_prepared(name, prepared)
+    values = {}
+    for profile, p1 in TRUE_PROFILES:
+        value = game_value(p1, prepared.strategy)
+        if value > best_response_value(p1):
+            raise SystemExit(f"{name} / {profile}: valeur {value} au-dessus de l'oracle {best_response_value(p1)}")
+        values[profile] = frac(value)
+    return {
+        "name": name,
+        "exact": exact,
+        "theta": {c: None if theta[c] is None else (frac(theta[c]) if exact else float(theta[c])) for c in CARDS},
+        "phi": {c: None if phi[c] is None else (frac(phi[c]) if exact else float(phi[c])) for c in CARDS},
+        "no_data": no_data,
+        "situations": [
+            {
+                "c2": s.c2,
+                "a1": s.a1,
+                "actions": list(s.actions),
+                "tie": s.tie,
+                "margin": None if s.margin is None else frac(s.margin),
+                "impossible": s.impossible,
+                "depends_on_start": s.depends_on_start,
+            }
+            for s in prepared.situations
+        ],
+        "strategy": {"call": _cpd(prepared.strategy.call), "bet": _cpd(prepared.strategy.bet)},
+        "values": values,
+    }
+
+
+# Estimates built by hand: all at 1/2, one that makes a situation impossible, one whose phi have no data.
+EDGE_ESTIMATES: tuple[tuple[str, MaybeParams, MaybeParams], ...] = (
+    ("bord_tout_a_1_2", {c: 0.5 for c in CARDS}, {c: 0.5 for c in CARDS}),
+    ("bord_theta_V_D_nuls", {"V": 0.0, "D": 0.0, "R": 0.5}, {c: 0.5 for c in CARDS}),
+    ("bord_phi_sans_donnee", {"V": 0.5, "D": 0.0, "R": 0.5}, {c: None for c in CARDS}),
+)
+
+
+def build_best_response() -> dict:
+    """Best response of J2 to estimated CPDs of J1: decisions, prepared strategy, exact value against five true J1."""
+    for profile, p1 in TRUE_PROFILES:  # the oracle: playing the best response to the true CPD earns best_response_value
+        oracle = prepared_strategy(p1)
+        _check_prepared(f"oracle {profile}", oracle)
+        if game_value(p1, oracle.strategy) != best_response_value(p1):
+            raise SystemExit(f"{profile}: la strategie preparee sur la vraie CPD ne vaut pas la meilleure reponse")
+    nash = dict(TRUE_PROFILES)["nash_alpha_1_6"]
+    value = game_value(nash, prepared_strategy(nash).strategy)
+    if not value == game_value(nash, NASH_P2) == best_response_value(nash):
+        raise SystemExit(f"nash: les trois valeurs (Nash, oracle, prepare) different : {value}")
+
+    cases = []
+    for run in _em_stop_runs():
+        naive_theta, naive_phi = naive(run.hands)
+        cases.append(_best_response_case(f"naif_{run.name}", naive_theta, naive_phi, False))
+        em_theta, em_phi = _em_estimate(run)
+        cases.append(_best_response_case(f"em_{run.name}", em_theta, em_phi, False))
+    cases += [_best_response_case(name, theta, phi, False) for name, theta, phi in EDGE_ESTIMATES]
+    cases += [_best_response_case(f"oracle_{profile}", p1.bet, p1.call, True) for profile, p1 in TRUE_PROFILES]
+
+    situations = [s for case in cases for s in case["situations"]]
+    for key in ("impossible", "depends_on_start", "tie"):
+        if not any(s[key] for s in situations):
+            raise SystemExit(f"aucune situation '{key}' : un cas de bord ne la couvre plus")
+    return {
+        "schema": SCHEMA,
+        "generator": GENERATOR,
+        "true_profiles": [{"name": name, "p1": {"bet": _cpd(p1.bet), "call": _cpd(p1.call)}} for name, p1 in TRUE_PROFILES],
+        "cases": cases,
+    }
+
+
 # File name -> builder. Later plans register their own fixtures here.
 BUILDERS: dict[str, Callable[[], dict]] = {
+    "best_response.json": build_best_response,
     "calculator.json": build_calculator,
     "datasets.json": build_datasets,
     "elimination.json": build_elimination,
