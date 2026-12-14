@@ -20,7 +20,7 @@ import { CARDS, kuhnNetwork, type Card, type P1Cpd, type P2Cpd } from '../kuhn/n
 import { summarize, type Interval } from '../match/stats'
 import type { ParamName } from '../match/prepared'
 import { em, naive, type EmResult, type MaybeParams } from './estimate'
-import { sampleCounts } from './history'
+import { samplePatternCounts } from './patternSampler'
 
 /** Numbers of repetitions offered to the learner, and the default one. */
 export const REPETITIONS = [100, 200, 300, 500] as const
@@ -70,7 +70,8 @@ function emResult(e: EmResult): SizeResult['em'] {
 
 /**
  * Runner of the repetitions: builds the network once, then each `next()` draws, for every size in order,
- * the counts of a fresh history from the shared stream and estimates them.
+ * the counts of a fresh history from the shared stream and estimates them. The counts come from the exact
+ * pattern law (`samplePatternCounts`, one uniform per hand), not from hands drawn one by one.
  */
 export function createRepetitionRunner(p1: P1Cpd<Rational>, p2: P2Cpd<Rational>, rng: Rng): { next(): RepetitionRecord } {
   const net = kuhnNetwork(RationalField, p1, p2)
@@ -79,7 +80,7 @@ export function createRepetitionRunner(p1: P1Cpd<Rational>, p2: P2Cpd<Rational>,
     next(): RepetitionRecord {
       index += 1
       const bySize = REPETITION_SIZES.map((size): SizeResult => {
-        const counts = sampleCounts(net, size, rng)
+        const counts = samplePatternCounts(net, size, rng)
         return { size, naive: naive(counts), em: emResult(em(counts)) }
       })
       return { index, bySize }
