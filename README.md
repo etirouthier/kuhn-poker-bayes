@@ -130,10 +130,92 @@ fixtures ne les couvrent pas, donc elles ne le prouvent pas pour ces cas. La ré
 python3 -m scripts.export_fixtures --check  # échoue si elimination.json, joint.json ou outside.json sont périmées
 ```
 
+## Module 2 du simulateur : estimation et match
+
+Où le trouver : sections `#estimation` et `#match` du simulateur (liens « Estimation » et « Match »
+de la navigation), après l'inférence. Les deux ancres sont stables : on peut les partager. Les deux
+sections ont leur propre état, séparé de celui du calculateur : changer un réglage ici ne bouge pas
+la situation du calculateur ni du module 1.
+
+La question : J1 joue une stratégie qu'on ne connaît pas. À partir d'un historique de donnes, que
+peut-on en estimer, et que gagne J2 à jouer la meilleure réponse à son estimation ?
+
+`#estimation`, en six sous-sections :
+
+- **Réglages** (`#est-reglages`) : le profil de J1 (six curseurs, en douzièmes), la stratégie de J2
+  qui produit l'historique (Nash par défaut), le nombre de donnes et la graine. Le profil par défaut
+  est « trop prudent » : J1 suit trop rarement une mise de J2 avec une Dame (φ_D = 1/6 au lieu de
+  1/3). Sur 30 tirages de 1 000 donnes, le naïf y fait moins bien que l'EM au match 30 fois sur 30 ;
+  avec « bluffeur », il ne fait jamais moins bien, et la différence ne se voit pas.
+- **Historique** (`#est-historique`) : les donnes tirées, cartes cachées comprises. La carte de J1
+  n'est révélée que si la donne va à l'abattage ; l'interrupteur « vraie carte » la montre sans jamais la donner à
+  l'estimateur.
+- **Comparaison** (`#est-comparaison`) : la vraie CPD de J1, l'estimation naïve et l'estimation EM.
+  Le naïf n'utilise que les donnes révélées (les « mains informatives ») ; un paramètre sans main
+  informative s'affiche « aucune donnée », jamais un nombre.
+- **Courbe EM** (`#est-em`) : la log-vraisemblance itération par itération, avec un lecteur. L'EM part
+  de 1/2 pour chaque paramètre et s'arrête quand le gain de log-vraisemblance passe sous 10⁻⁹, ou
+  à 200 itérations.
+- **Étape E** (`#est-etape-e`) : pour une donne cachée, la carte de J1 pondérée par sa probabilité
+  a posteriori, aux paramètres de l'itération affichée.
+- **Répétitions** (`#est-repetitions`) : on refait l'expérience 100, 200, 300 ou 500 fois, avec des
+  historiques de 100, 1 000 et 10 000 donnes. Le nuage de points montre le naïf se resserrer autour
+  d'une valeur fausse et l'EM autour de la vraie. Le calcul ne part que d'un clic, il peut être
+  arrêté, et un changement de réglage rend les résultats périmés sans les effacer.
+
+`#match`, en quatre sous-sections :
+
+- **Meilleure réponse** (`#match-reponse`) : la décision de J2 dans chacune des six situations (sa
+  carte, la première action de J1), pour quatre J2 : préparé sur l'EM, préparé sur le naïf, Nash et
+  l'oracle (qui connaît la vraie CPD). « Indifférent » marque une égalité exacte. « † valeur de
+  départ » marque une décision qui change avec la valeur de départ d'un paramètre sans donnée.
+  « ‡ repli Nash » marque une situation impossible selon l'estimation, où J2 joue Nash.
+- **Match** (`#match-partie`) : les quatre J2 jouent les mêmes donnes (100 à 10 000). Le tableau donne
+  l'espérance exacte de chacun, la moyenne observée avec son intervalle de confiance à 95 %
+  (approximation normale) et l'écart à Nash, apparié donne par donne.
+- **Courbe de gain** (`#match-courbe`) : le gain cumulé des quatre J2, avec un curseur de donne.
+- **Donnes** (`#match-donnes`) : la liste des donnes, avec le détail des coups des quatre J2 sur une
+  donne.
+
+La graine est un champ visible. La même graine et les mêmes réglages rejouent la même session :
+même historique, mêmes estimations, mêmes décisions, même match et mêmes premières répétitions, quel
+que soit l'ordre dans lequel on fixe les réglages. La graine alimente trois flux indépendants
+(historique, match, répétitions) : changer la taille du match ou lancer les répétitions ne modifie
+pas l'historique.
+
+Ce que la référence Python prouve. Les nombres suivants concordent avec elle :
+
+- `kuhn_bayes/estimate.py` : `informative_counts` (effectifs entiers des mains révélées, ceux que
+  divise le naïf) et `expected_counts` (l'étape E de l'EM, mains cachées comprises) ;
+- `kuhn_bayes/decision.py` : `prepared_strategy`, la meilleure réponse à une estimation, avec ses
+  égalités exactes, ses décisions qui dépendent d'une valeur de départ et son repli sur Nash ;
+- `kuhn_bayes/match.py` : le match sur des donnes communes, l'intervalle de confiance normal et
+  l'écart apparié ;
+- fixtures `em_stop.json` (l'EM avec son arrêt, sur quatre historiques et un cas plafonné),
+  `best_response.json` (les décisions préparées) et `match.json` (deux matchs complets, avec leurs donnes). Le moteur
+  TypeScript en relit les valeurs dans `web/tests/golden.*.test.ts`.
+
+Ce que les fixtures ne prouvent pas :
+
+- Les donnes tirées par le navigateur ne sont pas celles de Python. Les deux ont leur propre
+  générateur aléatoire. La fixture du match fixe ses propres donnes (les tirages uniformes de chaque
+  donne), que le moteur web rejoue : cela prouve le calcul des gains et des statistiques sur ces
+  donnes, pas le tirage de celles de la page.
+- Les curseurs libres (J1 et J2 hors des profils exportés) et les répétitions s'appuient sur des
+  estimateurs et des décisions vérifiés, mais les statistiques qu'ils produisent (moyennes,
+  écarts-types, biais, nuages de points) ne sont pas comparées à Python. Le moteur y calcule les
+  décisions en fractions exactes ; il n'existe pas de fixture de référence pour ces cas.
+- Ce que le navigateur dessine (disposition, lisibilité à 390 px, courbes) est vérifié par des tests
+  e2e et par une relecture à la main, pas par la référence.
+
+```bash
+python3 -m scripts.export_fixtures --check  # échoue si em_stop.json, best_response.json ou match.json sont périmées
+```
+
 ## Lancer
 
 ```bash
-python3 -m unittest -v                 # tests (modèle, estimateurs, décision, fixtures)
+python3 -m unittest -v                 # tests (modèle, estimateurs, décision, match, fixtures)
 python3 -m scripts.exact_probabilities # probabilités exactes de chaque situation (fractions)
 python3 -m scripts.compare_estimators  # naïf vs EM, trace de convergence
 python3 -m scripts.gibbs_posterior     # moyennes et intervalles de crédibilité à 95 %

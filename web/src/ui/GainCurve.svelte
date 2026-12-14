@@ -41,7 +41,8 @@
   const TOP = 28
   const BOTTOM = 228
   const COLUMNS = 360
-  const LABEL_GAP = 16
+  // Ecart minimal entre deux etiquettes : la boite d'un texte de 14 px mesure environ 22 px de haut, 16 la faisait recouvrir sa voisine.
+  const LABEL_GAP = 24
 
   const cum = $derived.by(() => {
     const out = {} as Record<StrategyId, number[]>
