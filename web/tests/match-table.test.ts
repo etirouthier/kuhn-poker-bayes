@@ -88,6 +88,13 @@ describe('matchResult() : le match joue (EST-08, D-01, D-09)', () => {
     expect(out).not.toContain('NaN')
   })
 
+  it('profil bluffeur : l\'esperance exacte de l\'oracle est 1/6 et celle de Nash 1/18 (calculator.json)', () => {
+    setEstProfile('bluffeur')
+    const r = matchResult()
+    expect(r.exact.oracle.toString()).toBe('1/6')
+    expect(r.exact.nash.toString()).toBe('1/18')
+  })
+
   it('au defaut, la valeur focale est affichee en grand, sans « rien a exploiter »', () => {
     const out = html()
     expect(out).toContain('data-testid="mt-focal"')

@@ -52,7 +52,8 @@ test('le rappel de graine est un texte avec un lien vers les reglages, sans cham
   await page.goto('./')
   const match = page.locator('#match')
   await expect(match.getByTestId('mt-recap')).toBeVisible()
-  await expect(match.locator('input, select, textarea')).toHaveCount(0)
+  // Aucun champ de reglage de l'estimation ici ; les seules entrees de #match sont les pastilles de taille du match.
+  await expect(match.locator('input:not([name="mt-size"]), select, textarea')).toHaveCount(0)
   const change = match.getByRole('link', { name: fr['mt.recap.change'], exact: true })
   await expect(change).toHaveAttribute('href', '#est-reglages')
   await change.click()
@@ -137,4 +138,111 @@ test('la bascule de langue garde les decisions (data-action) et traduit la secti
   await expect(page.getByTestId('mt-br-D-mise-nash')).toContainText(en['mt.br.mixed'])
   expect(await read()).toEqual(before)
   await expect(page.locator('#match')).not.toContainText('NaN')
+})
+
+// Sous-section #match-partie (EST-08) : le match des quatre J2. Les valeurs exactes de reference viennent de
+// `tests/fixtures/calculator.json` (bluffeur : meilleure reponse 1/6, Nash 1/18) ; rien n'est ecrit en dur ailleurs.
+
+const IDS = ['em', 'naive', 'nash', 'oracle'] as const
+
+test('la table du match a quatre lignes dans l\'ordre EM, naif, Nash, oracle', async ({ page }) => {
+  await page.goto('./')
+  const table = page.locator('#match-partie').getByTestId('mt-table')
+  await expect(table).toBeVisible()
+  await expect(table.locator('tbody tr')).toHaveCount(IDS.length)
+  const rows = await table.locator('tbody tr').evaluateAll((els) => els.map((el) => el.getAttribute('data-testid')))
+  expect(rows).toEqual(['mt-row-em', 'mt-row-naive', 'mt-row-nash', 'mt-row-oracle'])
+  // Le match est joue par defaut a 1 000 donnes.
+  await expect(page.getByTestId('mt-size-1000')).toBeChecked()
+})
+
+test('l\'esperance exacte est une fraction, la moyenne observee un flottant, et chaque colonne porte son badge', async ({ page }) => {
+  await page.goto('./')
+  const match = page.locator('#match-partie')
+  for (const id of IDS) {
+    const exact = match.getByTestId(`mt-exact-${id}`)
+    await expect(exact).toHaveAttribute('data-kind', 'exact')
+    await expect(exact).not.toHaveAttribute('data-kind', 'float')
+    await expect(exact.locator('[data-kind="float"]')).toHaveCount(0)
+    await expect(exact).not.toContainText('≈')
+    await expect(match.getByTestId(`mt-mean-${id}`)).toHaveAttribute('data-kind', 'float')
+  }
+  await expect(match.getByTestId('mt-table').locator('thead')).toContainText(fr['est.kind.exact'])
+  await expect(match.getByTestId('mt-table').locator('thead')).toContainText(fr['est.kind.float'])
+  await expect(match.getByTestId('mt-exact-note')).toHaveText(fr['mt.exact.note'])
+  await expect(match.getByTestId('mt-ci-note')).toHaveText(fr['mt.ci.note'])
+  await expect(match.getByTestId('mt-float-note')).toHaveText(fr['est.kind.float.note'])
+})
+
+test('profil bluffeur : l\'oracle vaut 1/6 par donne et Nash 1/18 (valeurs de calculator.json)', async ({ page }) => {
+  await page.goto('./')
+  await page.getByTestId('est-profile-bluffeur').check()
+  const match = page.locator('#match-partie')
+  await expect(match.getByTestId('mt-exact-oracle')).toHaveAttribute('data-value', '1/6')
+  await expect(match.getByTestId('mt-exact-nash')).toHaveAttribute('data-value', '1/18')
+  // La valeur focale est l'esperance exacte de l'EM moins celle de Nash : un exact, jamais un flottant.
+  await expect(match.getByTestId('mt-focal')).toHaveAttribute('data-nothing', 'false')
+  await expect(match.getByTestId('mt-focal-value').locator('[data-kind="float"]')).toHaveCount(0)
+})
+
+test('profil Nash : rien a exploiter, la valeur focale le dit', async ({ page }) => {
+  await page.goto('./')
+  await page.getByTestId('est-profile-nash').check()
+  const focal = page.locator('#match-partie').getByTestId('mt-focal')
+  await expect(focal).toContainText(fr['mt.nothing'])
+  await expect(focal).toHaveAttribute('data-nothing', 'true')
+})
+
+test('changer la taille du match ne change pas l\'historique : l\'estimation EM de theta_V reste la meme', async ({ page }) => {
+  await page.goto('./')
+  const estimate = page.getByTestId('est-cmp-theta_V-em')
+  const before = await estimate.getAttribute('data-value')
+  expect(before).not.toBeNull()
+  const exactBefore = await page.getByTestId('mt-exact-oracle').getAttribute('data-value')
+  await page.getByTestId('mt-size-100').check()
+  await expect(page.getByTestId('mt-size-100')).toBeChecked()
+  await expect(estimate).toHaveAttribute('data-value', before!)
+  await page.getByTestId('mt-size-1000').check()
+  await expect(page.getByTestId('mt-size-1000')).toBeChecked()
+  await expect(estimate).toHaveAttribute('data-value', before!)
+  // L'esperance exacte ne depend pas de la taille du match.
+  await expect(page.getByTestId('mt-exact-oracle')).toHaveAttribute('data-value', exactBefore!)
+})
+
+test('aucune cellule de #match-partie ne contient NaN ni un fond vert ou rouge', async ({ page }) => {
+  await page.goto('./')
+  const match = page.locator('#match-partie')
+  for (const size of [100, 1000]) {
+    await page.getByTestId(`mt-size-${size}`).check()
+    await expect(match).not.toContainText('NaN')
+  }
+  const colored = await match.locator('td, th, [data-testid="mt-focal"]').evaluateAll((els) =>
+    els
+      .map((el) => {
+        const background = el.ownerDocument.defaultView?.getComputedStyle(el).backgroundColor ?? ''
+        const m = /^rgba?\((\d+), (\d+), (\d+)(?:, ([\d.]+))?\)$/.exec(background)
+        if (m === null) return null
+        const [r, g, b] = [Number(m[1]), Number(m[2]), Number(m[3])]
+        const alpha = m[4] === undefined ? 1 : Number(m[4])
+        if (alpha === 0) return null
+        const green = g > r + 30 && g > b + 30
+        const red = r > g + 30 && r > b + 30
+        return green || red ? background : null
+      })
+      .filter((c) => c !== null),
+  )
+  expect(colored).toEqual([])
+})
+
+test('la navigation interne mene au match, et la bascule de langue traduit la table sans changer les valeurs', async ({ page }) => {
+  await page.goto('./')
+  await page.locator('#match').getByRole('link', { name: fr['mt.nav.play'], exact: true }).click()
+  await expect(page).toHaveURL(/#match-partie$/)
+  const exact = page.getByTestId('mt-exact-oracle')
+  const before = await exact.getAttribute('data-value')
+  await page.getByTestId('lang-toggle').click()
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en')
+  await expect(page.locator('#match-partie').getByTestId('mt-table').locator('caption')).toHaveText(en['mt.table.caption'])
+  await expect(exact).toHaveAttribute('data-value', before!)
+  await expect(page.locator('#match-partie')).not.toContainText('NaN')
 })
