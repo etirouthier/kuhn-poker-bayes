@@ -10,6 +10,7 @@
   import { t } from '../state/locale.svelte'
   import EmCurve from './EmCurve.svelte'
   import EstimateTable from './EstimateTable.svelte'
+  import HistoryBrowser from './HistoryBrowser.svelte'
   import SetupPanel from './SetupPanel.svelte'
 </script>
 
@@ -19,11 +20,13 @@
   <p class="nonbayes">{t('est.nonbayes')}</p>
   <nav aria-label={t('est.nav.aria')}>
     <a href="#est-reglages">{t('est.nav.setup')}</a>
+    <a href="#est-historique">{t('est.nav.history')}</a>
     <a href="#est-comparaison">{t('est.nav.compare')}</a>
     <a href="#est-em">{t('est.nav.em')}</a>
   </nav>
 
   <SetupPanel />
+  <HistoryBrowser />
   <EstimateTable />
   <EmCurve result={estimation().em} player={emPlayer} />
 
