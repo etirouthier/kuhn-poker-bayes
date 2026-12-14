@@ -267,5 +267,142 @@ class Profiles(unittest.TestCase):
         self.assertEqual(best_response_value(PROFILES["collant"]), F(5, 27))
 
 
+def _estimate(theta: dict, phi: dict) -> P1Strategy:
+    return P1Strategy(bet=theta, call=phi)
+
+
+class PreparedStrategy(unittest.TestCase):
+    """prepared_strategy: exact best response to an estimated CPD, with the facts the UI must say (D-06, D-08, D-16)."""
+
+    def test_estimate_equal_to_the_true_cpd_is_the_oracle(self) -> None:
+        # Referenced through the module: the target tests fail on the missing function, not on the import.
+        from kuhn_bayes import decision
+
+        p1 = PROFILES["bluffeur"]
+        prepared = decision.prepared_strategy(p1)
+        self.assertEqual(game_value(p1, prepared.strategy), best_response_value(p1))
+        self.assertEqual(best_response_value(p1), F(1, 6))
+        self.assertEqual(prepared.strategy.bet["V"], F(1, 2))  # V / check is an exact tie: indifferent, D-08
+        by_situation = {(s.c2, s.a1): s for s in prepared.situations}
+        self.assertTrue(by_situation[("V", "check")].tie)
+        self.assertEqual(by_situation[("V", "check")].margin, 0)
+        self.assertEqual(by_situation[("V", "check")].actions, ("check", "mise"))
+        self.assertFalse(any(s.impossible or s.depends_on_start for s in prepared.situations))
+
+    def test_situations_come_in_the_ui_order(self) -> None:
+        from kuhn_bayes import decision
+
+        prepared = decision.prepared_strategy(PROFILES["bluffeur"])
+        expected = [(c2, a1) for c2 in CARDS for a1 in ("mise", "check")]
+        self.assertEqual(list(decision.SITUATIONS), expected)
+        self.assertEqual([(s.c2, s.a1) for s in prepared.situations], expected)
+
+    def test_impossible_situation_plays_the_fallback_and_says_so(self) -> None:
+        from kuhn_bayes import decision
+
+        estimate = _estimate(
+            {"V": F(0), "D": F(0), "R": F(1)}, {c: F(1, 2) for c in CARDS}
+        )  # a bet from V or D is impossible: J2 holding R facing a bet has no posterior
+        prepared = decision.prepared_strategy(estimate)
+        by_situation = {(s.c2, s.a1): s for s in prepared.situations}
+        r_mise = by_situation[("R", "mise")]
+        self.assertTrue(r_mise.impossible)
+        self.assertIsNone(r_mise.margin)
+        self.assertEqual(r_mise.actions, ())
+        self.assertFalse(r_mise.tie)
+        self.assertEqual(prepared.strategy.call["R"], NASH_P2.call["R"])  # D-16: the Nash action, never a silent value
+        other = decision.prepared_strategy(estimate, fallback=P2Strategy(call={c: F(1, 5) for c in CARDS}, bet=NASH_P2.bet))
+        self.assertEqual(other.strategy.call["R"], F(1, 5))  # the fallback is the one passed in
+        self.assertEqual([s for s in prepared.situations if s.impossible], [r_mise])
+
+    def test_no_data_parameters_mark_only_the_check_situations_that_depend_on_the_start(self) -> None:
+        from kuhn_bayes import decision
+
+        estimate = _estimate({"V": F(1, 2), "D": F(0), "R": F(1, 2)}, {c: F(1, 2) for c in CARDS})
+        no_data = frozenset({"phi_V", "phi_D", "phi_R"})
+        prepared = decision.prepared_strategy(estimate, no_data)
+        flags = {(s.c2, s.a1): s.depends_on_start for s in prepared.situations}
+        for c2 in CARDS:
+            self.assertFalse(flags[(c2, "mise")], c2)  # a bet leaves no decision to J1: phi never enters
+        self.assertTrue(any(flags[(c2, "check")] for c2 in CARDS))
+        # The corner rule against a brute-force sweep of the whole box: constant on the grid <=> not flagged.
+        grid = [F(k, 4) for k in range(5)]
+        for c2 in CARDS:
+            others = [c for c in CARDS if c != c2]
+            seen = set()
+            for x in grid:
+                for y in grid:
+                    phi = {c2: F(1, 2), others[0]: x, others[1]: y}
+                    values = action_values(_estimate(estimate.bet, phi), c2, "check")
+                    best = best_response(values)  # type: ignore[arg-type]
+                    seen.add((best.actions, best.tie))
+            self.assertEqual(len(seen) > 1, flags[(c2, "check")], c2)
+
+    def test_a_parameter_with_data_never_marks_a_situation(self) -> None:
+        from kuhn_bayes import decision
+
+        estimate = _estimate({"V": F(1, 2), "D": F(0), "R": F(1, 2)}, {c: F(1, 2) for c in CARDS})
+        prepared = decision.prepared_strategy(estimate, frozenset({"phi_V"}))
+        self.assertFalse(any(s.depends_on_start for s in prepared.situations if s.c2 == "V"))  # phi_V is not in V's check
+        self.assertFalse(any(s.depends_on_start for s in prepared.situations if s.a1 == "mise"))
+
+    def test_a_corner_that_makes_the_situation_impossible_counts_as_a_difference(self) -> None:
+        from kuhn_bayes import decision
+
+        # theta_V has no data and theta_D = 0: for J2 holding R facing a bet, theta_V = 0 would leave no explanation.
+        estimate = _estimate({"V": F(1, 2), "D": F(0), "R": F(1, 2)}, {c: F(1, 2) for c in CARDS})
+        prepared = decision.prepared_strategy(estimate, frozenset({"theta_V"}))
+        by_situation = {(s.c2, s.a1): s for s in prepared.situations}
+        self.assertFalse(by_situation[("R", "mise")].impossible)
+        self.assertTrue(by_situation[("R", "mise")].depends_on_start)
+
+    def test_unknown_no_data_name_is_rejected(self) -> None:
+        from kuhn_bayes import decision
+
+        with self.assertRaisesRegex(ValueError, "theta_X"):
+            decision.prepared_strategy(PROFILES["bluffeur"], frozenset({"theta_X"}))
+
+    def test_float_estimate_is_converted_exactly(self) -> None:
+        from kuhn_bayes import decision
+
+        x = 0.3141592653589793
+        estimate = _estimate({"V": x, "D": 0.1, "R": 0.7}, {"V": 0.2, "D": 0.6, "R": 0.9})  # type: ignore[dict-item]
+        prepared = decision.prepared_strategy(estimate)
+        for s in prepared.situations:
+            self.assertFalse(s.tie, (s.c2, s.a1))  # no exact equality for arbitrary floats
+            self.assertFalse(s.impossible, (s.c2, s.a1))
+            self.assertIsInstance(s.margin, F)
+            self.assertGreater(s.margin, 0)
+            self.assertEqual(s.margin.denominator & (s.margin.denominator - 1), 0, "margin must be dyadic")  # 2^k
+        for value in (*prepared.strategy.call.values(), *prepared.strategy.bet.values()):
+            self.assertIn(value, (F(0), F(1)))
+
+    def test_margin_is_the_exact_gap_between_the_two_actions(self) -> None:
+        from kuhn_bayes import decision
+
+        p1 = PROFILES["collant"]
+        prepared = decision.prepared_strategy(p1)
+        for s in prepared.situations:
+            values = action_values(p1, s.c2, s.a1)
+            best = best_response(values)  # type: ignore[arg-type]
+            self.assertEqual((s.actions, s.tie, s.margin), (best.actions, best.tie, best.margin))
+
+    def test_best_response_is_worth_the_oracle_value_for_every_profile(self) -> None:
+        from kuhn_bayes import decision
+
+        for name, p1 in (*PROFILES.items(), ("nash", nash_p1())):
+            prepared = decision.prepared_strategy(p1)
+            self.assertEqual(game_value(p1, prepared.strategy), best_response_value(p1), name)
+
+    def test_at_nash_the_three_values_are_equal(self) -> None:
+        from kuhn_bayes import decision
+
+        p1 = nash_p1()
+        value = game_value(p1, decision.prepared_strategy(p1).strategy)
+        self.assertEqual(value, game_value(p1, NASH_P2))
+        self.assertEqual(value, best_response_value(p1))
+        self.assertEqual(value, F(1, 18))
+
+
 if __name__ == "__main__":
     unittest.main()
