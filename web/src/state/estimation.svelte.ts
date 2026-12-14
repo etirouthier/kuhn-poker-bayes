@@ -27,7 +27,7 @@ import {
 } from '../core/kuhn/presets'
 import type { Rational } from '../core/num/rational'
 import { em, informativeCounts, naive, type EmResult, type InformativeCounts, type MaybeParams } from '../core/learn/estimate'
-import { DEFAULT_HISTORY_SIZE, HISTORY_SIZES, simulateHistory, type History } from '../core/learn/history'
+import { DEFAULT_HISTORY_SIZE, HISTORY_SIZES, simulateHistory, type History, type HistoryHand } from '../core/learn/history'
 import { DEFAULT_SEED, SEED_MAX, streamRng } from '../core/rng'
 import { createPlayer } from './player.svelte'
 
@@ -161,9 +161,136 @@ export function announceEst(text: string): void {
   estStatus.text = text
 }
 
+// ---- Navigation de l'historique et donne de l'etape E (EST-02, EST-05) ----
+
+/** Lignes par page de l'historique (T-03-28 : le rendu reste borne quelle que soit la taille de l'historique). */
+export const HIST_PAGE_SIZE = 25
+export const HIST_FILTERS = ['all', 'hidden', 'shown'] as const
+export type HistFilter = (typeof HIST_FILTERS)[number]
+
+/**
+ * Etat de navigation : filtre, page, interrupteur « vraie carte » (desactive par defaut, T-03-29) et donne choisie.
+ * `selected: null` veut dire « la premiere donne cachee ». `page` et `selected` appartiennent a la situation `key` ;
+ * des que la situation change (autre profil, autre graine...), ils reprennent leur defaut (page 1, premiere donne
+ * cachee). La remise a zero est paresseuse, faite a la lecture et a la prochaine ecriture : ecrire un $state pendant
+ * le calcul de `estimation()` (appele depuis un $derived ou le gabarit) est interdit par Svelte. Le filtre et
+ * l'interrupteur, eux, survivent au changement de situation.
+ */
+export const estView = $state({
+  filter: 'all' as HistFilter,
+  page: 1,
+  reveal: false,
+  selected: null as number | null,
+  key: '',
+})
+
+/** Variables ordinaires, comme `cache` : un tableau de 10 000 mains ne devient jamais un proxy reactif. */
+let handLists: { key: string; hidden?: readonly HistoryHand[]; shown?: readonly HistoryHand[] } | null = null
+
+function listOf(which: 'hidden' | 'shown'): readonly HistoryHand[] {
+  const result = estimation()
+  if (handLists === null || handLists.key !== result.key) handLists = { key: result.key }
+  const known = handLists[which]
+  if (known !== undefined) return known
+  const made = result.history.hands.filter((h) => (which === 'hidden' ? !h.revealed : h.revealed))
+  handLists[which] = made
+  return made
+}
+
+/** Donnes a carte de J1 cachee, dans l'ordre du tirage, avec leur numero d'origine. Memoise par situation. */
+export function hiddenHands(): readonly HistoryHand[] {
+  return listOf('hidden')
+}
+
+/** Donnes du filtre courant, dans l'ordre du tirage, numeros d'origine conserves. Memoise par situation et filtre. */
+export function filteredHands(): readonly HistoryHand[] {
+  switch (estView.filter) {
+    case 'hidden':
+      return listOf('hidden')
+    case 'shown':
+      return listOf('shown')
+    default:
+      return estimation().history.hands
+  }
+}
+
+/** Le numero de page et la donne choisie sont-ils ceux de la situation courante ? */
+function viewIsFresh(): boolean {
+  return estView.key === estSituationKey()
+}
+
+/** Avant toute ecriture : si la situation a change, repart des defauts (page 1, premiere donne cachee). */
+function adoptSituation(): void {
+  const key = estSituationKey()
+  if (estView.key === key) return
+  estView.page = 1
+  estView.selected = null
+  estView.key = key
+}
+
+/** Nombre de pages du filtre courant : toujours au moins 1, meme sans aucune ligne. */
+export function histPageCount(): number {
+  return Math.max(1, Math.ceil(filteredHands().length / HIST_PAGE_SIZE))
+}
+
+/** Page affichee, de 1 a `histPageCount()`. */
+export function histPage(): number {
+  return Math.min(viewIsFresh() ? estView.page : 1, histPageCount())
+}
+
+/** Les lignes de la page affichee (au plus `HIST_PAGE_SIZE`). */
+export function histRows(): readonly HistoryHand[] {
+  const start = (histPage() - 1) * HIST_PAGE_SIZE
+  return filteredHands().slice(start, start + HIST_PAGE_SIZE)
+}
+
+/** Change le filtre et revient a la page 1. Filtre inconnu : RangeError, rien d'ecrit. */
+export function setHistFilter(filter: HistFilter): void {
+  if (!(HIST_FILTERS as readonly string[]).includes(filter)) {
+    throw new RangeError(`setHistFilter : filtre ${String(filter)} inconnu (${HIST_FILTERS.join(', ')})`)
+  }
+  adoptSituation()
+  estView.filter = filter
+  estView.page = 1
+}
+
+/** Va a la page `page` du filtre courant. Hors de 1..histPageCount() ou non entier : RangeError, rien d'ecrit. */
+export function setHistPage(page: number): void {
+  const count = histPageCount()
+  if (!Number.isInteger(page) || page < 1 || page > count) {
+    throw new RangeError(`setHistPage : page ${page} hors de 1 a ${count}`)
+  }
+  adoptSituation()
+  estView.page = page
+}
+
+/** Interrupteur « vraie carte » : montre la vraie carte des donnes cachees, sans jamais l'ecrire dans les donnees de l'estimateur. */
+export function setReveal(on: boolean): void {
+  estView.reveal = on
+}
+
+/** Choisit la donne de l'etape E, par son numero d'origine (de 1 au nombre de donnes). Autre numero : RangeError, rien d'ecrit. */
+export function selectHand(n: number): void {
+  const total = estimation().history.hands.length
+  if (!Number.isInteger(n) || n < 1 || n > total) throw new RangeError(`selectHand : donne ${n} hors de 1 a ${total}`)
+  adoptSituation()
+  estView.selected = n
+}
+
+/**
+ * Donne de l'etape E : celle du bouton « Etape E » de l'historique, la meme pour le panneau (une seule source), ou,
+ * tant que rien n'a ete choisi dans cette situation, la premiere donne cachee. `null` sans donne cachee ni choix.
+ */
+export function selectedHand(): HistoryHand | null {
+  if (viewIsFresh() && estView.selected !== null) return estimation().history.hands[estView.selected - 1] ?? null
+  return hiddenHands()[0] ?? null
+}
+
 /** Remet le module a son etat d'ouverture (tests). */
 export function resetEstimation(): void {
   Object.assign(est, defaults())
+  Object.assign(estView, { filter: 'all', page: 1, reveal: false, selected: null, key: '' })
   estStatus.text = ''
   cache = null
+  handLists = null
 }

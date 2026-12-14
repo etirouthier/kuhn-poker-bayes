@@ -6,11 +6,16 @@
    * la comparaison naif / EM / vraie CPD, puis la courbe de l'EM. Aucun nombre n'est ecrit ici : tout vient du moteur.
    * La zone de statut est unique pour le module : elle annonce les recalculs (historique, graine) en pause de lecture.
    */
-  import { emPlayer, estStatus, estimation } from '../state/estimation.svelte'
+  import { emPlayer, estStatus, estimation, hiddenHands, selectedHand } from '../state/estimation.svelte'
   import { t } from '../state/locale.svelte'
   import EmCurve from './EmCurve.svelte'
+  import EStepPanel from './EStepPanel.svelte'
   import EstimateTable from './EstimateTable.svelte'
+  import HistoryBrowser from './HistoryBrowser.svelte'
   import SetupPanel from './SetupPanel.svelte'
+
+  // L'etape E se calcule aux parametres de l'iteration que le lecteur EM affiche : elle suit le lecteur en direct.
+  const emStep = $derived(estimation().em.trace[emPlayer.step])
 </script>
 
 <section id="estimation" aria-labelledby="est-title">
@@ -19,13 +24,24 @@
   <p class="nonbayes">{t('est.nonbayes')}</p>
   <nav aria-label={t('est.nav.aria')}>
     <a href="#est-reglages">{t('est.nav.setup')}</a>
+    <a href="#est-historique">{t('est.nav.history')}</a>
     <a href="#est-comparaison">{t('est.nav.compare')}</a>
     <a href="#est-em">{t('est.nav.em')}</a>
+    <a href="#est-etape-e">{t('est.nav.estep')}</a>
   </nav>
 
   <SetupPanel />
+  <HistoryBrowser />
   <EstimateTable />
   <EmCurve result={estimation().em} player={emPlayer} />
+  <EStepPanel
+    hand={selectedHand()}
+    theta={emStep?.theta ?? null}
+    phi={emStep?.phi ?? null}
+    k={emStep?.k ?? 0}
+    hiddenCount={hiddenHands().length}
+    playing={emPlayer.playing}
+  />
 
   <p class="status" role="status" data-testid="est-status">{estStatus.text}</p>
 </section>
