@@ -16,7 +16,7 @@ import { kuhnNetwork, type Card, type KuhnNetwork, type P1Cpd, type P2Cpd } from
 import type { A1 } from '../kuhn/calculator'
 import type { A2 } from '../kuhn/payoff'
 import { resolve, sampleHand } from '../kuhn/sample'
-import { PATTERN_SLOTS, countPatterns, type EstHand, type PatternCounts } from './patterns'
+import { PATTERN_SLOTS, countPatterns, pathOf, patternIndex, type EstHand, type PatternCounts } from './patterns'
 
 /** Sizes offered to the learner. */
 export const HISTORY_SIZES = [100, 300, 1000, 3000, 10000] as const
@@ -61,7 +61,18 @@ export function simulateHistory(p1: P1Cpd<Rational>, p2: P2Cpd<Rational>, n: num
   return { hands, counts: countPatterns(hands.map(observedHand)), hidden: hands.filter((h) => !h.revealed).length }
 }
 
-// RED stub of sampleCounts: replaced by the implementation (GREEN).
-export function sampleCounts(_net: KuhnNetwork<Rational>, _n: number, _rng: Rng): PatternCounts {
-  return new Array<number>(PATTERN_SLOTS).fill(0)
+/**
+ * Pattern counts of `n` hands (an integer >= 1) without building the hands: one `sampleHand` per hand, exactly
+ * like `simulateHistory`, so the generator advances identically and the counts are the same. For the repetitions
+ * (EST-06), which need the counts of thousands of histories and never look at an individual hand.
+ */
+export function sampleCounts(net: KuhnNetwork<Rational>, n: number, rng: Rng): PatternCounts {
+  if (!Number.isInteger(n) || n < 1) throw new RangeError(`n doit etre un entier >= 1, recu ${n}`)
+  const counts = new Array<number>(PATTERN_SLOTS).fill(0)
+  for (let i = 0; i < n; i++) {
+    const h = sampleHand(net, rng)
+    const { revealedC1 } = resolve(h.c1, h.c2, h.a1, h.a2, h.a3)
+    counts[patternIndex(h.c2, pathOf(h.a1, h.a2, h.a3 === 'aucun' ? null : h.a3), revealedC1)]! += 1
+  }
+  return counts
 }
