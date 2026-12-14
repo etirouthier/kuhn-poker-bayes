@@ -367,13 +367,17 @@ class PreparedStrategy(unittest.TestCase):
 
         x = 0.3141592653589793
         estimate = _estimate({"V": x, "D": 0.1, "R": 0.7}, {"V": 0.2, "D": 0.6, "R": 0.9})  # type: ignore[dict-item]
+        exact = _estimate({c: F(v) for c, v in estimate.bet.items()}, {c: F(v) for c, v in estimate.call.items()})
+        self.assertNotEqual(exact.bet["V"], F("0.3141592653589793"))  # the double, not the decimal text
         prepared = decision.prepared_strategy(estimate)
         for s in prepared.situations:
             self.assertFalse(s.tie, (s.c2, s.a1))  # no exact equality for arbitrary floats
             self.assertFalse(s.impossible, (s.c2, s.a1))
             self.assertIsInstance(s.margin, F)
             self.assertGreater(s.margin, 0)
-            self.assertEqual(s.margin.denominator & (s.margin.denominator - 1), 0, "margin must be dyadic")  # 2^k
+            # the margin is computed from the exact value of each float, not from a rounded one
+            best = best_response(action_values(exact, s.c2, s.a1))  # type: ignore[arg-type]
+            self.assertEqual((s.actions, s.margin), (best.actions, best.margin), (s.c2, s.a1))
         for value in (*prepared.strategy.call.values(), *prepared.strategy.bet.values()):
             self.assertIn(value, (F(0), F(1)))
 
