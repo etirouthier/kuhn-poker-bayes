@@ -1,8 +1,18 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { render } from 'svelte/server'
+import { NASH_P2_CURSORS } from '../src/core/kuhn/presets'
+import { HISTORY_SIZES } from '../src/core/learn/history'
+import { DEFAULT_SEED } from '../src/core/rng'
 import { en } from '../src/i18n/en'
 import { fr } from '../src/i18n/fr'
-import { est, resetEstimation, setEstJ1Cursor } from '../src/state/estimation.svelte'
+import {
+  est,
+  resetEstimation,
+  setEstJ1Cursor,
+  setEstP2Cursor,
+  setEstSeed,
+  setEstSize,
+} from '../src/state/estimation.svelte'
 import { setLocale } from '../src/state/locale.svelte'
 import Estimation from '../src/ui/Estimation.svelte'
 import ProfilePicker from '../src/ui/ProfilePicker.svelte'
@@ -55,7 +65,9 @@ describe('SetupPanel : bloc J1 (EST-01)', () => {
       if (profile === 'trop_prudent') expect(tag).toContain('checked')
       else expect(tag).not.toContain('checked')
     }
-    expect(out.match(/checked=""/g)).toHaveLength(1)
+    // Une seule pastille cochee dans le groupe de profils (le groupe du nombre de donnes a la sienne).
+    const checkedProfiles = PROFILE_ORDER.filter((p) => tagOf(out, `est-profile-${p}`).includes('checked'))
+    expect(checkedProfiles).toEqual(['trop_prudent'])
   })
 
   it('Nash porte « rien a exploiter » en texte dans sa pastille, et les autres pastilles rien', () => {
@@ -162,5 +174,102 @@ describe('ProfilePicker de la phase 1 : rendu et data-testid inchanges apres l\'
     const before = render(ProfilePicker).body
     setEstJ1Cursor('bet', 'V', 6)
     expect(render(ProfilePicker).body).toBe(before)
+  })
+})
+
+describe('SetupPanel : bloc J2, nombre de donnes, graine, avertissement (EST-01, WEB-05)', () => {
+  it('rend six curseurs est-p2-* de 0 a 12, aux valeurs de Nash, et le bouton est-p2-nash', () => {
+    const out = panel()
+    for (const kind of ['call', 'bet'] as const) {
+      for (const card of CARDS) {
+        const tag = tagOf(out, `est-p2-${kind}-${card}`)
+        expect(tag).toContain('type="range"')
+        expect(tag).toContain('min="0"')
+        expect(tag).toContain('max="12"')
+        expect(tag).toContain('step="1"')
+        expect(tag).toContain(`value="${NASH_P2_CURSORS[kind][card]}"`)
+      }
+    }
+    expect(tagOf(out, 'est-p2-nash')).toContain('<button')
+    expect(out).toContain(fr['est.j2.title'])
+    expect(out).toContain(fr['est.j2.lead'])
+  })
+
+  it('affiche « Strategie de Nash » seulement quand J2 est Nash', () => {
+    expect(panel()).toContain(fr['out.p2.isnash'])
+    setEstP2Cursor('bet', 'D', 3)
+    expect(panel()).not.toContain(fr['out.p2.isnash'])
+    expect(tagOf(panel(), 'est-p2-bet-D')).toContain('value="3"')
+  })
+
+  it('rend cinq pastilles est-n-* dans l\'ordre de HISTORY_SIZES, 1 000 coche par defaut', () => {
+    const out = panel()
+    const ids = testids(out).filter((id) => id.startsWith('est-n-'))
+    expect(ids).toEqual(HISTORY_SIZES.map((n) => `est-n-${n}`))
+    expect(HISTORY_SIZES).toEqual([100, 300, 1000, 3000, 10000])
+    for (const n of HISTORY_SIZES) {
+      const tag = tagOf(out, `est-n-${n}`)
+      expect(tag).toContain('type="radio"')
+      expect(tag).toContain('name="est-n"')
+      if (n === 1000) expect(tag).toContain('checked')
+      else expect(tag).not.toContain('checked')
+    }
+    expect(out).toContain(fr['est.n.title'])
+    setEstSize(10000)
+    expect(tagOf(panel(), 'est-n-10000')).toContain('checked')
+    expect(tagOf(panel(), 'est-n-1000')).not.toContain('checked')
+  })
+
+  it('rend le champ de graine est-seed (texte, numerique, 2026), son aide, et le bouton est-seed-new', () => {
+    const out = panel()
+    const tag = tagOf(out, 'est-seed')
+    expect(tag).toContain('type="text"')
+    expect(tag).toContain('inputmode="numeric"')
+    expect(tag).toContain('autocomplete="off"')
+    expect(tag).toContain('spellcheck="false"')
+    expect(tag).toContain(`value="${DEFAULT_SEED}"`)
+    expect(tag).toContain('aria-invalid="false"')
+    expect(tag).toContain('aria-describedby="est-seed-hint"')
+    expect(out).toContain(fr['est.seed.hint'])
+    expect(out).toContain(fr['est.seed.new'])
+    expect(tagOf(out, 'est-seed-new')).toContain('<button')
+    // Le message d'erreur n'existe pas tant que rien n'a ete refuse.
+    expect(out).not.toContain('est-seed-error')
+  })
+
+  it('le champ de graine affiche la graine active du store', () => {
+    setEstSeed(12345)
+    expect(tagOf(panel(), 'est-seed')).toContain('value="12345"')
+  })
+
+  it('n\'affiche pas l\'avertissement « aucune donnee » au defaut', () => {
+    expect(panel()).not.toContain('est-nodata-warn')
+  })
+
+  it('affiche l\'avertissement avec phi_V, phi_D, phi_R quand J2 ne mise jamais apres un check, sans couleur d\'alerte', () => {
+    for (const card of CARDS) setEstP2Cursor('bet', card, 0)
+    const out = panel()
+    const tag = tagOf(out, 'est-nodata-warn')
+    expect(tag).toContain('data-params="phi_V,phi_D,phi_R"')
+    for (const id of ['phi_V', 'phi_D', 'phi_R']) expect(out).toContain(`data-testid="est-nodata-${id}"`)
+    expect(out).toContain(fr['est.nodata.warn'].split('{params}')[0])
+    expect(out).not.toContain('role="alert"')
+    expect(out).not.toContain('est-nodata-theta')
+  })
+
+  it('l\'avertissement disparait quand J2 redevient Nash', () => {
+    for (const card of CARDS) setEstP2Cursor('bet', card, 0)
+    expect(panel()).toContain('est-nodata-warn')
+    for (const card of CARDS) setEstP2Cursor('bet', card, NASH_P2_CURSORS.bet[card])
+    expect(panel()).not.toContain('est-nodata-warn')
+  })
+
+  it('suit la langue : textes de l\'anglais, memes data-testid', () => {
+    const frIds = testids(panel())
+    setLocale('en')
+    const out = panel()
+    expect(out).toContain(en['est.setup.title'])
+    expect(out).toContain(en['est.seed.hint'])
+    expect(testids(out)).toEqual(frIds)
   })
 })

@@ -257,6 +257,30 @@ describe('separation d\'avec le calculateur (D-03)', () => {
   })
 })
 
+describe('cout du recalcul synchrone a 10 000 donnes (UI-SPEC « Recalcul et resultats perimes »)', () => {
+  it('estimation() a 10 000 donnes reste sous 100 ms en moyenne sur cinq graines differentes', () => {
+    setEstSize(10000)
+    // Un premier appel hors mesure chauffe le moteur (compilation a la volee), les cinq suivants sont mesures.
+    setEstSeed(1)
+    estimation()
+    const durations: number[] = []
+    for (const seed of [11, 22, 33, 44, 55]) {
+      setEstSeed(seed)
+      const start = performance.now()
+      const result = estimation()
+      durations.push(performance.now() - start)
+      expect(result.history.counts).toBeDefined()
+      expect(result.em.status).toBe('ok')
+    }
+    const mean = durations.reduce((sum, d) => sum + d, 0) / durations.length
+    // Mesure reprise dans le SUMMARY du plan 03-07.
+    console.log(
+      `estimation() a 10000 donnes : moyenne ${mean.toFixed(1)} ms, max ${Math.max(...durations).toFixed(1)} ms (${durations.map((d) => d.toFixed(1)).join(', ')})`,
+    )
+    expect(mean).toBeLessThan(100)
+  })
+})
+
 describe('zone de statut', () => {
   it('une seule zone : announceEst remplace le texte, resetEstimation le vide', () => {
     expect(estStatus.text).toBe('')
