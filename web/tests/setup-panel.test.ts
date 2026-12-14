@@ -257,6 +257,14 @@ describe('SetupPanel : bloc J2, nombre de donnes, graine, avertissement (EST-01,
     expect(out).not.toContain('est-nodata-theta')
   })
 
+  it('avec J2 qui ne mise jamais apres un check, phi_V de l\'EM est « aucune donnee » et theta_V reste un flottant', () => {
+    for (const card of CARDS) setEstP2Cursor('bet', card, 0)
+    const out = render(Estimation).body
+    expect(tagOf(out, 'est-cmp-phi_V-em')).toContain('data-kind="none"')
+    expect(tagOf(out, 'est-cmp-theta_V-em')).toContain('data-kind="float"')
+    expect(out).toContain('est-nodata-warn')
+  })
+
   it('l\'avertissement disparait quand J2 redevient Nash', () => {
     for (const card of CARDS) setEstP2Cursor('bet', card, 0)
     expect(panel()).toContain('est-nodata-warn')
