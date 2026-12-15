@@ -1,6 +1,6 @@
 ---
 phase: 03-module-2-estimation-et-match
-verified: 2026-12-15T09:12:00Z
+verified: 2026-12-15T09:16:00Z
 status: human_needed
 score: 4/4 must-haves verified
 covered_files:
@@ -130,11 +130,16 @@ covered_files:
   - web/tests/scroll-containment.test.ts
   - web/tests/session.test.ts
   - web/tests/setup-panel.test.ts
-covered_digest: "v4:sha256:a5e881615eb0aa333bd89a37d75b655c7eb6c5b8cde239f47ce75cab09c103b9"
+covered_digest: "v4:sha256:d58bcae981fb57dc8cdbf58a9f87f4cb8808323ee8115904bdb9f725eb6eb608"
 behavior_unverified: 0
 overrides_applied: 0
 re_verification:
-  previous_status: none
+  previous_status: human_needed
+  previous_score: 4/4
+  reason: "rafraichissement apres ef8c8d5 (README seul : « trois flux separes » et phrase sur le chevauchement de 0,27 %, IN-01)"
+  gaps_closed: []
+  gaps_remaining: []
+  regressions: []
 decision_coverage:
   honored: 17
   total: 17
@@ -154,7 +159,7 @@ human_verification:
     expected: "La page reste utilisable pendant le calcul (barre de progression qui avance, defilement et liens actifs, « Arreter » disponible) ; le calcul finit en environ 5 s ou moins"
     why_human: "L'e2e mesure la duree en Chromium sous charge avec un budget de 10 s (verite backstop du plan 03-17) ; le ressenti et la duree sur une machine de bureau reelle se constatent a la main"
   - test: "Relire la section « Module 2 du simulateur : estimation et match » du README"
-    expected: "Le texte dit ou trouver le module, ce que montre chaque sous-section, ce que la reference Python prouve et ce que les fixtures ne prouvent pas ; aucune affirmation au-dela du code. Point a trancher : le README dit « trois flux independants » alors que les flux sont distincts mais partagent un cycle mulberry32 (chevauchement pour environ 0,27 % des graines, IN-01 differe)"
+    expected: "Le texte dit ou trouver le module, ce que montre chaque sous-section, ce que la reference Python prouve et ce que les fixtures ne prouvent pas ; aucune affirmation au-dela du code. Le paragraphe sur la graine dit « trois flux separes » et explique qu'ils sortent du meme cycle mulberry32 et se recouvrent en partie pour environ 0,27 % des graines, sans changer aucun nombre exact affiche (ef8c8d5, IN-01) : verifier que cette phrase est claire pour un lecteur non specialiste"
     why_human: "Relecture editoriale et choix de formulation"
   - test: "Ergonomie au doigt sur un telephone : manipuler les six curseurs de J1, les six curseurs de J2, le champ de graine, le curseur de donne de la courbe de gain et les pastilles de taille"
     expected: "Chaque curseur se regle au douzieme sans toucher la commande voisine ; les cibles de 44 px sont utilisables"
@@ -164,11 +169,11 @@ human_verification:
 # Phase 3: Module 2, estimation et match Verification Report
 
 **Phase Goal:** As a learner, I want to estimate J1's strategy from a hand history and play a match with the prepared response, so that I see what good estimation earns.
-**Verified:** 2026-12-15T09:12:00Z
+**Verified:** 2026-12-15T09:16:00Z
 **Status:** human_needed
-**Re-verification:** No, initial verification
+**Re-verification:** Yes, refresh after ef8c8d5 (README only). The previous report (64f05e6) was human_needed, 4/4, with no gaps.
 
-La phase est en mode MVP et son objectif est une User Story valide (`user-story.validate` : true). Les 4 critères de succès de la ROADMAP sont atteints dans le code. Chaque critère repose sur un moteur exact validé contre la référence Python, câblé jusqu'à l'écran et couvert par des tests verts : Python 192, web 1908, `svelte-check` propre, e2e Playwright 398/398 en local comme en CI sur la tête `c39f353`. Il ne reste aucun écart bloquant. Le statut est `human_needed` parce que six vérifications perceptives (390 px, couleur, clavier, ressenti des 500 répétitions, relecture du README, ergonomie au doigt) ne s'automatisent pas.
+La phase est en mode MVP et son objectif est une User Story valide (`user-story.validate` : true). Les 4 critères de succès de la ROADMAP sont atteints dans le code. Chaque critère repose sur un moteur exact validé contre la référence Python, câblé jusqu'à l'écran et couvert par des tests verts : Python 192, web 1908, `svelte-check` propre, e2e Playwright 398/398 en local comme en CI sur la tête `c39f353`. Le commit ef8c8d5 ne change que le README : « trois flux indépendants » devient « trois flux séparés », et une phrase signale le chevauchement d'environ 0,27 % des graines (IN-01). Le code est identique à c39f353 ; les tests rapides, les fixtures, `svelte-check`, les artefacts, les liens et la couverture des décisions ont été relancés sur ef8c8d5, Playwright non (aucun fichier exécuté n'a changé). Il ne reste aucun écart bloquant. Le statut est `human_needed` parce que six vérifications perceptives (390 px, couleur, clavier, ressenti des 500 répétitions, relecture du README, ergonomie au doigt) ne s'automatisent pas.
 
 ## User Flow Coverage
 
@@ -214,7 +219,7 @@ Vérités `backstop` des plans :
 
 ### Required Artifacts
 
-`verify.artifacts` sur les 17 plans : 56/56 passés (tous les fichiers existent, sont substantiels et contiennent les motifs déclarés).
+`verify.artifacts` sur les 17 plans : 60/60 passés : tous les fichiers existent, sont substantiels et contiennent les motifs déclarés (relancé sur ef8c8d5 ; le premier rapport disait 56/56 par erreur de somme).
 
 | Artifact | Expected | Status | Details |
 |----------|----------|--------|---------|
@@ -228,7 +233,7 @@ Vérités `backstop` des plans :
 
 ### Key Link Verification
 
-`verify.key-links` : 45/49 liens vérifiés par l'outil. Les quatre restants sont des faux négatifs : le motif contient une parenthèse ouvrante seule (`deal(`, `em(`, `jitter(`), que RE2 refuse. Je les ai vérifiés à la main :
+`verify.key-links` : 42/46 liens vérifiés par l'outil (relancé sur ef8c8d5 ; le premier rapport disait 45/49 par erreur de somme). Les quatre restants sont des faux négatifs : le motif contient une parenthèse ouvrante seule (`deal(`, `em(`, `jitter(`), que RE2 refuse. Je les ai vérifiés à la main :
 
 | From | To | Via | Status | Details |
 |------|----|-----|--------|---------|
@@ -258,18 +263,19 @@ Contrôles supplémentaires :
 
 | Behavior | Command | Result | Status |
 |----------|---------|--------|--------|
-| Suite Python complète | `python3 -m unittest` | 192 tests OK (65,6 s) | PASS |
-| Fixtures non périmées | `python3 -m scripts.export_fixtures --check` | « fixtures a jour » | PASS |
-| Suite web (unitaire, golden, SSR) | `npm --prefix web test` | 64 fichiers, 1908 tests passés | PASS |
-| Types et Svelte | `npm --prefix web run check` | 398 fichiers, 0 erreur, 0 avertissement | PASS |
-| e2e Playwright en local | `npm run build && npx playwright test` (Chromium, libs en espace utilisateur) | 398 passés (5,8 min), desktop et mobile | PASS |
+| Suite Python complète | `python3 -m unittest` | 192 tests OK (relancé sur ef8c8d5 : 60,9 s) | PASS |
+| Fixtures non périmées | `python3 -m scripts.export_fixtures --check` | « fixtures a jour » (relancé sur ef8c8d5) | PASS |
+| Suite web (unitaire, golden, SSR) | `npm --prefix web test` | 64 fichiers, 1908 tests passés (relancé sur ef8c8d5) | PASS |
+| Types et Svelte | `npm --prefix web run check` | 398 fichiers, 0 erreur, 0 avertissement (relancé sur ef8c8d5) | PASS |
+| e2e Playwright en local | `npm run build && npx playwright test` (Chromium, libs en espace utilisateur) | 398 passés (5,8 min) sur c39f353, desktop et mobile ; non relancé sur ef8c8d5, qui ne change que le README (aucun test ne lit le README) | PASS |
 | Limite du biais naïf au défaut | calcul exact en `Fraction` (trop prudent, J2 Nash) | θ̂_V naïf → 4/19 ≈ 0,211 contre 1/6 | PASS |
 
 **CI (GitHub Actions) :**
 
 | Run | Tête | Résultat |
 |-----|------|----------|
-| 49503207121 (`ci/phase-03`, workflow_dispatch) | c39f353 (tête actuelle de `main`) | success : job reference vert, job web vert (vitest 1908/1908, Playwright 398 passés en 3,3 min), deploy sauté |
+| 49505659833 (`main`, push) | ef8c8d5 (tête actuelle, README seul) | en cours au moment de la vérification |
+| 49503207121 (`ci/phase-03`, workflow_dispatch) | c39f353 (même code que ef8c8d5) | success : job reference vert, job web vert (vitest 1908/1908, Playwright 398 passés en 3,3 min), deploy sauté |
 
 ### Probe Execution
 
@@ -316,7 +322,7 @@ Les 9 identifiants de la phase sont tous réclamés par au moins un plan et coch
 | File | Line | Pattern | Severity | Impact |
 |------|------|---------|----------|--------|
 | (92 fichiers modifiés par la phase) | - | `TBD`, `FIXME`, `XXX`, `TODO`, `HACK`, `PLACEHOLDER`, « coming soon », tests désactivés | Aucun | Aucun marqueur de dette. |
-| `README.md` | section Module 2 | « trois flux indépendants » | Info | Les flux sont distincts mais partagent un cycle mulberry32 et se chevauchent pour environ 0,27 % des graines (IN-01, différé). Aucun nombre affiché n'est faux ; c'est une formulation à trancher (voir vérification humaine 5). |
+| `README.md` | section Module 2 | « trois flux indépendants » | Résolu | Corrigé par ef8c8d5 : « trois flux séparés », avec une phrase sur le cycle mulberry32 partagé et le chevauchement d'environ 0,27 % des graines (IN-01). Le code n'a pas changé : IN-01 reste différé côté moteur, mais le README le dit désormais. |
 
 Revue de code (`03-REVIEW.md`) : 0 critique, 5 avertissements et 9 informations.
 - Les 5 avertissements sont corrigés : WR-01 à WR-05.
@@ -367,7 +373,7 @@ Les éléments du frontmatter `human_verification` reprennent la liste de l'orch
 
 ### 5. Relecture du README
 **Test:** Lire la section « Module 2 du simulateur : estimation et match ».
-**Expected:** Exacte et complète. Point à trancher : la formulation « trois flux indépendants » (IN-01).
+**Expected:** Exacte et complète. La phrase ajoutée par ef8c8d5 sur les « trois flux séparés » et leur chevauchement d'environ 0,27 % des graines (IN-01) est juste et lisible pour un non-spécialiste.
 **Why human:** Relecture éditoriale.
 
 ### 6. Ergonomie au doigt
@@ -377,9 +383,9 @@ Les éléments du frontmatter `human_verification` reprennent la liste de l'orch
 
 ### Gaps Summary
 
-Aucun écart bloquant. Les quatre critères de succès sont soutenus par des moteurs exacts, validés contre la référence Python, câblés jusqu'à l'écran et couverts par des tests verts : Python 192, web 1908, `svelte-check` propre, Playwright 398/398 en local et en CI sur la tête actuelle. Les 9 exigences sont satisfaites et les 17 décisions du CONTEXT sont honorées. Un seul écart au plan a été relevé, et il est sans conséquence : les répétitions tirent leurs effectifs par une table d'alias sur la loi exacte des motifs au lieu de `sampleCounts`, et l'équivalence de loi est testée. Les seuls éléments ouverts sont six vérifications humaines (perception, ergonomie, ressenti, relecture).
+Aucun écart bloquant. Les quatre critères de succès sont soutenus par des moteurs exacts, validés contre la référence Python, câblés jusqu'à l'écran et couverts par des tests verts : Python 192, web 1908, `svelte-check` propre (relancés sur ef8c8d5), Playwright 398/398 en local et en CI sur c39f353, dont ef8c8d5 ne diffère que par le README. Les 9 exigences sont satisfaites et les 17 décisions du CONTEXT sont honorées. Un seul écart au plan a été relevé, et il est sans conséquence : les répétitions tirent leurs effectifs par une table d'alias sur la loi exacte des motifs au lieu de `sampleCounts`, et l'équivalence de loi est testée. Les seuls éléments ouverts sont six vérifications humaines (perception, ergonomie, ressenti, relecture).
 
 ---
 
-_Verified: 2026-12-15T09:12:00Z_
+_Verified: 2026-12-15T09:16:00Z_
 _Verifier: Claude (gsd-verifier)_
