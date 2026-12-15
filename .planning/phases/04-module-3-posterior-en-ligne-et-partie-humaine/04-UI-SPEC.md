@@ -1,7 +1,8 @@
 ---
 phase: "04"
 slug: "module-3-posterior-en-ligne-et-partie-humaine"
-status: draft
+status: approved
+reviewed_at: "2026-12-15"
 shadcn_initialized: false
 preset: none
 created: "2026-12-15"
@@ -13,7 +14,7 @@ created: "2026-12-15"
 >
 > **Ce contrat étend 03-UI-SPEC.md (approuvé le 2026-12-11), lui-même extension de 02-UI-SPEC.md et de 01-UI-SPEC.md, et ne les redéfinit pas.** Tout ce qui n'est pas dit ici est hérité tel quel : jetons de `web/src/styles/tokens.css` (relus le 2026-12-15, inchangés depuis le commit 7f6c0bb de la phase 3), échelle d'espacement, quatre tailles et deux graisses, palette, `Frac`, `Flt`, `FltInterval`, bandeau fixe, cibles de 44 px, anneau de focus, conteneurs de tables défilants, `PlayerControls`, mouvement réduit, règle « couleur jamais seule », grammaire des graphiques.
 >
-> Convention de lecture : **[contexte]** = décision verrouillée de 04-CONTEXT.md (D-01 à D-16) ; **[phase 1]**, **[phase 2]**, **[phase 3]** = règle héritée ; **[choix Claude]** = valeur choisie ici dans la latitude laissée (aucune question posée à l'utilisateur : tout ce qui n'était pas verrouillé reçoit un défaut cohérent avec la phase 3) ; **[spike]** = valeur numérique que le spike obligatoire du posterior (ROADMAP, Research flag de la phase 4) mesure et que le plan inscrit comme constante exportée du moteur ; **[plan]** = point que le plan du moteur ou de l'interface doit respecter ou mesurer. Les **placeholders nommés** (`EXACT_BUDGET`, `GIBBS_CHAINS`…) sont listés dans « Points ouverts pour le spike » : le contrat dit **comment** chaque valeur est montrée, pas **combien** elle vaut.
+> Convention de lecture : **[contexte]** = décision verrouillée de 04-CONTEXT.md (D-01 à D-19) ; **[phase 1]**, **[phase 2]**, **[phase 3]** = règle héritée ; **[choix Claude]** = valeur choisie ici dans la latitude laissée (aucune question posée à l'utilisateur : tout ce qui n'était pas verrouillé reçoit un défaut cohérent avec la phase 3) ; **[spike]** = valeur numérique que le spike obligatoire du posterior (ROADMAP, Research flag de la phase 4) mesure et que le plan inscrit comme constante exportée du moteur ; **[plan]** = point que le plan du moteur ou de l'interface doit respecter ou mesurer. Les **placeholders nommés** (`EXACT_BUDGET`, `GIBBS_CHAINS`…) sont listés dans « Points ouverts pour le spike » : le contrat dit **comment** chaque valeur est montrée, pas **combien** elle vaut.
 >
 > Principe directeur (valeur centrale du projet) : un nombre, une courbe ou une phrase faux ou approximatifs sans le dire seraient pires que rien. La phase 4 ajoute **deux risques nouveaux** à ceux de la phase 3 (copie qui dit autre chose que les nombres à côté, voir 03-REVIEW.md WR-01 à WR-05) : (1) pour la première fois, un même nombre a **deux propriétés indépendantes** : son **type** (fraction exacte, flottant, effectif : règle de la phase 3) et la **méthode** qui a produit le posterior (calcul exact, ou approché par Gibbs) ; la page ne doit jamais les confondre (voir « Deux axes : type et méthode ») ; (2) l'apprenant voit des **intervalles de crédibilité** et un **J1 caché** qu'on lui révèle : chaque phrase sur « la vraie valeur est dans l'intervalle » doit dépendre du prior réellement choisi (un intervalle qui manque la vraie valeur est normal une fois sur vingt avec le prior bien spécifié, et bien plus souvent avec les deux autres). Donc : (a) tout nombre du posterior passe par un unique composant `PosteriorNumber` (ou `PosteriorInterval`) qui porte `data-method` et sa marque ; (b) un nombre approché n'apparaît jamais sans sa marque ; (c) une valeur absente est `null`, jamais un nombre ; (d) chaque graphique illustre une table HTML ; (e) la couleur n'est jamais le seul signal ; (f) tout se fait au clavier ; (g) le mouvement réduit est respecté ; (h) 390 px reste utilisable ; (i) **aucune action n'est mise en avant** (D-13) ; (j) la carte cachée de J1 n'est jamais lue, jamais affichée, jamais présente dans le DOM.
 
@@ -508,7 +509,7 @@ Enumerated by `ls web/src/ui/*.svelte | wc -l` — 46 components — svelte@5.60
   4. légende HTML (`live.legend.*`, pictogrammes identiques) ;
   5. bascule `lv-band-table-toggle-{param}` (`aria-expanded`, `live.band.table.show/hide`, 44 px), **repliée par défaut** ; table `live.band.table.caption` (colonnes `live.col.hand`, `live.col.method` en marque, `live.col.mean`, `live.col.lo`, `live.col.hi`, `live.col.width` : `PosteriorNumber`), région défilante de 320 px, en-tête collant : **équivalent accessible complet de la bande**.
 - **`PosteriorDensity`** (`viewBox 0 0 360 176`) : axe de 0 à 1 (graduations `UNIT_TICKS`), **échelle verticale commune** au prior et au posterior de la carte (la hauteur n'est pas graduée et les deux courbes restent comparables), courbe du posterior (lisse en exact, **escalier** en Gibbs), prior en pointillés, disque de moyenne, barre d'intervalle sous l'axe ; après la révélation : losange + trait vertical de la vraie valeur. **Aucun nombre n'est écrit dans le SVG.** La courbe est l'**illustration** des nombres de `PosteriorTable` (moyenne, bornes, largeur) : ses points ne sont pas tabulés.
-- **`PosteriorBand`** (`viewBox 0 0 360 192`) : abscisse = numéro de main (entiers), **domaine** `[0 ; axisMax]` où `axisMax` est la plus petite valeur de la liste `HAND_AXIS_STEPS` (par ex. 25, 50, 100, 200, 500 ; la suite continue sans fin, en 1-2-5 : 1 000, 2 000, 5 000, 10 000…) qui contient la position (**fonction pure** de la position : l'axe ne change que 4 ou 5 fois, de façon reproductible) ; ordonnée de 0 à 1. La bande n'est dessinée que **jusqu'à la main affichée** (aucun avenir). La main 0 est le prior (même marque, `live.reveal.at` la nomme). **Le segment exact est plein ; le segment approché est hachuré ; la bascule est un trait vertical 2 px + le mot `live.switch.mark`.** Trait vertical 3 px `--accent` + disque à la main affichée. Une bande réduite à un seul point (main 0) est un disque et une barre, pas une aire.
+- **`PosteriorBand`** (`viewBox 0 0 360 192`) : abscisse = numéro de main (entiers), **domaine** `[0 ; axisMax]` où `axisMax` est la plus petite valeur de la liste `HAND_AXIS_STEPS` (par ex. 25, 50, 100, 200, 500 ; la suite continue sans fin, en 1-2-5 : 1 000, 2 000, 5 000, 10 000…) qui contient la position (**fonction pure** de la position : l'axe ne change que 4 ou 5 fois jusqu'à 500 mains, de façon reproductible) ; ordonnée de 0 à 1. La bande n'est dessinée que **jusqu'à la main affichée** (aucun avenir). La main 0 est le prior (même marque, `live.reveal.at` la nomme). **Le segment exact est plein ; le segment approché est hachuré ; la bascule est un trait vertical 2 px + le mot `live.switch.mark`.** Trait vertical 3 px `--accent` + disque à la main affichée. Une bande réduite à un seul point (main 0) est un disque et une barre, pas une aire.
 - **`PosteriorTable`** (`lv-post-table`, **l'équivalent des deux graphiques à la main affichée**, `live.table.caption`) : six lignes ; colonnes `est.col.param` ; `live.col.priormean` (`Frac`, badge exact de phase 3) ; `live.col.postmean` (`PosteriorNumber`, **point focal**, 16/600) ; `live.col.interval` (`PosteriorInterval`) ; `live.col.width` ; **`live.col.learn`** (indicateur LIVE-10, voir « Définitions affichées » : icône + texte) ; `live.col.diag` **seulement en état approché** ; **après révélation** `live.col.truth` et `live.col.inside`. Badges d'en-tête : type (flottant, pointillé) **et** méthode (`MethodBadge` pleine) sur chaque colonne de nombres du posterior. Sous la table : `live.learn.scope.obs`, `live.learn.rule`, `live.kind.note`, puis, pour chaque `φ` non appris, `live.learn.unfed.long`. Région défilante, première colonne collante.
 - `data-testid` : `lv-board`, `lv-card-{param}`, `lv-density-{param}`, `lv-band-{param}`, `lv-band-table-{param}`, `lv-post-table`, `lv-post-{param}-{mean|lo|hi|width}` (avec `data-value`, `data-method`, `data-kind`), `lv-learn-{param}` (avec `data-state`).
 
@@ -698,12 +699,12 @@ Un point de **définition** reste à trancher par le spike :
 
 ## Checker Sign-Off
 
-- [ ] Dimension 1 Copywriting: PASS
-- [ ] Dimension 2 Visuals: PASS
-- [ ] Dimension 3 Color: PASS
-- [ ] Dimension 4 Typography: PASS
-- [ ] Dimension 5 Spacing: PASS
-- [ ] Dimension 6 Registry Safety: PASS
-- [ ] Dimension 7 Inventory Provenance: PASS
+- [x] Dimension 1 Copywriting: PASS
+- [x] Dimension 2 Visuals: PASS
+- [x] Dimension 3 Color: PASS
+- [x] Dimension 4 Typography: PASS
+- [x] Dimension 5 Spacing: PASS
+- [x] Dimension 6 Registry Safety: PASS
+- [x] Dimension 7 Inventory Provenance: PASS
 
-**Approval:** pending
+**Approval:** approved 2026-12-15 (gsd-ui-checker, second pass after one revision)

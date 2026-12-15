@@ -97,7 +97,7 @@ guidées (phase 5).
 - Paramètres (a, b) exacts de la loi de génération et du prior trop confiant ; ils doivent rester
   conjugués (Bêta) et documentés dans l'interface.
 - Seuil de bascule exact → Gibbs, nombre de chaînes et diagnostic : fixés par le spike obligatoire.
-- Interaction graine / flux : un flux pour tirer J1, un pour les donnes, un pour Gibbs, sur le modèle
+- Interaction graine / flux : un flux pour tirer J1, un pour les donnes de l'étape 1, un pour celles de l'étape 2 (`play`, disjoint par construction), un pour Gibbs, sur le modèle
   `streamRng` de la phase 3.
 
 </decisions>
