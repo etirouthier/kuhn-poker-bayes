@@ -4,7 +4,8 @@ import { MATCH_SIZES, STRATEGY_IDS } from '../src/core/match/script'
 import type { Summary } from '../src/core/match/stats'
 import { en } from '../src/i18n/en'
 import { fr } from '../src/i18n/fr'
-import { est, estimation, resetEstimation, setEstProfile, setEstSeed } from '../src/state/estimation.svelte'
+import { Rational } from '../src/core/num/rational'
+import { est, estimation, resetEstimation, setEstProfile, setEstSeed, setEstSize } from '../src/state/estimation.svelte'
 import { setLocale } from '../src/state/locale.svelte'
 import { matchKey, matchResult, mt, resetMatch, setMatchSize } from '../src/state/match.svelte'
 import CiCell from '../src/ui/CiCell.svelte'
@@ -86,6 +87,35 @@ describe('matchResult() : le match joue (EST-08, D-01, D-09)', () => {
     expect(out).toContain(fr['mt.nothing'])
     expect(out).toContain('data-nothing="true"')
     expect(out).not.toContain('NaN')
+  })
+
+  it('IN-05 : rien a exploiter mais une perte (focale < 0) : la perte garde le style de la valeur focale, pas le petit', () => {
+    setEstProfile('nash')
+    setEstSize(100)
+    let found = false
+    for (let seed = 0; seed < 200 && !found; seed++) {
+      setEstSeed(seed)
+      found = matchResult().nothing && !matchResult().focal.isZero()
+    }
+    expect(found, 'une graine ou la preparation EM perd contre un J1 Nash').toBe(true)
+    const r = matchResult()
+    expect(r.focal.cmp(Rational.ZERO)).toBe(-1)
+    const out = html()
+    expect(out).toContain(fr['mt.nothing'])
+    expect(out).toContain('data-testid="mt-focal-neg"')
+    const value = /<p class="([^"]*)" data-testid="mt-focal-value"/.exec(out)
+    expect(value).not.toBeNull()
+    expect(value![1]!.split(/\s+/)).toContain('focal-value')
+    expect(value![1]!.split(/\s+/)).not.toContain('focal-small')
+  })
+
+  it('IN-05 : rien a exploiter et focale nulle : la valeur reste dans le petit style', () => {
+    setEstProfile('nash')
+    const r = matchResult()
+    expect(r.nothing).toBe(true)
+    expect(r.focal.isZero()).toBe(true)
+    const value = /<p class="([^"]*)" data-testid="mt-focal-value"/.exec(html())
+    expect(value![1]!.split(/\s+/)).toContain('focal-small')
   })
 
   it('profil bluffeur : l\'esperance exacte de l\'oracle est 1/6 et celle de Nash 1/18 (calculator.json)', () => {
