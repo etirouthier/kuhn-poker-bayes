@@ -592,6 +592,8 @@ export const fr = {
   'est.rep.mark.true': 'vrai',
   'est.rep.mark.mean': 'moyenne (triangle)',
   'est.rep.mark.sd': '± un écart-type (barre)',
+  'est.rep.sd.clamped':
+    'Une barre sans butée à un bout est coupée à la borne 0 ou 1 : l’écart-type va au-delà, la barre n’est plus symétrique.',
   'est.rep.table.caption': 'Statistiques des répétitions pour le paramètre {param}',
   'est.rep.col.size': 'Taille',
   'est.rep.col.method': 'Méthode',

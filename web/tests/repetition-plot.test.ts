@@ -442,6 +442,57 @@ describe('RepetitionPlot : nuage de points (D-14, D-17)', () => {
     expect(out).not.toContain('NaN')
   })
 
+  it('IN-09 : une barre ± un ecart-type coupee a 0 ou 1 perd sa butee de ce cote, et une note le dit', { timeout: 120_000 }, async () => {
+    setRepParam('theta_D') // vraie valeur 0 : les estimations EM collent a 0, leur ecart-type depasse la moyenne
+    await run100()
+    const stats = repStats()
+    const out = html()
+    const svg = plotOf(out)
+    let clamped = 0
+    let whole = 0
+    for (const size of REPETITION_SIZES) {
+      for (const method of ['naive', 'em'] as const) {
+        const s = stats[size]![method]
+        if (s.mean === null || s.sd === null) continue
+        const loOpen = s.mean - s.sd < 0
+        const hiOpen = s.mean + s.sd > 1
+        // Le groupe de la barre seul : le morceau qui suit la derniere bande s'etend jusqu'a la ligne de la vraie valeur.
+        const chunk = /<g\b[^>]*class="sd\b[^"]*"[^>]*>[\s\S]*?<\/g>/.exec(chunkOf(svg, `est-rep-stat-${size}-${method}`))![0]
+        const lines = (chunk.match(/<line\b/g) ?? []).length
+        expect(lines, `${size} ${method}`).toBe(3 - (loOpen ? 1 : 0) - (hiOpen ? 1 : 0))
+        expect(chunk).toContain(`data-lo-open="${loOpen}"`)
+        expect(chunk).toContain(`data-hi-open="${hiOpen}"`)
+        if (loOpen || hiOpen) clamped += 1
+        else whole += 1
+      }
+    }
+    expect(clamped, 'au moins une barre coupee').toBeGreaterThan(0)
+    expect(whole + clamped).toBeGreaterThan(0)
+    expect(out).toContain('data-testid="est-rep-sd-clamped"')
+    expect(out).toContain(fr['est.rep.sd.clamped'])
+    // Le texte alternatif du graphique le dit aussi.
+    const alt = /<p class="visually-hidden[^"]*" id="est-rep-alt">([\s\S]*?)<\/p>/.exec(out)
+    expect(alt).not.toBeNull()
+    expect(textOf(alt![1]!)).toContain(norm(fr['est.rep.sd.clamped']))
+  })
+
+  it('IN-09 : sans barre coupee, ni note ni butee manquante (theta_R, vraie valeur 1/2)', { timeout: 120_000 }, async () => {
+    setRepParam('theta_R')
+    await run100()
+    const stats = repStats()
+    const anyClamped = REPETITION_SIZES.some((size) =>
+      (['naive', 'em'] as const).some((m) => {
+        const s = stats[size]![m]
+        return s.mean !== null && s.sd !== null && (s.mean - s.sd < 0 || s.mean + s.sd > 1)
+      }),
+    )
+    expect(anyClamped).toBe(false)
+    const out = html()
+    expect(out).not.toContain('data-testid="est-rep-sd-clamped"')
+    expect(out).not.toContain('data-lo-open="true"')
+    expect(out).not.toContain('data-hi-open="true"')
+  })
+
   it('apres un changement de graine : bandeau perime et chaque marque du nuage a l\'opacite 0,3', { timeout: 120_000 }, async () => {
     await run100()
     setEstSeed(99)

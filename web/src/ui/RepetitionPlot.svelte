@@ -75,6 +75,9 @@
     mean: number | null
     lo: number | null
     hi: number | null
+    /** La barre de ± un ecart-type depasse 0 (ou 1) : elle est coupee a la borne et ce bout reste ouvert, sans butee. */
+    loOpen: boolean
+    hiOpen: boolean
   }
   /** Bandes du nuage : trois groupes (un par taille) de deux bandes, naif au-dessus, EM en dessous. */
   const bands = $derived.by((): Band[] => {
@@ -83,6 +86,8 @@
       METHODS.forEach((method, m) => {
         const top = TOP + g * GROUP + m * BAND
         const s = stats[size]![method]
+        const low = s.mean === null || s.sd === null ? null : s.mean - s.sd
+        const high = s.mean === null || s.sd === null ? null : s.mean + s.sd
         out.push({
           key: `${size}-${method}`,
           size,
@@ -90,14 +95,18 @@
           top,
           points: repPoints(size, method, rep.param).map((p) => ({ index: p.index, x: sx(p.value), y: top + POINT_TOP + jitter(p.index) * POINT_SPAN })),
           mean: s.mean === null ? null : sx(s.mean),
-          // Barre de ± un ecart-type, bornee a [0, 1] ; rien sous deux estimations.
-          lo: s.mean === null || s.sd === null ? null : sx(Math.max(0, s.mean - s.sd)),
-          hi: s.mean === null || s.sd === null ? null : sx(Math.min(1, s.mean + s.sd)),
+          // Barre de ± un ecart-type, coupee a [0, 1] ; rien sous deux estimations. Un bout coupe n'a pas de butee (IN-09) :
+          // la barre n'est alors plus symetrique, et la note `est.rep.sd.clamped` le dit.
+          lo: low === null ? null : sx(Math.max(0, low)),
+          hi: high === null ? null : sx(Math.min(1, high)),
+          loOpen: low !== null && low < 0,
+          hiOpen: high !== null && high > 1,
         })
       })
     })
     return out
   })
+  const anyClamped = $derived(bands.some((b) => b.loOpen || b.hiOpen))
 
   /** Etiquette d'un groupe, sur deux lignes (le nombre, puis le mot) pour tenir dans la marge de 48 px. */
   function groupLabel(size: number): [string, string] {
@@ -263,7 +272,9 @@
 
         <div class="layout">
         <div class="left">
-          <p class="visually-hidden" id="est-rep-alt">{t('est.rep.chart.alt', { param: symbolOf(rep.param as ParamId) })}</p>
+          <p class="visually-hidden" id="est-rep-alt">
+            {t('est.rep.chart.alt', { param: symbolOf(rep.param as ParamId) })}{#if anyClamped}{' '}{t('est.rep.sd.clamped')}{/if}
+          </p>
           <svg viewBox="0 0 360 288" role="img" aria-labelledby="est-rep-title est-rep-alt" data-testid="est-rep-plot">
             <rect x="0" y="0" width="360" height="288" rx="8" class="bg" />
             {#each UNIT_TICKS as v (v)}
@@ -289,10 +300,14 @@
               <g data-testid="est-rep-stat-{band.key}">
                 {#if band.mean !== null}
                   {#if band.lo !== null && band.hi !== null}
-                    <g opacity={statOpacity} class="sd">
+                    <g opacity={statOpacity} class="sd" data-lo-open={band.loOpen ? 'true' : 'false'} data-hi-open={band.hiOpen ? 'true' : 'false'}>
                       <line x1={band.lo} x2={band.hi} y1={band.top + STAT_Y} y2={band.top + STAT_Y} />
-                      <line x1={band.lo} x2={band.lo} y1={band.top + STAT_Y - 3} y2={band.top + STAT_Y + 3} />
-                      <line x1={band.hi} x2={band.hi} y1={band.top + STAT_Y - 3} y2={band.top + STAT_Y + 3} />
+                      {#if !band.loOpen}
+                        <line x1={band.lo} x2={band.lo} y1={band.top + STAT_Y - 3} y2={band.top + STAT_Y + 3} />
+                      {/if}
+                      {#if !band.hiOpen}
+                        <line x1={band.hi} x2={band.hi} y1={band.top + STAT_Y - 3} y2={band.top + STAT_Y + 3} />
+                      {/if}
                     </g>
                   {/if}
                   <Marker shape="triangle" x={band.mean} y={band.top + STAT_Y} opacity={statOpacity} />
@@ -330,6 +345,9 @@
               {t('est.rep.mark.sd')}
             </li>
           </ul>
+          {#if anyClamped}
+            <p class="plain" data-testid="est-rep-sd-clamped">{t('est.rep.sd.clamped')}</p>
+          {/if}
 
           {#each noDataLines as line (`${line.size}-${line.method}`)}
             <p class="plain" data-testid="est-rep-nodata-{line.size}-{line.method}">

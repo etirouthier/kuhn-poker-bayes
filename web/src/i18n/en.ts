@@ -572,6 +572,8 @@ export const en = {
   'est.rep.mark.true': 'true',
   'est.rep.mark.mean': 'mean (triangle)',
   'est.rep.mark.sd': '± one standard deviation (bar)',
+  'est.rep.sd.clamped':
+    'A bar with no end cap on one side is cut at the bound 0 or 1: the standard deviation reaches beyond it, so the bar is no longer symmetric.',
   'est.rep.table.caption': 'Repetition statistics for parameter {param}',
   'est.rep.col.size': 'Size',
   'est.rep.col.method': 'Method',

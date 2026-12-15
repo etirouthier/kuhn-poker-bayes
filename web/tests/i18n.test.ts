@@ -149,7 +149,7 @@ const SPEC_KEYS = [
   'est.rep.title', 'est.rep.lead', 'est.rep.n.group', 'est.rep.n.option', 'est.rep.param.group', 'est.rep.sizes',
   'est.rep.run', 'est.rep.cancel', 'est.rep.progress', 'est.rep.done', 'est.rep.error', 'est.rep.cancelled', 'est.rep.stale',
   'est.rep.empty.title', 'est.rep.empty.body', 'est.rep.chart.alt', 'est.rep.size', 'est.rep.mark.true',
-  'est.rep.mark.mean', 'est.rep.mark.sd', 'est.rep.table.caption', 'est.rep.col.size', 'est.rep.col.method',
+  'est.rep.mark.mean', 'est.rep.mark.sd', 'est.rep.sd.clamped', 'est.rep.table.caption', 'est.rep.col.size', 'est.rep.col.method',
   'est.rep.col.count', 'est.rep.col.mean', 'est.rep.col.sd', 'est.rep.col.bias', 'est.rep.col.ci', 'est.rep.ci.note',
   'est.rep.nodata', 'est.rep.reading', 'est.rep.hint', 'est.rep.notconverged', 'est.rep.naive.phi', 'mt.title',
   'mt.lead', 'mt.nav.aria', 'mt.nav.br', 'mt.nav.play', 'mt.nav.curve', 'mt.nav.deals', 'mt.recap',
