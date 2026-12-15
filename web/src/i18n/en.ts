@@ -434,7 +434,9 @@ export const en = {
     'A hand is informative for a parameter if P1’s card is revealed and P1 had to make that move. EM’s total weight adds up the weights of the hidden cards.',
   'est.param.bet': 'P1 bets with {card}',
   'est.param.call': 'P1 calls with {card}',
-  'est.nodata.long': 'No informative hand: this parameter cannot be estimated with this history.',
+  'est.nodata.long': 'EM, “no data”: no hand, even a hidden one, informs this parameter; it cannot be estimated with this history.',
+  'est.nodata.naive': 'Naive, “no data”: no P1 card was revealed for this parameter, so the naive method cannot estimate it.',
+  'est.nodata.naive.em': 'EM still estimates it, from the hands where P1’s card stays hidden.',
 
   'est.em.error':
     'EM stopped: a deal becomes impossible with the parameters of iteration {k}. Choose another P1 profile or another seed.',

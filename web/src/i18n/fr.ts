@@ -449,7 +449,11 @@ export const fr = {
     'Une main est informative pour un paramètre si sa carte de J1 est révélée et si J1 a eu à jouer ce coup. Le poids total de l’EM additionne les poids des cartes cachées.',
   'est.param.bet': 'J1 mise avec {card}',
   'est.param.call': 'J1 suit avec {card}',
-  'est.nodata.long': 'Aucune main informative : ce paramètre ne peut pas être estimé avec cet historique.',
+  'est.nodata.long':
+    'EM, « aucune donnée » : aucune main, même cachée, ne renseigne ce paramètre ; il ne peut pas être estimé avec cet historique.',
+  'est.nodata.naive':
+    'Naïf, « aucune donnée » : aucune carte de J1 n’a été révélée pour ce paramètre, donc le naïf ne peut pas l’estimer.',
+  'est.nodata.naive.em': 'L’EM l’estime quand même, avec les mains où la carte de J1 reste cachée.',
 
   'est.em.error':
     'L’EM s’est arrêté : une donne devient impossible avec les paramètres de l’itération {k}. Choisissez un autre profil de J1 ou une autre graine.',

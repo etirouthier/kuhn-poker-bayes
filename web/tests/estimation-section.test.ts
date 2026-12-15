@@ -4,7 +4,14 @@ import { PRESETS } from '../src/core/kuhn/presets'
 import { Rational } from '../src/core/num/rational'
 import { en } from '../src/i18n/en'
 import { fr } from '../src/i18n/fr'
-import { PARAM_IDS, estimation, paramParts, resetEstimation } from '../src/state/estimation.svelte'
+import {
+  PARAM_IDS,
+  estimation,
+  paramParts,
+  resetEstimation,
+  setEstP2Cursor,
+  setEstProfile,
+} from '../src/state/estimation.svelte'
 import { setLocale } from '../src/state/locale.svelte'
 import { scenario } from '../src/state/scenario.svelte'
 import App from '../src/App.svelte'
@@ -117,11 +124,49 @@ describe('section #estimation, profil trop prudent, J2 Nash, 1 000 donnes (EST-0
     expect(naive.tag).not.toContain('data-value')
     expect(attr(cellOf(out, 'est-cmp-phi_V-n').tag, 'data-testid')).toBe('est-cmp-phi_V-n')
     expect(cellOf(out, 'est-cmp-phi_V-n').text).toBe('0')
-    expect(out).toContain(fr['est.nodata.long'])
     // L'EM, lui, pese les cartes cachees : il a un poids pour phi_V et ne rend jamais la valeur de depart a la place.
     const weight = cellOf(out, 'est-cmp-phi_V-w')
     expect(attr(weight.tag, 'data-kind')).toBe('float')
     expect(Number(attr(weight.tag, 'data-value'))).toBeGreaterThan(0)
+  })
+
+  it('WR-01 : la note « aucune donnee » vise la colonne naif, et dit que l\'EM estime le parametre (il l\'estime)', () => {
+    const out = html()
+    expect(attr(cellOf(out, 'est-cmp-phi_V-em').tag, 'data-kind')).toBe('float')
+    const note = tagOf(out, 'est-cmp-nodata-naive')
+    expect(note).toContain('<p')
+    expect(out).toContain(fr['est.nodata.naive'])
+    expect(out).toContain(fr['est.nodata.naive.em'])
+    // Aucune phrase ne dit que le parametre « ne peut pas etre estime » alors que l'EM l'estime a cote.
+    expect(out).not.toContain(fr['est.nodata.long'])
+    expect(out).not.toContain('data-testid="est-cmp-nodata-note"')
+  })
+
+  it('WR-01 : si l\'EM n\'a aucune donnee non plus (J2 ne mise jamais apres un check), la note EM s\'affiche et la phrase « l\'EM l\'estime » disparait', () => {
+    for (const card of ['V', 'D', 'R'] as const) setEstP2Cursor('bet', card, 0)
+    const out = html()
+    for (const id of ['phi_V', 'phi_D', 'phi_R']) {
+      expect(attr(cellOf(out, `est-cmp-${id}-naive`).tag, 'data-kind'), `${id} naive`).toBe('none')
+      expect(attr(cellOf(out, `est-cmp-${id}-em`).tag, 'data-kind'), `${id} em`).toBe('none')
+    }
+    expect(out).toContain(fr['est.nodata.naive'])
+    expect(out).not.toContain(fr['est.nodata.naive.em'])
+    expect(tagOf(out, 'est-cmp-nodata-note')).toContain('<p')
+    expect(out).toContain(fr['est.nodata.long'])
+  })
+
+  it('WR-01 : sans cellule « aucune donnee », aucune des deux notes (profil collant)', () => {
+    setEstProfile('collant')
+    const out = html()
+    const result = estimation()
+    const anyNull = PARAM_IDS.some((id) => {
+      const { kind, card } = paramParts(id)
+      const sym = kind === 'bet' ? 'theta' : 'phi'
+      return result.naive[sym][card] === null || result.em[sym][card] === null
+    })
+    expect(anyNull).toBe(false)
+    expect(out).not.toContain('data-testid="est-cmp-nodata-naive"')
+    expect(out).not.toContain('data-testid="est-cmp-nodata-note"')
   })
 
   it('les cellules lisent le resultat du store : data-value du naif et de l\'EM, effectifs entiers, poids total', () => {
