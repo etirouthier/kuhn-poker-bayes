@@ -179,9 +179,11 @@ peut-on en estimer, et que gagne J2 à jouer la meilleure réponse à son estima
 
 La graine est un champ visible. La même graine et les mêmes réglages rejouent la même session :
 même historique, mêmes estimations, mêmes décisions, même match et mêmes premières répétitions, quel
-que soit l'ordre dans lequel on fixe les réglages. La graine alimente trois flux indépendants
+que soit l'ordre dans lequel on fixe les réglages. La graine alimente trois flux séparés
 (historique, match, répétitions) : changer la taille du match ou lancer les répétitions ne modifie
-pas l'historique.
+pas l'historique. Ces flux ne sont pas indépendants au sens strict : ils sortent du même générateur
+(mulberry32, un seul cycle de 2³² valeurs), et pour environ 0,27 % des graines deux d'entre eux se
+recouvrent en partie. Cela ne change aucun nombre exact affiché.
 
 Ce que la référence Python prouve. Les nombres suivants concordent avec elle :
 
