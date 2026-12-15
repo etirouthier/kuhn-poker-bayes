@@ -204,7 +204,41 @@ Plans:
   3. Sur de petits jeux de données, le posterior affiché concorde avec le posterior exact de la référence Python (mélange de produits de Bêta), exporté en fixture et vérifié en CI ; une approximation n'est jamais présentée comme exacte.
   4. L'apprenant joue J2 main par main et voit, pour chaque action, l'espérance de gain avec un intervalle de crédibilité tiré du posterior.
   5. Un indicateur signale un paramètre qui ne peut pas être appris avec la stratégie courante (ex. φ quand J2 ne mise jamais après un check).
-**Plans**: TBD
+**Plans:** 15 plans
+
+Plans:
+**Wave 1**
+- [ ] 04-01-PLAN.md — Référence Python : posterior exact (mélange de produits de Bêta), quantiles, valeurs d'action ; fixture posterior.json (vague 1)
+- [ ] 04-02-PLAN.md — Moteur TS de base : constantes, priors, lois Bêta, mélanges, flux sfc32, tirages gamma/bêta/binomial (vague 1)
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- [ ] 04-03-PLAN.md — Rendu marqué du posterior (PosteriorNumber, PosteriorInterval, MethodBadge, TruthNumber), catalogue i18n live.*, garde statique (vague 2)
+- [ ] 04-04-PLAN.md — Posterior exact TS : statistiques suffisantes, mélange agrégé, budget, golden contre la référence (vague 2)
+
+**Wave 3** *(blocked on Wave 2 completion)*
+- [ ] 04-05-PLAN.md — Gibbs à plusieurs chaînes, R-hat scindé, bascule au-delà du budget (vague 3)
+- [ ] 04-06-PLAN.md — Session : tirage de J1, scripts des deux étapes, mains observées sans carte cachée, indicateur d'apprentissage (vague 3)
+
+**Wave 4** *(blocked on Wave 3 completion)*
+- [ ] 04-07-PLAN.md — Valeur de chaque action sous le posterior : constantes exactes, tirages, golden (vague 4)
+- [ ] 04-08-PLAN.md — Traceur écran : section #apprentissage, store, lecteur de l'étape 1, table du posterior (vague 4)
+
+**Wave 5** *(blocked on Wave 4 completion)*
+- [ ] 04-09-PLAN.md — Réglages : choix du prior, graine propre au module, « Nouveau J1 » (vague 5)
+- [ ] 04-11-PLAN.md — Traceur de l'étape 2 : section #jouer-j2, valeurs d'action symétriques, décision, gain, verrou (vague 5)
+
+**Wave 6** *(blocked on Wave 5 completion)*
+- [ ] 04-10-PLAN.md — Panneau de méthode, six cartes, densités et bandes, bascule exact → Gibbs annoncée (vague 6)
+- [ ] 04-12-PLAN.md — Graphique des valeurs d'action, courbe de gain contre Nash, redémarrage confirmé (vague 6)
+
+**Wave 7** *(blocked on Wave 6 completion)*
+- [ ] 04-13-PLAN.md — Révélation de J1 : marques de vérité, « dans l'intervalle », rapport selon le prior (vague 7)
+
+**Wave 8** *(blocked on Wave 7 completion)*
+- [ ] 04-14-PLAN.md — Posterior compact de l'étape 2, indicateur LIVE-10 sur les mains jouées, bandes prolongées (vague 8)
+
+**Wave 9** *(blocked on Wave 8 completion)*
+- [ ] 04-15-PLAN.md — Clôture : 390 px, clavier, mouvement réduit, partie longue, README Module 3 (vague 9)
 **UI hint**: yes
 **Research flag**: Spike obligatoire (posterior) avant l'interface : taille du mélange (produit des n_t + 1 selon les mains cachées), agrégation par paires (u, v), budget de composantes (seuil ~1e5 à mesurer), comportement de Gibbs près des bords (φ_R = 1, θ_D = 0), plusieurs chaînes et R-hat, choix énumération ou Gibbs. Calibrer les intervalles par simulation (vérité tirée du prior) : un intervalle qui exclut 0 ou 1 n'est pas un bogue. Interface et moteur ne lisent jamais la carte cachée (MAR, test métamorphique).
 
