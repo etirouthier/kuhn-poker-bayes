@@ -649,6 +649,7 @@ export const fr = {
   'mt.br.unreachable.note':
     '‡ quand la vraie CPD de J1 n’atteint jamais la situation : J2 y joue sa stratégie de Nash, sans effet sur l’espérance, qui reste exacte.',
   'mt.br.mixed': 'stratégie mixte',
+  'mt.br.pure': 'action pure',
   'mt.br.nash.cell': '{action} avec probabilité',
 
   'mt.play.title': 'Le match',

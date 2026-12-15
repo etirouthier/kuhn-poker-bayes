@@ -24,7 +24,7 @@ import Match from '../src/ui/Match.svelte'
 
 // Rendu serveur de la section #match : la table de meilleure reponse des quatre J2 (EST-07). Les decisions sont celles
 // de `prepared()` ; ici on verifie leur rendu : egalite exacte, marge (flottant ou fraction), « † » valeur de depart,
-// « ‡ » repli Nash, colonne Nash en strategie mixte. Le module lit son propre store, jamais le scenario du calculateur.
+// « ‡ » repli Nash, colonne Nash (mixte ou action pure, WR-05). Le module lit son propre store, jamais le scenario du calculateur.
 
 const KINDS = ['em', 'naive', 'nash', 'oracle'] as const
 const html = (): string => render(Match).body
@@ -189,20 +189,47 @@ describe('decisions lues dans prepared() (EST-07, D-07, D-08)', () => {
     expect(out).not.toMatch(/≈\s*0,000/)
   })
 
-  it('la colonne Nash porte les probabilites de Nash en Frac, « strategie mixte », jamais un flottant ni une marge', () => {
+  it('la colonne Nash porte les probabilites de Nash en Frac, jamais un flottant ni une marge', () => {
     const out = html()
     for (const { c2, a1 } of SITUATIONS) {
       const cell = tdOf(out, cellId(c2, a1, 'nash'))
-      const first = a1 === 'mise' ? 'suit' : 'mise'
-      const p = (a1 === 'mise' ? NASH_P2.call : NASH_P2.bet)[c2]
-      expect(attr(cell.tag, 'data-action')).toBe(first)
-      expect(cell.text).toContain(fr['mt.br.mixed'])
-      expect(cell.text).toContain(fr['mt.br.nash.cell'].replace('{action}', fr[`action.${first}`]))
-      expect(cell.inner).toContain(`data-value="${p.toString()}"`)
       expect(cell.inner).not.toContain('data-kind="float"')
       expect(cell.text).not.toContain('≈')
       expect(cell.inner).not.toContain('-margin"')
     }
+  })
+
+  it('WR-05 : « strategie mixte » seulement ou Nash melange (0 < p < 1) ; ailleurs l\'action pure, lue dans la CPD', () => {
+    const out = html()
+    let mixed = 0
+    let pure = 0
+    for (const { c2, a1 } of SITUATIONS) {
+      const cell = tdOf(out, cellId(c2, a1, 'nash'))
+      const first = a1 === 'mise' ? 'suit' : 'mise'
+      const other = a1 === 'mise' ? 'couche' : 'check'
+      const p = (a1 === 'mise' ? NASH_P2.call : NASH_P2.bet)[c2]
+      if (p.cmp(Rational.ZERO) > 0 && p.cmp(Rational.ONE) < 0) {
+        mixed += 1
+        expect(attr(cell.tag, 'data-mixed'), `${c2} ${a1}`).toBe('true')
+        expect(attr(cell.tag, 'data-action')).toBe(first)
+        expect(cell.text).toContain(fr['mt.br.mixed'])
+        expect(cell.text).not.toContain(fr['mt.br.pure'])
+        expect(cell.text).toContain(fr['mt.br.nash.cell'].replace('{action}', fr[`action.${first}`]))
+        expect(cell.inner).toContain(`data-value="${p.toString()}"`)
+      } else {
+        pure += 1
+        const action = p.isZero() ? other : first
+        expect(attr(cell.tag, 'data-mixed'), `${c2} ${a1}`).toBe('false')
+        expect(attr(cell.tag, 'data-action')).toBe(action)
+        expect(cell.text, `${c2} ${a1}`).not.toContain(fr['mt.br.mixed'])
+        expect(cell.text).toContain(fr['mt.br.pure'])
+        expect(cell.text).toContain(fr['mt.br.nash.cell'].replace('{action}', fr[`action.${action}`]))
+        expect(cell.inner).toContain('data-value="1"')
+      }
+    }
+    // Nash J2 melange en (D, mise) et (V, check) seulement (1/3 chacun) : quatre cellules pures, deux mixtes.
+    expect(mixed).toBe(2)
+    expect(pure).toBe(4)
   })
 
   it('une marge non nulle sous 1/1000 se dit « marge sous la precision d\'affichage », sans nombre', async () => {

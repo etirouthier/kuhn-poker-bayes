@@ -628,6 +628,7 @@ export const en = {
   'mt.br.unreachable.note':
     '‡ when P1’s true CPD never reaches the situation: P2 plays its Nash strategy there, with no effect on the expectation, which stays exact.',
   'mt.br.mixed': 'mixed strategy',
+  'mt.br.pure': 'pure action',
   'mt.br.nash.cell': '{action} with probability',
 
   'mt.play.title': 'The match',

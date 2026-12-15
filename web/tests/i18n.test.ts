@@ -157,7 +157,7 @@ const SPEC_KEYS = [
   'mt.br.col.naive', 'mt.br.col.nash', 'mt.br.col.oracle', 'mt.br.tie', 'mt.br.tie.draw', 'mt.br.margin',
   'mt.br.near', 'mt.br.start', 'mt.br.start.note', 'mt.br.margin.note', 'mt.br.fallback', 'mt.br.fallback.note',
   'mt.br.unreachable', 'mt.br.unreachable.note',
-  'mt.br.mixed', 'mt.br.nash.cell', 'mt.play.title', 'mt.play.lead', 'mt.size.group', 'mt.size.option',
+  'mt.br.mixed', 'mt.br.pure', 'mt.br.nash.cell', 'mt.play.title', 'mt.play.lead', 'mt.size.group', 'mt.size.option',
   'mt.focal.title', 'mt.focal.desc', 'mt.focal.neg', 'mt.nothing', 'mt.table.caption', 'mt.col.strategy',
   'mt.col.exact', 'mt.col.mean', 'mt.col.ci', 'mt.col.gap', 'mt.col.gapci', 'mt.s.em', 'mt.s.naive', 'mt.s.nash',
   'mt.s.oracle', 'mt.s.oracle.desc', 'mt.s.nash.ref', 'mt.exact.note', 'mt.ci.note', 'mt.ci.degenerate',
