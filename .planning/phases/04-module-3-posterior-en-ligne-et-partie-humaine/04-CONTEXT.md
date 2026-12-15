@@ -91,6 +91,20 @@ guidées (phase 5).
   sont verrouillés (`aria-disabled`) et le lecteur de l'étape 1 est figé. « Recommencer la partie » se
   confirme en ligne, sans modale. La partie humaine n'a **pas de nombre maximal de mains** (D-14).
 
+### Choix de Claude après la recherche (2026-12-15, à partir des mesures de 04-RESEARCH.md)
+- **D-20 :** Les valeurs d'action constantes (7 sur 12, par exemple se coucher face à une mise vaut −1)
+  s'affichent en entier exact (`Frac`), sans marque de méthode ni intervalle. Seules les 5 autres portent
+  la marque « par tirages » (posterior exact) ou « approché (Gibbs) ».
+- **D-21 :** La cellule de l'indicateur LIVE-10 montre aussi les deux effectifs : cartes de J1 montrées et
+  occasions où sa carte est restée cachée. φ_R reçoit des données sous Nash mais s'apprend lentement
+  (intervalle de largeur 0,55 après 500 mains) : l'interface le montre au lieu de le cacher.
+- **D-22 :** La phrase de révélation sur l'intervalle à 95 % dit que la couverture est vraie **en moyenne
+  sur les J1 tirés de la loi de génération**, pas pour chaque J1 : une vraie valeur très proche d'un bord
+  (par exemple φ_R > 0,98) sort de l'intervalle bien plus souvent. Avec le prior trop confiant ou l'uniforme,
+  la phrase ne promet aucune couverture.
+- **D-23 :** Diagnostic de Gibbs : R-hat fractionné, seuil 1,05 ; 4 chaînes de 1 200 itérations dont 200
+  de chauffe ; décimales affichées : 3 pour l'exact, 2 pour Gibbs et pour les valeurs par tirages.
+
 ### Claude's Discretion
 - Placement dans la page : une ou deux sections après `#match`, avec liens de navigation (dans la logique
   de D-12 de la phase 3).
