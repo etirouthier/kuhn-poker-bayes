@@ -80,6 +80,17 @@ guidées (phase 5).
   ne mise jamais après un check avec une carte donnée, le φ correspondant est signalé comme non appris
   avec la stratégie courante.
 
+### Décisions prises après le contrat d'interface (2026-12-15)
+- **D-17 :** Lois Bêta validées par l'auteur. Génération : θ_V et φ_V Bêta(1, 3) ; θ_D et φ_D Bêta(2, 2) ;
+  θ_R et φ_R Bêta(3, 1). Uniforme : Bêta(1, 1). Prior trop confiant « ne mise et ne suit qu'avec le Roi » :
+  Bêta(1, 19) pour θ_V, θ_D, φ_V, φ_D ; Bêta(19, 1) pour θ_R et φ_R.
+- **D-18 :** La valeur d'une action affichée à l'étape 2 est la **moyenne de V_a(θ, φ) sous le posterior**,
+  avec l'intervalle équiqueue à 95 % de la même loi. Ce n'est pas l'espérance prédictive bayésienne
+  (réservée à l'agent de la phase 5).
+- **D-19 :** Dès la première décision de l'apprenant à l'étape 2, le prior, la graine et « Nouveau J1 »
+  sont verrouillés (`aria-disabled`) et le lecteur de l'étape 1 est figé. « Recommencer la partie » se
+  confirme en ligne, sans modale. La partie humaine n'a **pas de nombre maximal de mains** (D-14).
+
 ### Claude's Discretion
 - Placement dans la page : une ou deux sections après `#match`, avec liens de navigation (dans la logique
   de D-12 de la phase 3).
