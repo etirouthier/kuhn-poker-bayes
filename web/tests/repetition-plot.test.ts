@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { render } from 'svelte/server'
+import { EM_MAX_ITERATIONS } from '../src/core/learn/estimate'
 import { REPETITIONS, REPETITION_SIZES } from '../src/core/learn/repetitions'
 import { en } from '../src/i18n/en'
 import { fr } from '../src/i18n/fr'
@@ -263,6 +264,31 @@ describe('RepetitionPlot : rendu serveur', () => {
     const count = /data-testid="est-rep-count-100-naive"[^>]*>(\d+)</.exec(out)
     expect(count).not.toBeNull()
     expect(Number(count![1])).toBeLessThanOrEqual(4)
+  })
+
+  it('WR-04 : chaque phrase de non-convergence nomme la taille d\'historique qu\'elle compte', { timeout: 120_000 }, async () => {
+    await runShort(8)
+    const stats = repStats()
+    const sizes = REPETITION_SIZES.filter((size) => stats[size]!.notConverged >= 1)
+    expect(sizes.length, 'au moins une taille sans convergence en 8 repetitions').toBeGreaterThanOrEqual(1)
+    for (const lang of ['fr', 'en'] as const) {
+      setLocale(lang)
+      const dict = lang === 'fr' ? fr : en
+      const out = html()
+      for (const size of sizes) {
+        const found = new RegExp(`<p[^>]*data-testid="est-rep-notconverged-${size}"[^>]*>([\\s\\S]*?)</p>`).exec(out)
+        expect(found, `${lang} ${size}`).not.toBeNull()
+        const text = textOf(found![1]!)
+        const expected = dict['est.rep.notconverged']
+          .replace('{size}', formatCount(size, lang))
+          .replace('{k}', formatCount(stats[size]!.notConverged, lang))
+          .replace('{n}', formatCount(8, lang))
+          .replace('{max}', formatCount(EM_MAX_ITERATIONS, lang))
+        expect(text, `${lang} ${size}`).toBe(expected.replace(/\s+/g, ' '))
+        // La taille est ecrite comme dans l'etiquette du groupe : « 1 000 donnes » / « 1,000 deals ».
+        expect(text, `${lang} ${size}`).toContain(dict['est.rep.size'].replace('{n}', formatCount(size, lang)).replace(/\s+/g, ' '))
+      }
+    }
   })
 
   it('un parametre phi affiche la phrase sur le naif de phi ; un parametre theta non', async () => {

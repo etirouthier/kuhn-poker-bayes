@@ -194,8 +194,9 @@ describe('catalogue du module 2 (03-UI-SPEC)', () => {
       expect(fr[key], `fr ${key}`).toBeTruthy()
       expect(en[key], `en ${key}`).toBeTruthy()
     }
-    expect(params(fr['est.rep.notconverged'])).toEqual(['k', 'max', 'n'])
-    expect(params(en['est.rep.notconverged'])).toEqual(['k', 'max', 'n'])
+    // WR-04 : la phrase est rendue une fois par taille d'historique, elle nomme donc la taille.
+    expect(params(fr['est.rep.notconverged'])).toEqual(['k', 'max', 'n', 'size'])
+    expect(params(en['est.rep.notconverged'])).toEqual(['k', 'max', 'n', 'size'])
   })
 
   it('les textes cites par le plan sont ceux de l\'addendum', () => {

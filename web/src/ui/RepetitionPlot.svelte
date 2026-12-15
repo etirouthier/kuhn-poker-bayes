@@ -399,7 +399,12 @@
           {@const z = stats[size]!}
           {#if z.notConverged >= 1}
             <p class="plain" data-testid="est-rep-notconverged-{size}">
-              {t('est.rep.notconverged', { k: formatCount(z.notConverged, lang), n: formatCount(computed, lang), max: formatCount(EM_MAX_ITERATIONS, lang) })}
+              {t('est.rep.notconverged', {
+                size: formatCount(size, lang),
+                k: formatCount(z.notConverged, lang),
+                n: formatCount(computed, lang),
+                max: formatCount(EM_MAX_ITERATIONS, lang),
+              })}
             </p>
           {/if}
           {#if z.emFailed >= 1}
