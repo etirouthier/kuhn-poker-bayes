@@ -644,6 +644,9 @@ export const fr = {
   'mt.br.fallback': 'situation impossible sous l’estimation, J2 joue Nash',
   'mt.br.fallback.note':
     '‡ : cette situation a une vraisemblance nulle sous l’estimation, mais la vraie CPD de J1 peut l’atteindre ; J2 y joue sa stratégie de Nash. Les espérances restent exactes.',
+  'mt.br.unreachable': 'situation que ce J1 n’atteint jamais, J2 y joue Nash',
+  'mt.br.unreachable.note':
+    '‡ quand la vraie CPD de J1 n’atteint jamais la situation : J2 y joue sa stratégie de Nash, sans effet sur l’espérance, qui reste exacte.',
   'mt.br.mixed': 'stratégie mixte',
   'mt.br.nash.cell': '{action} avec probabilité',
 

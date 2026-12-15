@@ -7,7 +7,10 @@
    * une marge non nulle sous 1/1000 se dit `mt.br.near` au lieu d'un « ≈ 0,000 » ; sinon la marge est un flottant (`Flt`) pour
    * les colonnes preparees et une fraction exacte (`Frac`) pour l'oracle. « † » marque une decision qui depend d'un
    * parametre sans donnee (valeur de depart 1/2, jamais une estimation, D-06) ; « ‡ » une situation impossible sous
-   * l'estimation, ou J2 joue Nash (D-16). Les marques sont des glyphes suivis de leur texte : jamais la couleur seule.
+   * l'estimation, ou J2 joue Nash (D-16). Le texte de « ‡ » depend de la vraie CPD (probabilite exacte de la situation,
+   * `truthReaches`, WR-02) : si elle atteint la situation, c'est un manque de l'estimation (`mt.br.fallback`) ; sinon ce
+   * J1 ne l'atteint jamais (`mt.br.unreachable`), ce qui est toujours le cas de l'oracle. Les marques sont des glyphes
+   * suivis de leur texte : jamais la couleur seule.
    */
   import type { A1 } from '../core/kuhn/calculator'
   import { NASH_P2 } from '../core/kuhn/network'
@@ -36,7 +39,11 @@
   // Les marques et leurs notes : une seule note sous la table, quelle que soit la cellule qui les porte.
   const cells = $derived([...set.em.situations, ...set.naive.situations, ...set.oracle.situations])
   const hasStart = $derived(cells.some((s) => s.dependsOnStart))
-  const hasFallback = $derived(cells.some((s) => s.impossible))
+  /** La vraie CPD de J1 atteint-elle la situation (probabilite exacte non nulle) ? */
+  const reaches = (s: SituationDecision): boolean =>
+    set.truthReaches[SITUATIONS.findIndex((x) => x.c2 === s.c2 && x.a1 === s.a1)] === true
+  const hasFallback = $derived(cells.some((s) => s.impossible && reaches(s)))
+  const hasUnreachable = $derived(cells.some((s) => s.impossible && !reaches(s)))
 
   const situationOf = (kind: Kind, i: number): SituationDecision => set[kind].situations[i]!
 </script>
@@ -59,7 +66,7 @@
   <div class="decision">
     {#if s.impossible}
       <span class="mark" aria-hidden="true">‡</span>
-      <span class="mark-text">{t('mt.br.fallback')}</span>
+      <span class="mark-text">{t(reaches(s) ? 'mt.br.fallback' : 'mt.br.unreachable')}</span>
       <span class="nash-move">
         {@render icon(firstMove(s.a1))}
         {t('mt.br.nash.cell', { action: word(firstMove(s.a1)) })}
@@ -122,6 +129,7 @@
       data-tie={s.tie ? 'true' : 'false'}
       data-start={s.dependsOnStart ? 'true' : 'false'}
       data-fallback={s.impossible ? 'true' : 'false'}
+      data-unreachable={s.impossible && !reaches(s) ? 'true' : 'false'}
     >
       {@render decision(s, kind)}
     </td>
@@ -188,6 +196,9 @@
   {/if}
   {#if hasFallback}
     <p class="note" data-testid="mt-br-fallback-note">{t('mt.br.fallback.note')}</p>
+  {/if}
+  {#if hasUnreachable}
+    <p class="note" data-testid="mt-br-unreachable-note">{t('mt.br.unreachable.note')}</p>
   {/if}
 </section>
 

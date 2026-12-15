@@ -623,6 +623,9 @@ export const en = {
   'mt.br.fallback': 'situation impossible under the estimate, P2 plays Nash',
   'mt.br.fallback.note':
     '‡: this situation has zero likelihood under the estimate, but P1’s true CPD can reach it; P2 plays its Nash strategy there. Expectations stay exact.',
+  'mt.br.unreachable': 'situation this P1 never reaches, P2 plays Nash there',
+  'mt.br.unreachable.note':
+    '‡ when P1’s true CPD never reaches the situation: P2 plays its Nash strategy there, with no effect on the expectation, which stays exact.',
   'mt.br.mixed': 'mixed strategy',
   'mt.br.nash.cell': '{action} with probability',
 
