@@ -126,10 +126,12 @@ export async function runRepetitions(io?: BatchIo): Promise<void> {
   try {
     result = await runBatches(n, () => void acc.push(runner.next()), wrapped, BATCH_BUDGET_MS)
   } catch (error) {
-    // Un calcul qui echoue ne reste jamais « en cours » : les repetitions terminees restent affichees.
+    // Un calcul qui echoue ne reste jamais « en cours » : les repetitions terminees restent affichees, et l'echec est
+    // annonce (IN-07) ; l'erreur est relancee pour l'appelant, qui la journalise.
     rep.done = acc.length
     publish()
     rep.status = 'cancelled'
+    announceEst(t('est.rep.error', { k: formatCount(acc.length, locale.lang), n: formatCount(n, locale.lang) }))
     throw error
   }
   // runBatches n'appelle jamais onProgress apres une annulation : `done` se lit sur son retour (== acc.length).

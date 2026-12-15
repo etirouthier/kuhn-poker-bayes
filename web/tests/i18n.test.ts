@@ -147,7 +147,7 @@ const SPEC_KEYS = [
   'est.e.caption', 'est.e.col.completion', 'est.e.col.like', 'est.e.col.weight', 'est.e.col.adds',
   'est.e.completion', 'est.e.adds.item', 'est.e.total', 'est.e.total.note', 'est.e.revealed', 'est.e.impossible',
   'est.rep.title', 'est.rep.lead', 'est.rep.n.group', 'est.rep.n.option', 'est.rep.param.group', 'est.rep.sizes',
-  'est.rep.run', 'est.rep.cancel', 'est.rep.progress', 'est.rep.done', 'est.rep.cancelled', 'est.rep.stale',
+  'est.rep.run', 'est.rep.cancel', 'est.rep.progress', 'est.rep.done', 'est.rep.error', 'est.rep.cancelled', 'est.rep.stale',
   'est.rep.empty.title', 'est.rep.empty.body', 'est.rep.chart.alt', 'est.rep.size', 'est.rep.mark.true',
   'est.rep.mark.mean', 'est.rep.mark.sd', 'est.rep.table.caption', 'est.rep.col.size', 'est.rep.col.method',
   'est.rep.col.count', 'est.rep.col.mean', 'est.rep.col.sd', 'est.rep.col.bias', 'est.rep.col.ci', 'est.rep.ci.note',

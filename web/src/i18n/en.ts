@@ -560,6 +560,7 @@ export const en = {
   'est.rep.cancel': 'Stop the computation',
   'est.rep.progress': 'Repetition {k} of {n}',
   'est.rep.done': '{n} repetitions finished.',
+  'est.rep.error': 'The computation stopped on an error: {k} repetitions out of {n} are shown.',
   'est.rep.cancelled': 'Interrupted: {k} repetitions out of {n} are shown.',
   'est.rep.stale': 'Out of date: the settings changed since this computation. Run again to update.',
   'est.rep.empty.title': 'No repetitions yet',

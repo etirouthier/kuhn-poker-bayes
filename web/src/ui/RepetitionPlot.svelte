@@ -151,11 +151,15 @@
 
   /**
    * Lance le calcul : le focus passe sur « Arreter » au lancement et revient sur « Repeter » a la fin, sauf si
-   * l'apprenant l'a deja deplace ailleurs. Un second clic pendant un calcul est ignore par le store.
+   * l'apprenant l'a deja deplace ailleurs. Un second clic pendant un calcul est ignore par le store. Un calcul qui echoue
+   * est annonce par le store (est.rep.error) ; ici l'erreur est journalisee, jamais laissee en promesse rejetee, et le
+   * focus revient quand meme sur « Repeter » (IN-07).
    */
   async function start(): Promise<void> {
     if (running) return
-    const finished = runRepetitions()
+    const finished = runRepetitions().catch((error: unknown) => {
+      console.error(error)
+    })
     await tick()
     cancelButton?.focus()
     await finished

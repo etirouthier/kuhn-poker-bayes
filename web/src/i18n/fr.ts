@@ -580,6 +580,7 @@ export const fr = {
   'est.rep.cancel': 'Arrêter le calcul',
   'est.rep.progress': 'Répétition {k} sur {n}',
   'est.rep.done': '{n} répétitions terminées.',
+  'est.rep.error': 'Le calcul s’est arrêté sur une erreur : {k} répétitions sur {n} sont affichées.',
   'est.rep.cancelled': 'Interrompu : {k} répétitions sur {n} sont affichées.',
   'est.rep.stale': 'Périmé : les réglages ont changé depuis ce calcul. Relancez pour mettre à jour.',
   'est.rep.empty.title': 'Pas encore de répétitions',

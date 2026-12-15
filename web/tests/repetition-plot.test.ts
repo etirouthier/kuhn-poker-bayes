@@ -6,7 +6,15 @@ import { EM_MAX_ITERATIONS } from '../src/core/learn/estimate'
 import { REPETITIONS, REPETITION_SIZES } from '../src/core/learn/repetitions'
 import { en } from '../src/i18n/en'
 import { fr } from '../src/i18n/fr'
-import { PARAM_IDS, estimation, resetEstimation, setEstP2Cursor, setEstSeed, setEstSize } from '../src/state/estimation.svelte'
+import {
+  PARAM_IDS,
+  estStatus,
+  estimation,
+  resetEstimation,
+  setEstP2Cursor,
+  setEstSeed,
+  setEstSize,
+} from '../src/state/estimation.svelte'
 import type { BatchIo } from '../src/state/batches'
 import { setLocale } from '../src/state/locale.svelte'
 import {
@@ -152,6 +160,17 @@ describe('store des repetitions : calcul par lots (EST-06)', () => {
     }
     // Les trois repetitions gardees sont les trois premieres du calcul complet : rien n'est perdu ni invente.
     expect(repRecords().map((r) => r.index)).toEqual([1, 2, 3])
+  })
+
+  it('IN-07 : un calcul qui echoue garde les repetitions terminees, n\'est plus « en cours » et annonce l\'echec', async () => {
+    const io = fakeIo((k) => {
+      if (k === 2) throw new Error('panne simulee')
+    }).io
+    await expect(runRepetitions(io)).rejects.toThrow('panne simulee')
+    expect(rep.status).toBe('cancelled')
+    expect(rep.done).toBe(2)
+    expect(repRecords()).toHaveLength(2)
+    expect(estStatus.text).toBe(fr['est.rep.error'].replace('{k}', '2').replace('{n}', formatCount(200, 'fr')))
   })
 
   it('changer le nombre de repetitions ou le parametre ne relance rien et ne touche ni le statut ni les enregistrements', async () => {
