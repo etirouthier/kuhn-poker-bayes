@@ -43,6 +43,7 @@ class FixtureTests(unittest.TestCase):
                 "em_stop.json",
                 "best_response.json",
                 "match.json",
+                "posterior.json",
             }
             <= set(BUILDERS)
         )

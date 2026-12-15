@@ -58,6 +58,7 @@ from kuhn_bayes.model import (
     simulate,
 )
 from kuhn_bayes.outside import outside_view
+from kuhn_bayes.posterior import PARAM_ORDER, PRIORS, exact_posterior, mean
 
 ROOT = Path(__file__).resolve().parent.parent
 FIXTURE_DIR = ROOT / "web" / "tests" / "fixtures"
@@ -996,6 +997,69 @@ def build_match() -> dict:
     return {"schema": SCHEMA, "generator": GENERATOR, "z_95": Z_95, "cases": cases}
 
 
+# Exact posterior of J1's six parameters (module 3): the oracle of the web engine, one record per dataset and prior.
+MAX_COMPONENTS = 2000  # unaggregated assignments per dataset, so that --check stays fast (04-RESEARCH measure)
+
+
+def _hand_dict(h: Hand) -> dict:
+    return {"c1": h.c1, "c2": h.c2, "a1": h.a1, "a2": h.a2, "a3": h.a3}
+
+
+def _six_types_hands() -> list[Hand]:
+    """Hand-built dataset: n1 = (3, 2, 3) hidden hands on path 1 and n4 = (2, 3, 2) on path 4, by J2's card V, D, R.
+
+    That is the six hidden types: 1 728 assignments, 720 aggregated components. A few revealed hands add counts.
+    """
+    hands: list[Hand] = []
+    for c2, k1, k4 in zip(CARDS, (3, 2, 3), (2, 3, 2)):
+        hands += [Hand(c2, "mise", "couche", None, None)] * k1
+        hands += [Hand(c2, "check", "mise", "couche", None)] * k4
+    hands += [
+        Hand("V", "mise", "suit", None, "R"),
+        Hand("D", "check", "mise", "suit", "R"),
+        Hand("R", "check", "check", None, "D"),
+    ]
+    return hands
+
+
+def _posterior_datasets() -> list[tuple[str, list[Hand]]]:
+    """Named histories of the posterior fixture; the tracer carries the six-types dataset only."""
+    return [("six_types_n1_332_n4_232", _six_types_hands())]
+
+
+def _posterior_record(name: str, hands: list[Hand], prior_name: str) -> dict:
+    """Exact posterior of one dataset under one prior: component counts and exact means."""
+    where = f"posterior / {name} / {prior_name}"
+    components, unaggregated = exact_posterior(hands, PRIORS[prior_name])
+    if unaggregated > MAX_COMPONENTS:
+        raise ValueError(f"{where}: {unaggregated} composantes non agregees, plafond {MAX_COMPONENTS}")
+    if sum(components.values()) != 1:
+        raise SystemExit(f"{where}: les poids somment a {sum(components.values())}, pas 1")
+    return {
+        "components": {"unaggregated": unaggregated, "aggregated": len(components)},
+        "mean": {param: frac(mean(components, param)) for param in PARAM_ORDER},
+    }
+
+
+def build_posterior() -> dict:
+    """Exact posterior (brute force over the hidden cards) of the datasets under the three priors of D-17."""
+    datasets = [
+        {
+            "name": name,
+            "hands": [_hand_dict(h) for h in hands],
+            "records": {prior: _posterior_record(name, hands, prior) for prior in PRIORS},
+        }
+        for name, hands in _posterior_datasets()
+    ]
+    return {
+        "schema": SCHEMA,
+        "generator": GENERATOR,
+        "params": list(PARAM_ORDER),
+        "priors": {name: [list(pair) for pair in prior] for name, prior in PRIORS.items()},
+        "datasets": datasets,
+    }
+
+
 # File name -> builder. Later plans register their own fixtures here.
 BUILDERS: dict[str, Callable[[], dict]] = {
     "best_response.json": build_best_response,
@@ -1010,6 +1074,7 @@ BUILDERS: dict[str, Callable[[], dict]] = {
     "outcomes.json": build_outcomes,
     "outside.json": build_outside,
     "payoffs.json": build_payoffs,
+    "posterior.json": build_posterior,
 }
 
 
