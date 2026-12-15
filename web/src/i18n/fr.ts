@@ -457,6 +457,7 @@ export const fr = {
 
   'est.em.error':
     'L’EM s’est arrêté : une donne devient impossible avec les paramètres de l’itération {k}. Choisissez un autre profil de J1 ou une autre graine.',
+  'est.em.failed.cell': 'l’EM n’a pas abouti, aucune estimation',
   'est.em.bug': 'La log-vraisemblance a baissé : c’est un bogue du simulateur, pas une propriété de l’EM.',
 
   'est.nav.setup': 'Réglages',

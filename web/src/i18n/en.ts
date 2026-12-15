@@ -440,6 +440,7 @@ export const en = {
 
   'est.em.error':
     'EM stopped: a deal becomes impossible with the parameters of iteration {k}. Choose another P1 profile or another seed.',
+  'est.em.failed.cell': 'EM did not finish, no estimate',
   'est.em.bug': 'The log-likelihood went down: this is a simulator bug, not a property of EM.',
 
   'est.nav.setup': 'Settings',

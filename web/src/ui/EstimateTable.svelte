@@ -113,7 +113,7 @@
                 {#if emOk}
                   <Flt value={row.em} testid={`est-cmp-${row.id}-em`} />
                 {:else}
-                  <span data-kind="failed" data-testid={`est-cmp-${row.id}-em`}>—</span>
+                  <span data-kind="failed" data-testid={`est-cmp-${row.id}-em`}><span aria-hidden="true">—</span><span class="visually-hidden">{t('est.em.failed.cell')}</span></span>
                 {/if}
               </td>
               <td>
@@ -123,7 +123,7 @@
                 {#if emOk}
                   <Flt value={row.weight} testid={`est-cmp-${row.id}-w`} />
                 {:else}
-                  <span data-kind="failed" data-testid={`est-cmp-${row.id}-w`}>—</span>
+                  <span data-kind="failed" data-testid={`est-cmp-${row.id}-w`}><span aria-hidden="true">—</span><span class="visually-hidden">{t('est.em.failed.cell')}</span></span>
                 {/if}
               </td>
             </tr>
@@ -179,9 +179,20 @@
     gap: var(--space-md) var(--space-xl);
     align-items: start;
   }
+  /* `position: relative` : le texte masque des cellules EM en echec (`.visually-hidden`, absolu) est ancre ici, dans la
+     region qui defile, jamais au bord droit de la table hors de l'ecran (5cee604). */
   .scroll {
+    position: relative;
     max-width: 100%;
     overflow-x: auto;
+  }
+  .visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
   table {
     width: 100%;

@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { render } from 'svelte/server'
 import { PRESETS } from '../src/core/kuhn/presets'
 import { Rational } from '../src/core/num/rational'
@@ -209,6 +209,44 @@ describe('section #estimation, profil trop prudent, J2 Nash, 1 000 donnes (EST-0
     const out = html()
     expect(tagOf(out, 'est-status')).toContain('role="status"')
     expect(out.match(/data-testid="est-status"/g)).toHaveLength(1)
+  })
+})
+
+describe('EstimateTable : EM en echec (IN-02)', () => {
+  it('les cellules EM et poids portent « — » masque aux lecteurs d\'ecran et un texte accessible ; aucun nombre ni « aucune donnee »', async () => {
+    vi.resetModules()
+    const real = await import('../src/state/estimation.svelte')
+    const base = real.estimation()
+    // Resultat d'EM fabrique : l'etat « impossible » n'est pas atteignable depuis l'interface (IN-03).
+    const failed = { ...base, em: { ...base.em, status: 'impossible' as const, weights: null, failedAt: 3 } }
+    vi.doMock('../src/state/estimation.svelte', () => ({ ...real, estimation: () => failed }))
+    const { render: freshRender } = await import('svelte/server')
+    const { setLocale: freshSetLocale } = await import('../src/state/locale.svelte')
+    const { default: Fresh } = await import('../src/ui/EstimateTable.svelte')
+    try {
+      for (const [lang, dict] of [['fr', fr], ['en', en]] as const) {
+        freshSetLocale(lang)
+        const out = freshRender(Fresh).body
+        for (const id of PARAM_IDS) {
+          for (const column of ['em', 'w']) {
+            const cell = cellOf(out, `est-cmp-${id}-${column}`)
+            expect(attr(cell.tag, 'data-kind'), `${id} ${column}`).toBe('failed')
+            expect(cell.inner).toContain('<span aria-hidden="true">—</span>')
+            expect(cell.inner).toContain(`<span class="visually-hidden`)
+            expect(cell.text).toContain(dict['est.em.failed.cell'])
+            expect(cell.text).not.toMatch(/\d/)
+            expect(cell.text).not.toContain(dict['est.nodata'])
+          }
+        }
+        expect(out).toContain('data-testid="est-cmp-em-failed"')
+        // L'EM n'a pas abouti : ni la note EM « aucune donnee », ni la phrase « l'EM l'estime quand meme ».
+        expect(out).not.toContain('data-testid="est-cmp-nodata-note"')
+        expect(out).not.toContain(dict['est.nodata.naive.em'])
+      }
+    } finally {
+      vi.doUnmock('../src/state/estimation.svelte')
+      vi.resetModules()
+    }
   })
 })
 

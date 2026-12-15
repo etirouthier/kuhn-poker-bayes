@@ -142,7 +142,7 @@ const SPEC_KEYS = [
   'est.mark.true', 'est.mark.naive', 'est.mark.em', 'est.em.title', 'est.em.lead', 'est.em.start', 'est.em.iter',
   'est.em.ll', 'est.em.gain', 'est.em.stop.ok', 'est.em.stop.max', 'est.em.mark.stop', 'est.em.mark.max',
   'est.em.mark.cur', 'est.em.chart.alt', 'est.em.params', 'est.em.table.show', 'est.em.table.hide',
-  'est.em.table.caption', 'est.em.error', 'est.em.bug', 'est.e.title', 'est.e.lead', 'est.e.none.title',
+  'est.em.table.caption', 'est.em.error', 'est.em.failed.cell', 'est.em.bug', 'est.e.title', 'est.e.lead', 'est.e.none.title',
   'est.e.none.body', 'est.e.group', 'est.e.which', 'est.e.prev', 'est.e.next', 'est.e.moves', 'est.e.iter',
   'est.e.caption', 'est.e.col.completion', 'est.e.col.like', 'est.e.col.weight', 'est.e.col.adds',
   'est.e.completion', 'est.e.adds.item', 'est.e.total', 'est.e.total.note', 'est.e.revealed', 'est.e.impossible',
