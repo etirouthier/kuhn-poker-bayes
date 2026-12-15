@@ -225,7 +225,7 @@ Chaque texte existe en français ET en anglais (WEB-02) ; les paramètres `{x}`
 | `est.seed.hint` | Même graine : même historique, mêmes répétitions, même match. | Same seed: same history, same repetitions, same match. |
 | `est.seed.new` | Nouveau tirage | New draw |
 | `est.seed.invalid` | La graine doit être un entier de 0 à {max}. La valeur précédente est conservée. | The seed must be an integer from 0 to {max}. The previous value is kept. |
-| `est.seed.changed` | Nouvelle graine : {seed}. L'historique, les répétitions et le match sont recalculés. | New seed: {seed}. The history, the repetitions and the match are recomputed. |
+| `est.seed.changed` | Nouvelle graine : {seed}. L'historique, les estimations et le match sont recalculés ; les répétitions déjà calculées sont périmées. | New seed: {seed}. The history, the estimates and the match are recomputed; repetitions already computed are out of date. |
 | `est.status.history` | Historique recalculé : {n} donnes. | History recomputed: {n} deals. |
 | `est.nodata.warn` | Aucune main informative pour {params} : ces paramètres s'afficheront « aucune donnée ». | No informative hand for {params}: these parameters will show “no data”. |
 
@@ -398,7 +398,7 @@ Chaque texte existe en français ET en anglais (WEB-02) ; les paramètres `{x}`
 | `mt.br.near` | marge sous la précision d'affichage | margin below the display precision |
 | `mt.br.start` | valeur de départ, non estimée | starting value, not estimated |
 | `mt.br.start.note` | † Cette décision dépend d'un paramètre sans donnée : on a pris la valeur de départ de l'EM, qui n'est pas une estimation. | † This decision depends on a parameter without data: we took EM's starting value, which is not an estimate. |
-| `mt.br.margin.note` | Les marges des colonnes préparées sont des nombres flottants ; celles de l'oracle et de Nash sont des fractions exactes. | Margins in the prepared columns are floating-point numbers; those of the oracle and Nash are exact fractions. |
+| `mt.br.margin.note` | Les marges des colonnes préparées sont des nombres flottants ; celles de l'oracle sont des fractions exactes. La colonne Nash donne la probabilité de l'action, en fraction exacte. | Margins in the prepared columns are floating-point numbers; those of the oracle are exact fractions. The Nash column gives the probability of the action, as an exact fraction. |
 
 **Match, partie (EST-08)**
 

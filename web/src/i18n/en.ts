@@ -624,7 +624,7 @@ export const en = {
   'mt.br.start.note':
     '† This decision depends on a parameter without data: we took EM’s starting value, which is not an estimate.',
   'mt.br.margin.note':
-    'Margins in the prepared columns are floating-point numbers; those of the oracle and Nash are exact fractions.',
+    'Margins in the prepared columns are floating-point numbers; those of the oracle are exact fractions. The Nash column gives the probability of the action, as an exact fraction.',
   'mt.br.fallback': 'situation impossible under the estimate, P2 plays Nash',
   'mt.br.fallback.note':
     '‡: this situation has zero likelihood under the estimate, but P1’s true CPD can reach it; P2 plays its Nash strategy there. Expectations stay exact.',

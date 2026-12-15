@@ -645,7 +645,7 @@ export const fr = {
   'mt.br.start.note':
     '† Cette décision dépend d’un paramètre sans donnée : on a pris la valeur de départ de l’EM, qui n’est pas une estimation.',
   'mt.br.margin.note':
-    'Les marges des colonnes préparées sont des nombres flottants ; celles de l’oracle et de Nash sont des fractions exactes.',
+    'Les marges des colonnes préparées sont des nombres flottants ; celles de l’oracle sont des fractions exactes. La colonne Nash donne la probabilité de l’action, en fraction exacte.',
   'mt.br.fallback': 'situation impossible sous l’estimation, J2 joue Nash',
   'mt.br.fallback.note':
     '‡ : cette situation a une vraisemblance nulle sous l’estimation, mais la vraie CPD de J1 peut l’atteindre ; J2 y joue sa stratégie de Nash. Les espérances restent exactes.',
