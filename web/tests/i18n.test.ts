@@ -137,25 +137,27 @@ const SPEC_KEYS = [
   'est.hist.range', 'est.hist.page', 'est.hist.prev', 'est.hist.next', 'est.hist.empty', 'est.moves.aria',
   'est.hist.na', 'est.cmp.title', 'est.cmp.lead', 'est.kind.exact', 'est.kind.float', 'est.kind.float.note',
   'est.cmp.caption', 'est.col.param', 'est.col.true', 'est.col.naive', 'est.col.em', 'est.col.nnaive', 'est.col.wem',
-  'est.col.def', 'est.param.bet', 'est.param.call', 'est.nodata.long', 'est.plot.title', 'est.plot.alt',
+  'est.col.def', 'est.param.bet', 'est.param.call', 'est.nodata.long', 'est.nodata.naive', 'est.nodata.naive.em',
+  'est.plot.title', 'est.plot.alt',
   'est.mark.true', 'est.mark.naive', 'est.mark.em', 'est.em.title', 'est.em.lead', 'est.em.start', 'est.em.iter',
   'est.em.ll', 'est.em.gain', 'est.em.stop.ok', 'est.em.stop.max', 'est.em.mark.stop', 'est.em.mark.max',
   'est.em.mark.cur', 'est.em.chart.alt', 'est.em.params', 'est.em.table.show', 'est.em.table.hide',
-  'est.em.table.caption', 'est.em.error', 'est.em.bug', 'est.e.title', 'est.e.lead', 'est.e.none.title',
+  'est.em.table.caption', 'est.em.error', 'est.em.failed.cell', 'est.em.bug', 'est.e.title', 'est.e.lead', 'est.e.none.title',
   'est.e.none.body', 'est.e.group', 'est.e.which', 'est.e.prev', 'est.e.next', 'est.e.moves', 'est.e.iter',
   'est.e.caption', 'est.e.col.completion', 'est.e.col.like', 'est.e.col.weight', 'est.e.col.adds',
   'est.e.completion', 'est.e.adds.item', 'est.e.total', 'est.e.total.note', 'est.e.revealed', 'est.e.impossible',
   'est.rep.title', 'est.rep.lead', 'est.rep.n.group', 'est.rep.n.option', 'est.rep.param.group', 'est.rep.sizes',
-  'est.rep.run', 'est.rep.cancel', 'est.rep.progress', 'est.rep.done', 'est.rep.cancelled', 'est.rep.stale',
+  'est.rep.run', 'est.rep.cancel', 'est.rep.progress', 'est.rep.done', 'est.rep.error', 'est.rep.cancelled', 'est.rep.stale',
   'est.rep.empty.title', 'est.rep.empty.body', 'est.rep.chart.alt', 'est.rep.size', 'est.rep.mark.true',
-  'est.rep.mark.mean', 'est.rep.mark.sd', 'est.rep.table.caption', 'est.rep.col.size', 'est.rep.col.method',
+  'est.rep.mark.mean', 'est.rep.mark.sd', 'est.rep.sd.clamped', 'est.rep.table.caption', 'est.rep.col.size', 'est.rep.col.method',
   'est.rep.col.count', 'est.rep.col.mean', 'est.rep.col.sd', 'est.rep.col.bias', 'est.rep.col.ci', 'est.rep.ci.note',
   'est.rep.nodata', 'est.rep.reading', 'est.rep.hint', 'est.rep.notconverged', 'est.rep.naive.phi', 'mt.title',
   'mt.lead', 'mt.nav.aria', 'mt.nav.br', 'mt.nav.play', 'mt.nav.curve', 'mt.nav.deals', 'mt.recap',
   'mt.recap.change', 'mt.br.title', 'mt.br.lead', 'mt.br.caption', 'mt.br.col.c2', 'mt.br.col.a1', 'mt.br.col.em',
   'mt.br.col.naive', 'mt.br.col.nash', 'mt.br.col.oracle', 'mt.br.tie', 'mt.br.tie.draw', 'mt.br.margin',
   'mt.br.near', 'mt.br.start', 'mt.br.start.note', 'mt.br.margin.note', 'mt.br.fallback', 'mt.br.fallback.note',
-  'mt.br.mixed', 'mt.br.nash.cell', 'mt.play.title', 'mt.play.lead', 'mt.size.group', 'mt.size.option',
+  'mt.br.unreachable', 'mt.br.unreachable.note',
+  'mt.br.mixed', 'mt.br.pure', 'mt.br.nash.cell', 'mt.play.title', 'mt.play.lead', 'mt.size.group', 'mt.size.option',
   'mt.focal.title', 'mt.focal.desc', 'mt.focal.neg', 'mt.nothing', 'mt.table.caption', 'mt.col.strategy',
   'mt.col.exact', 'mt.col.mean', 'mt.col.ci', 'mt.col.gap', 'mt.col.gapci', 'mt.s.em', 'mt.s.naive', 'mt.s.nash',
   'mt.s.oracle', 'mt.s.oracle.desc', 'mt.s.nash.ref', 'mt.exact.note', 'mt.ci.note', 'mt.ci.degenerate',
@@ -192,8 +194,9 @@ describe('catalogue du module 2 (03-UI-SPEC)', () => {
       expect(fr[key], `fr ${key}`).toBeTruthy()
       expect(en[key], `en ${key}`).toBeTruthy()
     }
-    expect(params(fr['est.rep.notconverged'])).toEqual(['k', 'max', 'n'])
-    expect(params(en['est.rep.notconverged'])).toEqual(['k', 'max', 'n'])
+    // WR-04 : la phrase est rendue une fois par taille d'historique, elle nomme donc la taille.
+    expect(params(fr['est.rep.notconverged'])).toEqual(['k', 'max', 'n', 'size'])
+    expect(params(en['est.rep.notconverged'])).toEqual(['k', 'max', 'n', 'size'])
   })
 
   it('les textes cites par le plan sont ceux de l\'addendum', () => {
@@ -202,6 +205,20 @@ describe('catalogue du module 2 (03-UI-SPEC)', () => {
     expect(en['mt.ci.degenerate']).toBe('interval not estimable: every deal gives the same value')
     expect(fr['mt.br.mixed']).toBe('stratégie mixte')
     expect(en['est.hist.na']).toBe('not applicable')
+  })
+
+  it('WR-03 : une nouvelle graine ne recalcule pas les repetitions, l\'annonce le dit (elles deviennent perimees)', () => {
+    // Partie « recalcule » de l'annonce : jusqu'au point-virgule. Les repetitions n'y figurent pas.
+    const [frDone, frRest] = fr['est.seed.changed'].split(';')
+    const [enDone, enRest] = en['est.seed.changed'].split(';')
+    expect(frDone).toContain('recalculés')
+    expect(frDone).not.toContain('répétitions')
+    expect(frRest).toContain('répétitions')
+    expect(frRest).toContain('périmées')
+    expect(enDone).toContain('recomputed')
+    expect(enDone).not.toContain('repetitions')
+    expect(enRest).toContain('repetitions')
+    expect(enRest).toContain('out of date')
   })
 
   it('le francais garde U+00A0 dans les guillemets « … » et devant le pourcentage', () => {

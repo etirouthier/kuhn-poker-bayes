@@ -197,6 +197,23 @@ export function oracleStrategy(trueP1: P1Cpd<Rational>, fallback: P2Cpd<Rational
   return prepare(trueP1, [], fallback)
 }
 
+/**
+ * Exact probability of J2's situation (C2 = c2, A1 = a1) under a CPD of J1:
+ * Σ_{c1 ≠ c2} P(C1 = c1, C2 = c2) · P(A1 = a1 | C1 = c1), with P(C1 = c1, C2 = c2) = 1/3 · 1/2.
+ * J2's CPD does not enter (J1 moves first). Zero means this J1 never reaches the situation: a "‡" there is then
+ * not a gap of the estimate, and the action J2 plays there has no effect on the expectation (WR-02).
+ */
+export function situationProbability(p1: P1Cpd<Rational>, c2: Card, a1: A1): Rational {
+  const deal = Rational.of(1, 6)
+  let total = Rational.ZERO
+  for (const c1 of CARDS) {
+    if (c1 === c2) continue
+    const bet = p1.bet[c1]
+    total = total.add(deal.mul(a1 === 'mise' ? bet : Rational.ONE.sub(bet)))
+  }
+  return total
+}
+
 /** J2's exact expected net gain per hand against the true CPD of J1. */
 export function strategyValue(trueP1: P1Cpd<Rational>, p2: P2Cpd<Rational>): Rational {
   return gameValue(RationalField, kuhnNetwork(RationalField, trueP1, p2))

@@ -73,18 +73,31 @@ test('profil bluffeur : l\'oracle est indifferent en (V, check), avec « indiffe
   await expect(cell.locator('[data-value="1/2"]')).toHaveCount(2)
 })
 
-test('la colonne Nash est une strategie mixte en fractions exactes : « strategie mixte », jamais un flottant', async ({ page }) => {
+test('la colonne Nash en fractions exactes : « strategie mixte » seulement ou Nash melange, sinon « action pure » (WR-05)', async ({ page }) => {
   await page.goto('./')
   const table = page.locator('#match').getByTestId('mt-br-table')
+  let mixed = 0
   for (const c2 of CARDS) {
     for (const a1 of A1S) {
       const cell = table.getByTestId(`mt-br-${c2}-${a1}-nash`)
-      await expect(cell).toContainText(fr['mt.br.mixed'])
       await expect(cell.locator('[data-kind="float"]')).toHaveCount(0)
       await expect(cell).not.toContainText('≈')
-      await expect(cell).toHaveAttribute('data-action', a1 === 'mise' ? 'suit' : 'mise')
+      // La probabilite affichee se lit dans data-value : strictement entre 0 et 1 pour une cellule mixte, 1 sinon.
+      const value = (await cell.locator('[data-kind="exact"]').getAttribute('data-value'))!
+      if ((await cell.getAttribute('data-mixed')) === 'true') {
+        mixed += 1
+        await expect(cell).toContainText(fr['mt.br.mixed'])
+        await expect(cell).toHaveAttribute('data-action', a1 === 'mise' ? 'suit' : 'mise')
+        expect(value).toMatch(/^\d+\/\d+$/)
+      } else {
+        await expect(cell).toContainText(fr['mt.br.pure'])
+        await expect(cell).not.toContainText(fr['mt.br.mixed'])
+        expect(value).toBe('1')
+      }
     }
   }
+  expect(mixed).toBeGreaterThan(0)
+  expect(mixed).toBeLessThan(CARDS.length * A1S.length)
 })
 
 test('J2 ne mise jamais apres un check : « † » sur les decisions qui dependent d\'un phi sans donnee, note une seule fois', async ({ page }) => {

@@ -9,6 +9,7 @@ import {
   classifyMargin,
   oracleStrategy,
   preparedStrategy,
+  situationProbability,
   strategyValue,
   type EstimateInput,
   type ParamName,
@@ -110,6 +111,43 @@ describe('repli Nash dans une situation impossible (D-16)', () => {
   it('les autres situations restent decidees', () => {
     const p = preparedStrategy(est)
     expect(p.situations.filter((s) => s.impossible)).toHaveLength(1)
+  })
+})
+
+describe('situationProbability : probabilite exacte d\'une situation de J2 sous une CPD de J1 (WR-02)', () => {
+  it('Nash alpha = 1/6 : (R, mise) vaut 1/6 · (1/6 + 0) et (V, check) vaut 1/6 · (1 + 1/2)', () => {
+    const p1 = nashP1(Rational.of(1, 6))
+    // theta_V = alpha = 1/6, theta_D = 0, theta_R = 3 alpha = 1/2
+    expect(situationProbability(p1, 'R', 'mise').toString()).toBe('1/36')
+    expect(situationProbability(p1, 'V', 'check').toString()).toBe('1/4')
+  })
+
+  it('les douze situations-probabilites d\'un J1 somment a 1', () => {
+    for (const p1 of [nashP1(Rational.of(1, 3)), toP1Cpd(PRESETS.trop_prudent), toP1Cpd(PRESETS.bluffeur)]) {
+      let total = Rational.ZERO
+      for (const c2 of CARDS) for (const a1 of ['mise', 'check'] as const) total = total.add(situationProbability(p1, c2, a1))
+      expect(total.toString()).toBe('1')
+    }
+  })
+
+  it('theta_V = theta_D = 0 : (R, mise) a une probabilite nulle, et c\'est exactement la situation impossible de l\'oracle', () => {
+    const p1 = toP1Cpd({ ...PRESETS.trop_prudent, bet: { V: 0, D: 0, R: 6 } })
+    expect(situationProbability(p1, 'R', 'mise').isZero()).toBe(true)
+    const oracle = oracleStrategy(p1)
+    expect(oracle.situations.filter((s) => s.impossible).map((s) => `${s.c2}-${s.a1}`)).toEqual(['R-mise'])
+  })
+
+  it('sur toute la grille des theta en douziemes (13^3 J1), probabilite nulle <=> situation impossible pour l\'oracle', () => {
+    for (let v = 0; v <= 12; v++) {
+      for (let d = 0; d <= 12; d++) {
+        for (let r = 0; r <= 12; r++) {
+          const p1 = toP1Cpd({ bet: { V: v, D: d, R: r }, call: { V: 4, D: 6, R: 12 } })
+          for (const s of oracleStrategy(p1).situations) {
+            expect(situationProbability(p1, s.c2, s.a1).isZero(), `${v} ${d} ${r} ${s.c2} ${s.a1}`).toBe(s.impossible)
+          }
+        }
+      }
+    }
   })
 })
 

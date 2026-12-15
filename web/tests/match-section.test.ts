@@ -24,7 +24,7 @@ import Match from '../src/ui/Match.svelte'
 
 // Rendu serveur de la section #match : la table de meilleure reponse des quatre J2 (EST-07). Les decisions sont celles
 // de `prepared()` ; ici on verifie leur rendu : egalite exacte, marge (flottant ou fraction), « † » valeur de depart,
-// « ‡ » repli Nash, colonne Nash en strategie mixte. Le module lit son propre store, jamais le scenario du calculateur.
+// « ‡ » repli Nash, colonne Nash (mixte ou action pure, WR-05). Le module lit son propre store, jamais le scenario du calculateur.
 
 const KINDS = ['em', 'naive', 'nash', 'oracle'] as const
 const html = (): string => render(Match).body
@@ -189,20 +189,47 @@ describe('decisions lues dans prepared() (EST-07, D-07, D-08)', () => {
     expect(out).not.toMatch(/≈\s*0,000/)
   })
 
-  it('la colonne Nash porte les probabilites de Nash en Frac, « strategie mixte », jamais un flottant ni une marge', () => {
+  it('la colonne Nash porte les probabilites de Nash en Frac, jamais un flottant ni une marge', () => {
     const out = html()
     for (const { c2, a1 } of SITUATIONS) {
       const cell = tdOf(out, cellId(c2, a1, 'nash'))
-      const first = a1 === 'mise' ? 'suit' : 'mise'
-      const p = (a1 === 'mise' ? NASH_P2.call : NASH_P2.bet)[c2]
-      expect(attr(cell.tag, 'data-action')).toBe(first)
-      expect(cell.text).toContain(fr['mt.br.mixed'])
-      expect(cell.text).toContain(fr['mt.br.nash.cell'].replace('{action}', fr[`action.${first}`]))
-      expect(cell.inner).toContain(`data-value="${p.toString()}"`)
       expect(cell.inner).not.toContain('data-kind="float"')
       expect(cell.text).not.toContain('≈')
       expect(cell.inner).not.toContain('-margin"')
     }
+  })
+
+  it('WR-05 : « strategie mixte » seulement ou Nash melange (0 < p < 1) ; ailleurs l\'action pure, lue dans la CPD', () => {
+    const out = html()
+    let mixed = 0
+    let pure = 0
+    for (const { c2, a1 } of SITUATIONS) {
+      const cell = tdOf(out, cellId(c2, a1, 'nash'))
+      const first = a1 === 'mise' ? 'suit' : 'mise'
+      const other = a1 === 'mise' ? 'couche' : 'check'
+      const p = (a1 === 'mise' ? NASH_P2.call : NASH_P2.bet)[c2]
+      if (p.cmp(Rational.ZERO) > 0 && p.cmp(Rational.ONE) < 0) {
+        mixed += 1
+        expect(attr(cell.tag, 'data-mixed'), `${c2} ${a1}`).toBe('true')
+        expect(attr(cell.tag, 'data-action')).toBe(first)
+        expect(cell.text).toContain(fr['mt.br.mixed'])
+        expect(cell.text).not.toContain(fr['mt.br.pure'])
+        expect(cell.text).toContain(fr['mt.br.nash.cell'].replace('{action}', fr[`action.${first}`]))
+        expect(cell.inner).toContain(`data-value="${p.toString()}"`)
+      } else {
+        pure += 1
+        const action = p.isZero() ? other : first
+        expect(attr(cell.tag, 'data-mixed'), `${c2} ${a1}`).toBe('false')
+        expect(attr(cell.tag, 'data-action')).toBe(action)
+        expect(cell.text, `${c2} ${a1}`).not.toContain(fr['mt.br.mixed'])
+        expect(cell.text).toContain(fr['mt.br.pure'])
+        expect(cell.text).toContain(fr['mt.br.nash.cell'].replace('{action}', fr[`action.${action}`]))
+        expect(cell.inner).toContain('data-value="1"')
+      }
+    }
+    // Nash J2 melange en (D, mise) et (V, check) seulement (1/3 chacun) : quatre cellules pures, deux mixtes.
+    expect(mixed).toBe(2)
+    expect(pure).toBe(4)
   })
 
   it('une marge non nulle sous 1/1000 se dit « marge sous la precision d\'affichage », sans nombre', async () => {
@@ -218,7 +245,7 @@ describe('decisions lues dans prepared() (EST-07, D-07, D-08)', () => {
     vi.doMock('../src/state/match.svelte', () => ({
       mt,
       resetMatch,
-      prepared: () => ({ key: 'x', em: nearOf(real), naive: real, oracle: nearOf(real) }),
+      prepared: () => ({ key: 'x', em: nearOf(real), naive: real, oracle: nearOf(real), truthReaches: SITUATIONS.map(() => true) }),
     }))
     // `svelte/server` est reimporte avec le composant : une instance de rendu et un composant de generations differentes
     // ne se melangent pas.
@@ -284,29 +311,43 @@ describe('valeur de depart « † » (D-06)', () => {
 })
 
 describe('situation impossible « ‡ » et repli Nash (D-16)', () => {
-  /** Un J1 libre θ_V = θ_D = 0 sur 100 donnes : le naif peut rendre (R, mise) impossible. Graine cherchee parmi les 50 premieres. */
+  /**
+   * Un J1 libre θ_V = 1/12, θ_D = 0 sur 100 donnes : le naif peut rendre (R, mise) impossible (aucune mise de V revelee)
+   * alors que la vraie CPD l'atteint. Graine cherchee parmi les 200 premieres.
+   */
   function openImpossible(): number {
     setEstProfile('libre')
-    setEstJ1Cursor('bet', 'V', 0)
+    setEstJ1Cursor('bet', 'V', 1)
     setEstJ1Cursor('bet', 'D', 0)
     setEstSize(100)
-    for (let seed = 0; seed < 50; seed++) {
+    for (let seed = 0; seed < 200; seed++) {
       setEstSeed(seed)
       const s = prepared().naive.situations.find((x) => x.c2 === 'R' && x.a1 === 'mise')!
       if (s.impossible) return seed
     }
-    throw new Error('aucune graine parmi les 50 premieres ne rend (R, mise) impossible pour le naif')
+    throw new Error('aucune graine parmi les 200 premieres ne rend (R, mise) impossible pour le naif')
+  }
+
+  /** Un J1 libre θ_V = θ_D = 0 : la vraie CPD n'atteint jamais (R, mise) (probabilite exacte nulle). */
+  function openUnreachable(): void {
+    setEstProfile('libre')
+    setEstJ1Cursor('bet', 'V', 0)
+    setEstJ1Cursor('bet', 'D', 0)
   }
 
   it('la cellule porte « ‡ », le texte de repli, l\'action de Nash et sa probabilite en Frac', () => {
     openImpossible()
+    const rIndex = SITUATIONS.findIndex((x) => x.c2 === 'R' && x.a1 === 'mise')
+    expect(prepared().truthReaches[rIndex]).toBe(true)
     const out = html()
     const cell = tdOf(out, cellId('R', 'mise', 'naive'))
     expect(attr(cell.tag, 'data-fallback')).toBe('true')
+    expect(attr(cell.tag, 'data-unreachable')).toBe('false')
     expect(attr(cell.tag, 'data-action')).toBe('')
     expect(attr(cell.tag, 'data-tie')).toBe('false')
     expect(cell.text).toContain('‡')
     expect(cell.text).toContain(fr['mt.br.fallback'])
+    expect(cell.text).not.toContain(fr['mt.br.unreachable'])
     expect(cell.text).toContain(fr['mt.br.nash.cell'].replace('{action}', fr['action.suit']))
     expect(cell.inner).toContain(`data-value="${NASH_P2.call.R.toString()}"`)
     // Ce n'est pas une meilleure reponse : ni « indifferent », ni marge.
@@ -316,9 +357,46 @@ describe('situation impossible « ‡ » et repli Nash (D-16)', () => {
     if (!prepared().naive.situations.find((x) => x.c2 === 'R' && x.a1 === 'mise')!.dependsOnStart) {
       expect(cell.text).not.toContain('†')
     }
+    // L'oracle connait la vraie CPD : la situation est possible pour lui.
+    expect(attr(tdOf(out, cellId('R', 'mise', 'oracle')).tag, 'data-fallback')).toBe('false')
     expect(count(out, 'data-testid="mt-br-fallback-note"')).toBe(1)
     expect(count(out, fr['mt.br.fallback.note'])).toBe(1)
+    expect(out).not.toContain('data-testid="mt-br-unreachable-note"')
     expect(out).not.toContain('NaN')
+  })
+
+  it('WR-02 : θ_V = θ_D = 0, la vraie CPD n\'atteint jamais (R, mise) : chaque « ‡ » le dit, oracle compris, et la note de repli n\'apparait pas', () => {
+    openUnreachable()
+    const rIndex = SITUATIONS.findIndex((x) => x.c2 === 'R' && x.a1 === 'mise')
+    expect(prepared().truthReaches).toEqual(SITUATIONS.map((_, i) => i !== rIndex))
+    const out = html()
+    const oracle = tdOf(out, cellId('R', 'mise', 'oracle'))
+    expect(attr(oracle.tag, 'data-fallback')).toBe('true')
+    expect(attr(oracle.tag, 'data-unreachable')).toBe('true')
+    expect(oracle.text).toContain('‡')
+    expect(oracle.text).toContain(fr['mt.br.unreachable'])
+    expect(oracle.text).not.toContain(fr['mt.br.fallback'])
+    for (const kind of ['em', 'naive'] as const) {
+      const s = prepared()[kind].situations[rIndex]!
+      const cell = tdOf(out, cellId('R', 'mise', kind))
+      if (!s.impossible) continue
+      expect(cell.text, kind).toContain(fr['mt.br.unreachable'])
+      expect(cell.text, kind).not.toContain(fr['mt.br.fallback'])
+    }
+    // Aucune autre situation n'est impossible pour aucune colonne : la note « la vraie CPD peut l'atteindre » serait fausse.
+    expect(out).not.toContain('data-testid="mt-br-fallback-note"')
+    expect(out).not.toContain(fr['mt.br.fallback.note'])
+    expect(count(out, 'data-testid="mt-br-unreachable-note"')).toBe(1)
+    expect(count(out, fr['mt.br.unreachable.note'])).toBe(1)
+    expect(out).not.toContain('NaN')
+  })
+
+  it('WR-02 : en anglais, le texte de la situation jamais atteinte est traduit', () => {
+    openUnreachable()
+    setLocale('en')
+    const out = html()
+    expect(tdOf(out, cellId('R', 'mise', 'oracle')).text).toContain(en['mt.br.unreachable'])
+    expect(out).toContain(en['mt.br.unreachable.note'])
   })
 
   it('une situation possible n\'est pas marquee, et sans repli la note n\'apparait pas', () => {

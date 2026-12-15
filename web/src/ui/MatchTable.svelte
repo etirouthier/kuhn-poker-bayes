@@ -35,7 +35,9 @@
     <p class="focal-title">{t('mt.focal.title')}</p>
     {#if result.nothing}
       <p class="nothing">{t('mt.nothing')}</p>
-      <p class="focal-small" data-testid="mt-focal-value"><Frac value={result.focal} signed /></p>
+      <!-- Rien a exploiter : la focale est <= 0. Nulle, elle passe au petit style ; negative, c'est une perte face a Nash,
+           aussi visible qu'un gain le serait (IN-05). -->
+      <p class={result.focal.isZero() ? 'focal-small' : 'focal-value'} data-testid="mt-focal-value"><Frac value={result.focal} signed /></p>
     {:else}
       <p class="focal-value" data-testid="mt-focal-value"><Frac value={result.focal} signed /></p>
     {/if}

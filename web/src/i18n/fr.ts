@@ -449,10 +449,15 @@ export const fr = {
     'Une main est informative pour un paramètre si sa carte de J1 est révélée et si J1 a eu à jouer ce coup. Le poids total de l’EM additionne les poids des cartes cachées.',
   'est.param.bet': 'J1 mise avec {card}',
   'est.param.call': 'J1 suit avec {card}',
-  'est.nodata.long': 'Aucune main informative : ce paramètre ne peut pas être estimé avec cet historique.',
+  'est.nodata.long':
+    'EM, « aucune donnée » : aucune main, même cachée, ne renseigne ce paramètre ; il ne peut pas être estimé avec cet historique.',
+  'est.nodata.naive':
+    'Naïf, « aucune donnée » : aucune carte de J1 n’a été révélée pour ce paramètre, donc le naïf ne peut pas l’estimer.',
+  'est.nodata.naive.em': 'L’EM l’estime quand même, avec les mains où la carte de J1 reste cachée.',
 
   'est.em.error':
     'L’EM s’est arrêté : une donne devient impossible avec les paramètres de l’itération {k}. Choisissez un autre profil de J1 ou une autre graine.',
+  'est.em.failed.cell': 'l’EM n’a pas abouti, aucune estimation',
   'est.em.bug': 'La log-vraisemblance a baissé : c’est un bogue du simulateur, pas une propriété de l’EM.',
 
   'est.nav.setup': 'Réglages',
@@ -479,7 +484,8 @@ export const fr = {
   'est.seed.hint': 'Même graine : même historique, mêmes répétitions, même match.',
   'est.seed.new': 'Nouveau tirage',
   'est.seed.invalid': 'La graine doit être un entier de 0 à {max}. La valeur précédente est conservée.',
-  'est.seed.changed': 'Nouvelle graine : {seed}. L’historique, les répétitions et le match sont recalculés.',
+  'est.seed.changed':
+    'Nouvelle graine : {seed}. L’historique, les estimations et le match sont recalculés ; les répétitions déjà calculées sont périmées.',
   'est.status.history': 'Historique recalculé : {n} donnes.',
   'est.nodata.warn':
     'Aucune main informative pour {params} : ces paramètres s’afficheront « aucune donnée ».',
@@ -574,6 +580,7 @@ export const fr = {
   'est.rep.cancel': 'Arrêter le calcul',
   'est.rep.progress': 'Répétition {k} sur {n}',
   'est.rep.done': '{n} répétitions terminées.',
+  'est.rep.error': 'Le calcul s’est arrêté sur une erreur : {k} répétitions sur {n} sont affichées.',
   'est.rep.cancelled': 'Interrompu : {k} répétitions sur {n} sont affichées.',
   'est.rep.stale': 'Périmé : les réglages ont changé depuis ce calcul. Relancez pour mettre à jour.',
   'est.rep.empty.title': 'Pas encore de répétitions',
@@ -585,6 +592,8 @@ export const fr = {
   'est.rep.mark.true': 'vrai',
   'est.rep.mark.mean': 'moyenne (triangle)',
   'est.rep.mark.sd': '± un écart-type (barre)',
+  'est.rep.sd.clamped':
+    'Une barre sans butée à un bout est coupée à la borne 0 ou 1 : l’écart-type va au-delà, la barre n’est plus symétrique.',
   'est.rep.table.caption': 'Statistiques des répétitions pour le paramètre {param}',
   'est.rep.col.size': 'Taille',
   'est.rep.col.method': 'Méthode',
@@ -601,7 +610,7 @@ export const fr = {
   'est.rep.hint':
     'Si un nuage se resserre autour d’une valeur différente du trait « vrai », l’estimateur est biaisé : avoir plus de données ne le corrige pas.',
   'est.rep.notconverged':
-    '{k} répétitions sur {n} ont atteint {max} itérations avant le critère d’arrêt : avec des cartes cachées, l’EM converge lentement.',
+    'Pour {size} donnes, {k} répétitions sur {n} ont atteint {max} itérations avant le critère d’arrêt : avec des cartes cachées, l’EM converge lentement.',
   'est.rep.emfailed':
     'Pour {n} donnes, l’EM n’a pas abouti dans {k} répétitions : elles n’ont aucune estimation EM, ce qui n’est pas un manque de données.',
   'est.rep.naive.phi':
@@ -640,7 +649,11 @@ export const fr = {
   'mt.br.fallback': 'situation impossible sous l’estimation, J2 joue Nash',
   'mt.br.fallback.note':
     '‡ : cette situation a une vraisemblance nulle sous l’estimation, mais la vraie CPD de J1 peut l’atteindre ; J2 y joue sa stratégie de Nash. Les espérances restent exactes.',
+  'mt.br.unreachable': 'situation que ce J1 n’atteint jamais, J2 y joue Nash',
+  'mt.br.unreachable.note':
+    '‡ quand la vraie CPD de J1 n’atteint jamais la situation : J2 y joue sa stratégie de Nash, sans effet sur l’espérance, qui reste exacte.',
   'mt.br.mixed': 'stratégie mixte',
+  'mt.br.pure': 'action pure',
   'mt.br.nash.cell': '{action} avec probabilité',
 
   'mt.play.title': 'Le match',

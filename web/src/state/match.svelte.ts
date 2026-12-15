@@ -10,7 +10,14 @@
  * ne deviennent jamais des proxys reactifs, la reactivite vient de la lecture des reglages dans `estSituationKey()`.
  */
 import { NASH_P2, kuhnNetwork, type P2Cpd } from '../core/kuhn/network'
-import { oracleStrategy, preparedStrategy, strategyValue, type Prepared } from '../core/match/prepared'
+import {
+  SITUATIONS,
+  oracleStrategy,
+  preparedStrategy,
+  situationProbability,
+  strategyValue,
+  type Prepared,
+} from '../core/match/prepared'
 import {
   DEFAULT_MATCH_SIZE,
   MATCH_SIZES,
@@ -46,8 +53,12 @@ const defaults = () => ({
 
 export const mt = $state(defaults())
 
-/** Les trois strategies preparees de J2 (Nash est fixe, il n'a pas de preparation). */
-export type PreparedSet = { key: string; em: Prepared; naive: Prepared; oracle: Prepared }
+/**
+ * Les trois strategies preparees de J2 (Nash est fixe, il n'a pas de preparation). `truthReaches[i]` : la vraie CPD de J1
+ * atteint la situation `SITUATIONS[i]` avec une probabilite exacte non nulle (WR-02). Une situation impossible sous une
+ * estimation se dit alors « mais la vraie CPD peut l'atteindre » ; sinon c'est une situation que ce J1 n'atteint jamais.
+ */
+export type PreparedSet = { key: string; em: Prepared; naive: Prepared; oracle: Prepared; truthReaches: boolean[] }
 
 let cache: PreparedSet | null = null
 
@@ -65,6 +76,7 @@ export function prepared(): PreparedSet {
     em: preparedStrategy(est.em),
     naive: preparedStrategy(est.naive),
     oracle: oracleStrategy(est.trueP1),
+    truthReaches: SITUATIONS.map(({ c2, a1 }) => !situationProbability(est.trueP1, c2, a1).isZero()),
   }
   return cache
 }

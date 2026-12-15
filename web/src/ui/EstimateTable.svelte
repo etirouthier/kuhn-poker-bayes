@@ -53,8 +53,13 @@
     }),
   )
 
-  // Au moins une cellule « aucune donnee » : la note longue explique pourquoi (une seule fois, sous la table).
-  const hasNoData = $derived(rows.some((r) => r.naive === null || (emOk && r.em === null)))
+  // Une note par colonne, une seule fois sous la table (WR-01). Le naif manque de donnee des qu'aucune carte n'est
+  // revelee pour le parametre ; l'EM, seulement si aucune main, meme cachee, ne le renseigne. La phrase « l'EM l'estime
+  // quand meme » n'est ecrite que si l'EM donne un nombre pour chaque parametre sans donnee naive : sinon elle serait
+  // fausse pour l'un d'eux. EM en echec : ni cette phrase ni la note EM (le bloc d'erreur ci-dessous explique).
+  const naiveGaps = $derived(rows.filter((r) => r.naive === null))
+  const emCoversNaiveGaps = $derived(emOk && naiveGaps.every((r) => r.em !== null))
+  const hasEmGap = $derived(emOk && rows.some((r) => r.em === null))
 </script>
 
 <section id="est-comparaison" class="sub" aria-labelledby="est-cmp-title">
@@ -108,7 +113,7 @@
                 {#if emOk}
                   <Flt value={row.em} testid={`est-cmp-${row.id}-em`} />
                 {:else}
-                  <span data-kind="failed" data-testid={`est-cmp-${row.id}-em`}>—</span>
+                  <span data-kind="failed" data-testid={`est-cmp-${row.id}-em`}><span aria-hidden="true">—</span><span class="visually-hidden">{t('est.em.failed.cell')}</span></span>
                 {/if}
               </td>
               <td>
@@ -118,7 +123,7 @@
                 {#if emOk}
                   <Flt value={row.weight} testid={`est-cmp-${row.id}-w`} />
                 {:else}
-                  <span data-kind="failed" data-testid={`est-cmp-${row.id}-w`}>—</span>
+                  <span data-kind="failed" data-testid={`est-cmp-${row.id}-w`}><span aria-hidden="true">—</span><span class="visually-hidden">{t('est.em.failed.cell')}</span></span>
                 {/if}
               </td>
             </tr>
@@ -143,7 +148,12 @@
 
   <p class="note">{t('est.col.def')}</p>
   <p class="note" data-testid="est-cmp-float-note">{t('est.kind.float.note')}</p>
-  {#if hasNoData}
+  {#if naiveGaps.length > 0}
+    <p class="note" data-testid="est-cmp-nodata-naive">
+      {t('est.nodata.naive')}{#if emCoversNaiveGaps}{' '}{t('est.nodata.naive.em')}{/if}
+    </p>
+  {/if}
+  {#if hasEmGap}
     <p class="note" data-testid="est-cmp-nodata-note">{t('est.nodata.long')}</p>
   {/if}
 </section>
@@ -169,9 +179,20 @@
     gap: var(--space-md) var(--space-xl);
     align-items: start;
   }
+  /* `position: relative` : le texte masque des cellules EM en echec (`.visually-hidden`, absolu) est ancre ici, dans la
+     region qui defile, jamais au bord droit de la table hors de l'ecran (5cee604). */
   .scroll {
+    position: relative;
     max-width: 100%;
     overflow-x: auto;
+  }
+  .visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
   table {
     width: 100%;

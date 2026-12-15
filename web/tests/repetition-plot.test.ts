@@ -2,10 +2,19 @@ import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { render } from 'svelte/server'
+import { EM_MAX_ITERATIONS } from '../src/core/learn/estimate'
 import { REPETITIONS, REPETITION_SIZES } from '../src/core/learn/repetitions'
 import { en } from '../src/i18n/en'
 import { fr } from '../src/i18n/fr'
-import { PARAM_IDS, estimation, resetEstimation, setEstP2Cursor, setEstSeed, setEstSize } from '../src/state/estimation.svelte'
+import {
+  PARAM_IDS,
+  estStatus,
+  estimation,
+  resetEstimation,
+  setEstP2Cursor,
+  setEstSeed,
+  setEstSize,
+} from '../src/state/estimation.svelte'
 import type { BatchIo } from '../src/state/batches'
 import { setLocale } from '../src/state/locale.svelte'
 import {
@@ -153,6 +162,17 @@ describe('store des repetitions : calcul par lots (EST-06)', () => {
     expect(repRecords().map((r) => r.index)).toEqual([1, 2, 3])
   })
 
+  it('IN-07 : un calcul qui echoue garde les repetitions terminees, n\'est plus « en cours » et annonce l\'echec', async () => {
+    const io = fakeIo((k) => {
+      if (k === 2) throw new Error('panne simulee')
+    }).io
+    await expect(runRepetitions(io)).rejects.toThrow('panne simulee')
+    expect(rep.status).toBe('cancelled')
+    expect(rep.done).toBe(2)
+    expect(repRecords()).toHaveLength(2)
+    expect(estStatus.text).toBe(fr['est.rep.error'].replace('{k}', '2').replace('{n}', formatCount(200, 'fr')))
+  })
+
   it('changer le nombre de repetitions ou le parametre ne relance rien et ne touche ni le statut ni les enregistrements', async () => {
     await runShort(2)
     const records = repRecords()
@@ -263,6 +283,31 @@ describe('RepetitionPlot : rendu serveur', () => {
     const count = /data-testid="est-rep-count-100-naive"[^>]*>(\d+)</.exec(out)
     expect(count).not.toBeNull()
     expect(Number(count![1])).toBeLessThanOrEqual(4)
+  })
+
+  it('WR-04 : chaque phrase de non-convergence nomme la taille d\'historique qu\'elle compte', { timeout: 120_000 }, async () => {
+    await runShort(8)
+    const stats = repStats()
+    const sizes = REPETITION_SIZES.filter((size) => stats[size]!.notConverged >= 1)
+    expect(sizes.length, 'au moins une taille sans convergence en 8 repetitions').toBeGreaterThanOrEqual(1)
+    for (const lang of ['fr', 'en'] as const) {
+      setLocale(lang)
+      const dict = lang === 'fr' ? fr : en
+      const out = html()
+      for (const size of sizes) {
+        const found = new RegExp(`<p[^>]*data-testid="est-rep-notconverged-${size}"[^>]*>([\\s\\S]*?)</p>`).exec(out)
+        expect(found, `${lang} ${size}`).not.toBeNull()
+        const text = textOf(found![1]!)
+        const expected = dict['est.rep.notconverged']
+          .replace('{size}', formatCount(size, lang))
+          .replace('{k}', formatCount(stats[size]!.notConverged, lang))
+          .replace('{n}', formatCount(8, lang))
+          .replace('{max}', formatCount(EM_MAX_ITERATIONS, lang))
+        expect(text, `${lang} ${size}`).toBe(expected.replace(/\s+/g, ' '))
+        // La taille est ecrite comme dans l'etiquette du groupe : « 1 000 donnes » / « 1,000 deals ».
+        expect(text, `${lang} ${size}`).toContain(dict['est.rep.size'].replace('{n}', formatCount(size, lang)).replace(/\s+/g, ' '))
+      }
+    }
   })
 
   it('un parametre phi affiche la phrase sur le naif de phi ; un parametre theta non', async () => {
@@ -395,6 +440,57 @@ describe('RepetitionPlot : nuage de points (D-14, D-17)', () => {
     const sentence = fr['est.rep.nodata'].replace('{k}', '100')
     expect(out.split(sentence).length - 1).toBe(6)
     expect(out).not.toContain('NaN')
+  })
+
+  it('IN-09 : une barre ± un ecart-type coupee a 0 ou 1 perd sa butee de ce cote, et une note le dit', { timeout: 120_000 }, async () => {
+    setRepParam('theta_D') // vraie valeur 0 : les estimations EM collent a 0, leur ecart-type depasse la moyenne
+    await run100()
+    const stats = repStats()
+    const out = html()
+    const svg = plotOf(out)
+    let clamped = 0
+    let whole = 0
+    for (const size of REPETITION_SIZES) {
+      for (const method of ['naive', 'em'] as const) {
+        const s = stats[size]![method]
+        if (s.mean === null || s.sd === null) continue
+        const loOpen = s.mean - s.sd < 0
+        const hiOpen = s.mean + s.sd > 1
+        // Le groupe de la barre seul : le morceau qui suit la derniere bande s'etend jusqu'a la ligne de la vraie valeur.
+        const chunk = /<g\b[^>]*class="sd\b[^"]*"[^>]*>[\s\S]*?<\/g>/.exec(chunkOf(svg, `est-rep-stat-${size}-${method}`))![0]
+        const lines = (chunk.match(/<line\b/g) ?? []).length
+        expect(lines, `${size} ${method}`).toBe(3 - (loOpen ? 1 : 0) - (hiOpen ? 1 : 0))
+        expect(chunk).toContain(`data-lo-open="${loOpen}"`)
+        expect(chunk).toContain(`data-hi-open="${hiOpen}"`)
+        if (loOpen || hiOpen) clamped += 1
+        else whole += 1
+      }
+    }
+    expect(clamped, 'au moins une barre coupee').toBeGreaterThan(0)
+    expect(whole + clamped).toBeGreaterThan(0)
+    expect(out).toContain('data-testid="est-rep-sd-clamped"')
+    expect(out).toContain(fr['est.rep.sd.clamped'])
+    // Le texte alternatif du graphique le dit aussi.
+    const alt = /<p class="visually-hidden[^"]*" id="est-rep-alt">([\s\S]*?)<\/p>/.exec(out)
+    expect(alt).not.toBeNull()
+    expect(textOf(alt![1]!)).toContain(norm(fr['est.rep.sd.clamped']))
+  })
+
+  it('IN-09 : sans barre coupee, ni note ni butee manquante (theta_R, vraie valeur 1/2)', { timeout: 120_000 }, async () => {
+    setRepParam('theta_R')
+    await run100()
+    const stats = repStats()
+    const anyClamped = REPETITION_SIZES.some((size) =>
+      (['naive', 'em'] as const).some((m) => {
+        const s = stats[size]![m]
+        return s.mean !== null && s.sd !== null && (s.mean - s.sd < 0 || s.mean + s.sd > 1)
+      }),
+    )
+    expect(anyClamped).toBe(false)
+    const out = html()
+    expect(out).not.toContain('data-testid="est-rep-sd-clamped"')
+    expect(out).not.toContain('data-lo-open="true"')
+    expect(out).not.toContain('data-hi-open="true"')
   })
 
   it('apres un changement de graine : bandeau perime et chaque marque du nuage a l\'opacite 0,3', { timeout: 120_000 }, async () => {

@@ -7,10 +7,13 @@
    * une marge non nulle sous 1/1000 se dit `mt.br.near` au lieu d'un « ≈ 0,000 » ; sinon la marge est un flottant (`Flt`) pour
    * les colonnes preparees et une fraction exacte (`Frac`) pour l'oracle. « † » marque une decision qui depend d'un
    * parametre sans donnee (valeur de depart 1/2, jamais une estimation, D-06) ; « ‡ » une situation impossible sous
-   * l'estimation, ou J2 joue Nash (D-16). Les marques sont des glyphes suivis de leur texte : jamais la couleur seule.
+   * l'estimation, ou J2 joue Nash (D-16). Le texte de « ‡ » depend de la vraie CPD (probabilite exacte de la situation,
+   * `truthReaches`, WR-02) : si elle atteint la situation, c'est un manque de l'estimation (`mt.br.fallback`) ; sinon ce
+   * J1 ne l'atteint jamais (`mt.br.unreachable`), ce qui est toujours le cas de l'oracle. Les marques sont des glyphes
+   * suivis de leur texte : jamais la couleur seule.
    */
   import type { A1 } from '../core/kuhn/calculator'
-  import { NASH_P2 } from '../core/kuhn/network'
+  import { NASH_P2, legalA2 } from '../core/kuhn/network'
   import type { A2 } from '../core/kuhn/payoff'
   import { SITUATIONS, type SituationDecision } from '../core/match/prepared'
   import { Rational } from '../core/num/rational'
@@ -32,11 +35,27 @@
   /** Premier coup de J2 dans la situation : suit apres une mise, mise apres un check. */
   const firstMove = (a1: A1): A2 => (a1 === 'mise' ? 'suit' : 'mise')
   const nashP = (c2: 'V' | 'D' | 'R', a1: A1): Rational => (a1 === 'mise' ? NASH_P2.call : NASH_P2.bet)[c2]
+  /**
+   * Cellule Nash, lue dans la CPD de Nash (jamais ecrite en dur, WR-05) : « strategie mixte » seulement si 0 < p < 1, avec
+   * la probabilite du premier coup ; sinon Nash joue une action pure dans cette situation, nommee avec sa probabilite 1
+   * (p = 1 : le premier coup ; p = 0 : l'autre action legale).
+   */
+  const nashCell = (c2: 'V' | 'D' | 'R', a1: A1): { mixed: boolean; action: A2; p: Rational } => {
+    const p = nashP(c2, a1)
+    const first = firstMove(a1)
+    if (p.cmp(Rational.ZERO) > 0 && p.cmp(Rational.ONE) < 0) return { mixed: true, action: first, p }
+    const action = p.isZero() ? legalA2(a1).find((a) => a !== first)! : first
+    return { mixed: false, action, p: Rational.ONE }
+  }
 
   // Les marques et leurs notes : une seule note sous la table, quelle que soit la cellule qui les porte.
   const cells = $derived([...set.em.situations, ...set.naive.situations, ...set.oracle.situations])
   const hasStart = $derived(cells.some((s) => s.dependsOnStart))
-  const hasFallback = $derived(cells.some((s) => s.impossible))
+  /** La vraie CPD de J1 atteint-elle la situation (probabilite exacte non nulle) ? */
+  const reaches = (s: SituationDecision): boolean =>
+    set.truthReaches[SITUATIONS.findIndex((x) => x.c2 === s.c2 && x.a1 === s.a1)] === true
+  const hasFallback = $derived(cells.some((s) => s.impossible && reaches(s)))
+  const hasUnreachable = $derived(cells.some((s) => s.impossible && !reaches(s)))
 
   const situationOf = (kind: Kind, i: number): SituationDecision => set[kind].situations[i]!
 </script>
@@ -59,7 +78,7 @@
   <div class="decision">
     {#if s.impossible}
       <span class="mark" aria-hidden="true">‡</span>
-      <span class="mark-text">{t('mt.br.fallback')}</span>
+      <span class="mark-text">{t(reaches(s) ? 'mt.br.fallback' : 'mt.br.unreachable')}</span>
       <span class="nash-move">
         {@render icon(firstMove(s.a1))}
         {t('mt.br.nash.cell', { action: word(firstMove(s.a1)) })}
@@ -122,6 +141,7 @@
       data-tie={s.tie ? 'true' : 'false'}
       data-start={s.dependsOnStart ? 'true' : 'false'}
       data-fallback={s.impossible ? 'true' : 'false'}
+      data-unreachable={s.impossible && !reaches(s) ? 'true' : 'false'}
     >
       {@render decision(s, kind)}
     </td>
@@ -148,6 +168,7 @@
       </thead>
       <tbody>
         {#each SITUATIONS as sit, i (`${sit.c2}-${sit.a1}`)}
+          {@const nash = nashCell(sit.c2, sit.a1)}
           <tr data-testid={`mt-br-row-${sit.c2}-${sit.a1}`}>
             <th scope="row" class="first">{t(`card.${sit.c2}.name`)}</th>
             <th scope="row" class="a1">{word(sit.a1)}</th>
@@ -155,19 +176,20 @@
             {@render cell('naive', i)}
             <td
               data-testid={`mt-br-${sit.c2}-${sit.a1}-nash`}
-              data-action={firstMove(sit.a1)}
+              data-action={nash.action}
+              data-mixed={nash.mixed ? 'true' : 'false'}
               data-tie="false"
               data-start="false"
               data-fallback="false"
             >
               <div class="decision">
                 <span class="nash-move">
-                  {@render icon(firstMove(sit.a1))}
-                  {t('mt.br.nash.cell', { action: word(firstMove(sit.a1)) })}
-                  <span data-kind="exact" data-value={nashP(sit.c2, sit.a1).toString()}><Frac value={nashP(sit.c2, sit.a1)} /></span>
+                  {@render icon(nash.action)}
+                  {t('mt.br.nash.cell', { action: word(nash.action) })}
+                  <span data-kind="exact" data-value={nash.p.toString()}><Frac value={nash.p} /></span>
                 </span>
               </div>
-              <div class="margin"><span class="mixed">{t('mt.br.mixed')}</span></div>
+              <div class="margin"><span class="mixed">{t(nash.mixed ? 'mt.br.mixed' : 'mt.br.pure')}</span></div>
             </td>
             {@render cell('oracle', i)}
           </tr>
@@ -188,6 +210,9 @@
   {/if}
   {#if hasFallback}
     <p class="note" data-testid="mt-br-fallback-note">{t('mt.br.fallback.note')}</p>
+  {/if}
+  {#if hasUnreachable}
+    <p class="note" data-testid="mt-br-unreachable-note">{t('mt.br.unreachable.note')}</p>
   {/if}
 </section>
 

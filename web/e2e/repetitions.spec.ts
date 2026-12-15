@@ -158,3 +158,30 @@ test('repetitions : 500 repetitions aux trois tailles, duree mesuree (annotation
   await expect(section.getByTestId('est-rep-table').locator('tbody tr')).toHaveCount(6)
   await expect(section).not.toContainText('NaN')
 })
+
+test('IN-07 : un calcul qui echoue est annonce, ne laisse aucune promesse rejetee, et le focus revient sur « Repeter »', async ({ page }) => {
+  const pageErrors: string[] = []
+  page.on('pageerror', (e) => pageErrors.push(e.message))
+  await page.goto('./')
+  const section = page.locator('#est-repetitions')
+  await section.getByTestId('est-rep-n-500').check({ force: true })
+  // Panne simulee : l'horloge des lots (seul lecteur de performance.now dans la page) leve une erreur 300 ms apres sa
+  // premiere lecture (le debut du calcul), donc en plein calcul de 500 repetitions, quand « Arreter » a le focus : il
+  // disparait avec le calcul, et le focus doit revenir sur « Repeter », pas sur le corps de la page.
+  await page.evaluate(() => {
+    const real = performance.now.bind(performance)
+    let start: number | null = null
+    performance.now = () => {
+      const now = real()
+      start ??= now
+      if (now - start > 300) throw new Error('panne simulee')
+      return now
+    }
+  })
+  await section.getByTestId('est-rep-run').click()
+  await expect(page.getByTestId('est-status')).toContainText(fr['est.rep.error'].split('{k}')[0]!.trim(), { timeout: 60_000 })
+  await expect(section.getByTestId('est-rep-cancel')).toHaveCount(0)
+  await expect(section.getByTestId('est-rep-run')).toBeFocused()
+  await expect(section.getByTestId('est-rep-run')).not.toHaveAttribute('aria-disabled', 'true')
+  expect(pageErrors).toEqual([])
+})

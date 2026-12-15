@@ -434,10 +434,13 @@ export const en = {
     'A hand is informative for a parameter if P1’s card is revealed and P1 had to make that move. EM’s total weight adds up the weights of the hidden cards.',
   'est.param.bet': 'P1 bets with {card}',
   'est.param.call': 'P1 calls with {card}',
-  'est.nodata.long': 'No informative hand: this parameter cannot be estimated with this history.',
+  'est.nodata.long': 'EM, “no data”: no hand, even a hidden one, informs this parameter; it cannot be estimated with this history.',
+  'est.nodata.naive': 'Naive, “no data”: no P1 card was revealed for this parameter, so the naive method cannot estimate it.',
+  'est.nodata.naive.em': 'EM still estimates it, from the hands where P1’s card stays hidden.',
 
   'est.em.error':
     'EM stopped: a deal becomes impossible with the parameters of iteration {k}. Choose another P1 profile or another seed.',
+  'est.em.failed.cell': 'EM did not finish, no estimate',
   'est.em.bug': 'The log-likelihood went down: this is a simulator bug, not a property of EM.',
 
   'est.nav.setup': 'Settings',
@@ -464,7 +467,8 @@ export const en = {
   'est.seed.hint': 'Same seed: same history, same repetitions, same match.',
   'est.seed.new': 'New draw',
   'est.seed.invalid': 'The seed must be an integer from 0 to {max}. The previous value is kept.',
-  'est.seed.changed': 'New seed: {seed}. The history, the repetitions and the match are recomputed.',
+  'est.seed.changed':
+    'New seed: {seed}. The history, the estimates and the match are recomputed; repetitions already computed are out of date.',
   'est.status.history': 'History recomputed: {n} deals.',
   'est.nodata.warn': 'No informative hand for {params}: these parameters will show “no data”.',
 
@@ -556,6 +560,7 @@ export const en = {
   'est.rep.cancel': 'Stop the computation',
   'est.rep.progress': 'Repetition {k} of {n}',
   'est.rep.done': '{n} repetitions finished.',
+  'est.rep.error': 'The computation stopped on an error: {k} repetitions out of {n} are shown.',
   'est.rep.cancelled': 'Interrupted: {k} repetitions out of {n} are shown.',
   'est.rep.stale': 'Out of date: the settings changed since this computation. Run again to update.',
   'est.rep.empty.title': 'No repetitions yet',
@@ -567,6 +572,8 @@ export const en = {
   'est.rep.mark.true': 'true',
   'est.rep.mark.mean': 'mean (triangle)',
   'est.rep.mark.sd': '± one standard deviation (bar)',
+  'est.rep.sd.clamped':
+    'A bar with no end cap on one side is cut at the bound 0 or 1: the standard deviation reaches beyond it, so the bar is no longer symmetric.',
   'est.rep.table.caption': 'Repetition statistics for parameter {param}',
   'est.rep.col.size': 'Size',
   'est.rep.col.method': 'Method',
@@ -582,7 +589,7 @@ export const en = {
   'est.rep.hint':
     'If a cloud tightens around a value different from the “true” line, the estimator is biased: having more data does not fix it.',
   'est.rep.notconverged':
-    '{k} repetitions out of {n} reached {max} iterations before the stopping rule: with hidden cards, EM converges slowly.',
+    'For {size} deals, {k} repetitions out of {n} reached {max} iterations before the stopping rule: with hidden cards, EM converges slowly.',
   'est.rep.emfailed':
     'For {n} deals, EM did not finish in {k} repetitions: they have no EM estimate, which is not a lack of data.',
   'est.rep.naive.phi':
@@ -621,7 +628,11 @@ export const en = {
   'mt.br.fallback': 'situation impossible under the estimate, P2 plays Nash',
   'mt.br.fallback.note':
     '‡: this situation has zero likelihood under the estimate, but P1’s true CPD can reach it; P2 plays its Nash strategy there. Expectations stay exact.',
+  'mt.br.unreachable': 'situation this P1 never reaches, P2 plays Nash there',
+  'mt.br.unreachable.note':
+    '‡ when P1’s true CPD never reaches the situation: P2 plays its Nash strategy there, with no effect on the expectation, which stays exact.',
   'mt.br.mixed': 'mixed strategy',
+  'mt.br.pure': 'pure action',
   'mt.br.nash.cell': '{action} with probability',
 
   'mt.play.title': 'The match',
