@@ -466,7 +466,8 @@ export const en = {
   'est.seed.hint': 'Same seed: same history, same repetitions, same match.',
   'est.seed.new': 'New draw',
   'est.seed.invalid': 'The seed must be an integer from 0 to {max}. The previous value is kept.',
-  'est.seed.changed': 'New seed: {seed}. The history, the repetitions and the match are recomputed.',
+  'est.seed.changed':
+    'New seed: {seed}. The history, the estimates and the match are recomputed; repetitions already computed are out of date.',
   'est.status.history': 'History recomputed: {n} deals.',
   'est.nodata.warn': 'No informative hand for {params}: these parameters will show “no data”.',
 

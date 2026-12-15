@@ -483,7 +483,8 @@ export const fr = {
   'est.seed.hint': 'Même graine : même historique, mêmes répétitions, même match.',
   'est.seed.new': 'Nouveau tirage',
   'est.seed.invalid': 'La graine doit être un entier de 0 à {max}. La valeur précédente est conservée.',
-  'est.seed.changed': 'Nouvelle graine : {seed}. L’historique, les répétitions et le match sont recalculés.',
+  'est.seed.changed':
+    'Nouvelle graine : {seed}. L’historique, les estimations et le match sont recalculés ; les répétitions déjà calculées sont périmées.',
   'est.status.history': 'Historique recalculé : {n} donnes.',
   'est.nodata.warn':
     'Aucune main informative pour {params} : ces paramètres s’afficheront « aucune donnée ».',

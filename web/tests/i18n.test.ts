@@ -206,6 +206,20 @@ describe('catalogue du module 2 (03-UI-SPEC)', () => {
     expect(en['est.hist.na']).toBe('not applicable')
   })
 
+  it('WR-03 : une nouvelle graine ne recalcule pas les repetitions, l\'annonce le dit (elles deviennent perimees)', () => {
+    // Partie « recalcule » de l'annonce : jusqu'au point-virgule. Les repetitions n'y figurent pas.
+    const [frDone, frRest] = fr['est.seed.changed'].split(';')
+    const [enDone, enRest] = en['est.seed.changed'].split(';')
+    expect(frDone).toContain('recalculés')
+    expect(frDone).not.toContain('répétitions')
+    expect(frRest).toContain('répétitions')
+    expect(frRest).toContain('périmées')
+    expect(enDone).toContain('recomputed')
+    expect(enDone).not.toContain('repetitions')
+    expect(enRest).toContain('repetitions')
+    expect(enRest).toContain('out of date')
+  })
+
   it('le francais garde U+00A0 dans les guillemets « … » et devant le pourcentage', () => {
     const module2 = Object.entries(fr).filter(([key]) => key.startsWith('est.') || key.startsWith('mt.'))
     const ordinary = module2.filter(([, value]) => /« | »|\d %/.test(value)).map(([key]) => key)
