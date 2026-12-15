@@ -220,7 +220,7 @@ Plans:
 - [ ] 04-06-PLAN.md — Session : tirage de J1, scripts des deux étapes, mains observées sans carte cachée, indicateur d'apprentissage (vague 3)
 
 **Wave 4** *(blocked on Wave 3 completion)*
-- [ ] 04-07-PLAN.md — Valeur de chaque action sous le posterior : constantes exactes, tirages, golden (vague 4)
+- [ ] 04-07-PLAN.md — Valeur de chaque action sous le posterior : constantes exactes, tirages, golden ; calibration des intervalles (D-22) (vague 4)
 - [ ] 04-08-PLAN.md — Traceur écran : section #apprentissage, store, lecteur de l'étape 1, table du posterior (vague 4)
 
 **Wave 5** *(blocked on Wave 4 completion)*
