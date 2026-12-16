@@ -1,0 +1,355 @@
+/**
+ * Partie de l'etape 2 du module 3 : l'apprenant joue J2, main apres main, contre le J1 cache de l'etape 1 (LIVE-05, D-12).
+ *
+ * Flux d'une main : la donne vient du flux `play` de la graine (jamais celui de l'etape 1) ; `openStageTwo` montre la carte de
+ * J2 et l'action de J1 ; la valeur de chaque action legale se calcule hors du rendu par `actionValuesAt`, avec les comptes
+ * du posterior de depart (la position du lecteur de l'etape 1, D-12) plus ceux des mains deja jouees ; `decide` joue la main
+ * (J1 repond selon sa vraie CPD sur le script), range le gain de l'apprenant et celui de Nash sur la meme donne, et ajoute la
+ * main observee aux comptes. Seuls des gains REALISES, entiers, sortent d'ici : aucune valeur sous la vraie CPD de J1 (Pitfall 8).
+ *
+ * Posterior de depart : tant qu'aucune decision n'est jouee (`play.started` faux), deplacer le lecteur, changer le prior ou
+ * la graine recalcule les valeurs de la main en cours ; la premiere decision fige le lecteur et les reglages (`lockLive`).
+ *
+ * Calcul : une tache differee par minuteur (injectable pour le test), jamais pendant un rendu. Un jeton (`gen`) fait taire un
+ * calcul depasse ; une erreur du moteur est rangee dans `play.error`, jamais rejetee. Les resultats et les gains vivent hors
+ * reactivite profonde (`$state.raw`, republies a chaque changement) ; la cle de situation dit pour quelle donne, quel prior,
+ * quelle graine et quelle position ils ont ete calcules : un resultat d'une autre situation n'est jamais rendu.
+ * Aucun nombre maximal de mains (D-14, D-19) : les donnes se tirent par blocs de 100, sans fin.
+ */
+import { untrack } from 'svelte'
+import type { A1 } from '../core/kuhn/calculator'
+import type { Card } from '../core/kuhn/network'
+import type { A2 } from '../core/kuhn/payoff'
+import { PATTERN_SLOTS, countPatterns, type PatternCounts } from '../core/learn/patterns'
+import type { HandScript } from '../core/match/script'
+import { actionValuesAt, type ActionValueEntry } from '../core/posterior/actionValue'
+import { posteriorAt, type PosteriorResult } from '../core/posterior/posterior'
+import { openStageTwo, resolveStageTwo, stageTwoScripts } from '../core/posterior/session'
+import { addCounts, toEstHand } from '../core/posterior/stats'
+import { formatCount } from '../ui/format'
+import { announceLive, countsAt, live, liveStatus, liveTrueJ1, lockLive, unlockLive } from './live.svelte'
+import { locale, t } from './locale.svelte'
+
+/** Planificateur d'une tache differee : le minuteur du navigateur par defaut, un appel immediat ou une file pour le test. */
+export type Scheduler = (task: () => void) => void
+
+/** Nombre de donnes tirees d'un coup : le flux a des prefixes stables, une partie plus longue en tire d'autres. */
+const SCRIPT_BLOCK = 100
+
+const defaultScheduler: Scheduler = (task) => void globalThis.setTimeout(task, 0)
+
+export type PlayCurrent = { c2: Card; a1: A1; legal: readonly A2[] }
+export type PlayLast = { a2: A2; a3: 'suit' | 'couche' | null; j2: number; nashJ2: number; shownC1: Card | null }
+
+const defaults = () => ({
+  /** Numero de la main en cours, a partir de 1. */
+  hand: 1,
+  phase: 'deciding' as 'deciding' | 'done',
+  current: null as PlayCurrent | null,
+  last: null as PlayLast | null,
+  /** Vrai tant qu'un calcul (valeurs de la main en cours) est en attente ou en cours. */
+  busy: false,
+  error: null as { hand: number } | null,
+  /** Vrai des la premiere decision : le lecteur et les reglages de l'etape 1 sont figes. */
+  started: false,
+  /** Numero de la donne (augmente a chaque distribution) : fait partie de la cle de situation des valeurs. */
+  deal: 0,
+  /** Nombre de mains du posterior qui a servi aux valeurs affichees (`live.ev.after`). */
+  valuesHands: 0,
+})
+
+export const play = $state(defaults())
+
+// ---- Donnees hors reactivite profonde ----
+
+const zeros = (): PatternCounts => new Array<number>(PATTERN_SLOTS).fill(0)
+const total = (counts: PatternCounts): number => counts.reduce((a, b) => a + b, 0)
+
+let scripts: HandScript[] = []
+let scriptsSeed: number | null = null
+/** Graine de la donne en cours : si le reglage la change avant la premiere decision, la main est redistribuee. */
+let dealtSeed = 0
+
+let counts = $state.raw<PatternCounts>(zeros())
+let gains = $state.raw<{ you: number[]; nash: number[] }>({ you: [], nash: [] })
+let values = $state.raw<ActionValueEntry[] | null>(null)
+let valuesKey = $state.raw<string | null>(null)
+/** Posterior de toutes les mains vues (celui de la prochaine main) et la situation pour laquelle il est calcule. */
+let posterior = $state.raw<PosteriorResult | null>(null)
+let posteriorKey = $state.raw<string | null>(null)
+/** Augmente a chaque main terminee et a chaque remise a zero : les comptes de l'etape 2 ont change. */
+let statsVersion = $state.raw(0)
+
+let scheduler: Scheduler = defaultScheduler
+/** Jeton de calcul : augmente a chaque nouveau calcul et a chaque remise a zero ; un calcul garde le sien et se tait s'il change. */
+let gen = 0
+let running: { gen: number; vKey: string; pKey: string; promise: Promise<void> } | null = null
+/** Dernier texte `live.status.hand` annonce par ce module : on ne l'ecrase pas avec lui-meme, on n'ecrase pas un autre message. */
+let lastHandText = ''
+
+/** Comptes des mains terminees de l'etape 2 (un jeu de 60 cases), sans celles de l'etape 1. */
+export function playCounts(): PatternCounts {
+  return counts
+}
+
+/** Gains entiers de l'apprenant, une valeur par main terminee, dans l'ordre. */
+export function learnerGains(): readonly number[] {
+  return gains.you
+}
+
+/** Gains entiers de Nash sur les memes donnes, alignes sur ceux de l'apprenant. */
+export function nashGains(): readonly number[] {
+  return gains.nash
+}
+
+/** Gains cumules entiers de l'apprenant et de Nash, et nombre de mains terminees. */
+export function cumulativeGains(): { you: number; nash: number; hands: number } {
+  const sum = (xs: readonly number[]): number => xs.reduce((a, b) => a + b, 0)
+  return { you: sum(gains.you), nash: sum(gains.nash), hands: gains.you.length }
+}
+
+/** Nombre total de mains du posterior courant : l'etape 1 jusqu'a la position du lecteur, plus les mains jouees. */
+export function postHands(): number {
+  return total(countsAt(live.position)) + total(counts)
+}
+
+/** Valeurs de la main en cours, dans l'ordre de `legalA2` ; `null` tant qu'elles ne sont pas calculees pour la situation courante. */
+export function currentValues(): ActionValueEntry[] | null {
+  return valuesKey === valuesKeyNow() ? values : null
+}
+
+/**
+ * Posterior de toutes les mains vues : l'etape 1 jusqu'a la position du lecteur, plus les mains terminees de l'etape 2. C'est
+ * celui de la prochaine main. `null` tant qu'il n'est pas calcule pour la situation courante (jamais celui d'une autre).
+ */
+export function currentPosterior(): PosteriorResult | null {
+  return posteriorKey === posteriorKeyNow() ? posterior : null
+}
+
+// ---- Donnes ----
+
+function scriptAt(i: number, seed: number): HandScript {
+  if (scriptsSeed !== seed) {
+    scripts = []
+    scriptsSeed = seed
+  }
+  if (i >= scripts.length) scripts = stageTwoScripts(seed, (Math.floor(i / SCRIPT_BLOCK) + 1) * SCRIPT_BLOCK)
+  return scripts[i]!
+}
+
+/** Distribue la main `play.hand` : carte de J2 et action de J1 (jamais la carte de J1). */
+function dealHand(): void {
+  const seed = untrack(() => live.seed)
+  dealtSeed = seed
+  play.current = openStageTwo(liveTrueJ1(), scriptAt(play.hand - 1, seed))
+  play.last = null
+  play.phase = 'deciding'
+  play.deal += 1
+}
+
+function announceHand(always: boolean): void {
+  const current = play.current
+  if (current === null) return
+  const text = t('live.status.hand', { k: formatCount(play.hand, locale.lang), action: t(`action.${current.a1}`) })
+  // Une annonce de l'etape 1 (calcul arrete, fin du lecteur) n'est jamais ecrasee par un simple recalcul.
+  if (always || liveStatus.text === '' || liveStatus.text === lastHandText) {
+    announceLive(text)
+    lastHandText = text
+  }
+}
+
+// ---- Calcul des valeurs ----
+
+/** Cle de situation des valeurs : graine, prior, position du lecteur, donne. Lue dans un rendu : elle rend la lecture reactive. */
+function valuesKeyNow(): string {
+  return `${live.seed}|${live.prior}|${live.position}|${play.deal}`
+}
+
+/** Cle du posterior : graine, prior, position du lecteur, etat des comptes de l'etape 2. */
+function posteriorKeyNow(): string {
+  return `${live.seed}|${live.prior}|${live.position}|${statsVersion}`
+}
+
+function fail(): void {
+  play.error = { hand: play.hand }
+  announceLive(t('live.err.compute', { k: formatCount(play.hand, locale.lang) }))
+}
+
+/**
+ * Lance le calcul des valeurs (si `needValues`) puis du posterior (si `needPosterior`), chacun dans sa tache differee : les
+ * valeurs s'affichent avant que le posterior soit pret. Les entrees sont figees au lancement ; la cle dit pour quelle
+ * situation chaque resultat est calcule.
+ */
+function startCompute(vKey: string, pKey: string, needValues: boolean, needPosterior: boolean): void {
+  gen += 1
+  const g = gen
+  let done!: () => void
+  const promise = new Promise<void>((resolve) => {
+    done = resolve
+  })
+  running = { gen: g, vKey, pKey, promise }
+  play.busy = true
+  play.error = null
+  const prior = live.prior
+  const seed = live.seed
+  const base = countsAt(live.position)
+  const played = counts
+  const current = play.current
+
+  const finish = (): void => {
+    running = null
+    play.busy = false
+    done()
+    // Les entrees ont pu changer pendant le calcul : on relance pour la nouvelle situation.
+    syncPlay()
+  }
+  const computePosterior = (): void => {
+    if (g !== gen) {
+      done()
+      return
+    }
+    if (needPosterior) {
+      try {
+        posterior = posteriorAt(addCounts(base, played), prior, seed)
+      } catch {
+        posterior = null
+        fail()
+      }
+      posteriorKey = pKey
+    }
+    finish()
+  }
+  scheduler(() => {
+    if (g !== gen) {
+      done()
+      return
+    }
+    if (needValues) {
+      try {
+        if (current === null) throw new RangeError('valeurs : aucune main en cours')
+        const used = addCounts(base, played)
+        values = actionValuesAt(used, prior, seed, current.c2, current.a1)
+        play.valuesHands = total(used)
+      } catch {
+        values = null
+        fail()
+      }
+      valuesKey = vKey
+    }
+    if (needPosterior) scheduler(computePosterior)
+    else computePosterior()
+  })
+}
+
+/**
+ * Met le calcul a jour pour la situation courante. Appele par la section depuis un `$effect` (deplacement du lecteur, prior,
+ * graine), et par chaque fonction qui change la donne. Avant la premiere decision, une autre graine redistribue la main
+ * (un autre J1). `announce` : annoncer `live.status.hand` pour une main dont les valeurs sont recalculees.
+ */
+export function syncPlay(announce = false): void {
+  if (!play.started && dealtSeed !== live.seed) dealHand()
+  const vKey = valuesKeyNow()
+  const pKey = posteriorKeyNow()
+  const needValues = valuesKey !== vKey
+  const needPosterior = posteriorKey !== pKey
+  if (!needValues && !needPosterior) return
+  if (running !== null && running.vKey === vKey && running.pKey === pKey) return
+  if (announce && needValues && !play.started) announceHand(false)
+  startCompute(vKey, pKey, needValues, needPosterior)
+}
+
+/** Attend la fin du calcul en cours ; sans calcul necessaire, rend tout de suite (le test et les e2e s'en servent). */
+export async function playReady(): Promise<void> {
+  syncPlay()
+  while (running !== null) await running.promise
+}
+
+// ---- Decision, main suivante ----
+
+function signed(n: number): string {
+  return `${n > 0 ? '+' : n < 0 ? '−' : ''}${formatCount(Math.abs(n), locale.lang)}`
+}
+
+/**
+ * Joue l'action `a2` de J2 sur la main en cours. La premiere decision fige le lecteur de l'etape 1 et les reglages (D-19).
+ * J1 repond selon sa vraie CPD sur le script de la donne ; Nash (NASH_P2, via `resolveStageTwo`) est joue sur le meme script. Sans effet hors de la phase de decision.
+ */
+export function decide(a2: A2): void {
+  const current = play.current
+  if (play.phase !== 'deciding' || current === null) return
+  if (!current.legal.includes(a2)) throw new RangeError(`decide : ${a2} n'est pas legal apres ${current.a1}`)
+  if (!play.started) {
+    play.started = true
+    lockLive()
+  }
+  const resolved = resolveStageTwo(liveTrueJ1(), scriptAt(play.hand - 1, dealtSeed), a2)
+  counts = addCounts(counts, countPatterns([toEstHand(resolved.observed)]))
+  gains.you.push(resolved.played.j2)
+  gains.nash.push(resolved.nash.j2)
+  gains = { you: gains.you, nash: gains.nash }
+  statsVersion += 1
+  play.last = {
+    a2,
+    a3: resolved.played.a3,
+    j2: resolved.played.j2,
+    nashJ2: resolved.nash.j2,
+    shownC1: resolved.observed.shown ? resolved.observed.c1 : null,
+  }
+  play.phase = 'done'
+  announceLive(t('live.status.result', { k: formatCount(play.hand, locale.lang), gain: signed(resolved.played.j2) }))
+  syncPlay()
+}
+
+/** Distribue la main suivante, jamais refusee par un plafond (D-14). Sans effet tant que la main en cours n'est pas jouee. */
+export function nextHand(): void {
+  if (play.phase !== 'done') return
+  play.hand += 1
+  dealHand()
+  announceHand(true)
+  syncPlay()
+}
+
+/**
+ * Recommence la partie : gains et comptes de l'etape 2 vides, premiere donne redistribuee, verrous leves. J1, le prior, la
+ * graine, la position du lecteur de l'etape 1 et la revelation sont conserves (D-19). Le calcul en cours est abandonne.
+ */
+export function restartGame(): void {
+  gen += 1
+  running = null
+  counts = zeros()
+  gains = { you: [], nash: [] }
+  statsVersion += 1
+  values = null
+  valuesKey = null
+  Object.assign(play, defaults(), { deal: play.deal })
+  unlockLive()
+  dealHand()
+  announceLive(t('live.restart.done'))
+  lastHandText = ''
+  syncPlay()
+}
+
+/**
+ * Remet la partie a son etat d'ouverture (tests). Un calcul en cours est abandonne. `schedule` remplace le minuteur par un
+ * planificateur de test jusqu'au prochain appel. Le store `live` n'est pas touche : le test appelle `resetLive` de son cote.
+ */
+export function resetLivePlay(options: { schedule?: Scheduler } = {}): void {
+  gen += 1
+  running = null
+  scheduler = options.schedule ?? defaultScheduler
+  scripts = []
+  scriptsSeed = null
+  counts = zeros()
+  gains = { you: [], nash: [] }
+  values = null
+  valuesKey = null
+  posterior = null
+  posteriorKey = null
+  statsVersion += 1
+  lastHandText = ''
+  Object.assign(play, defaults(), { deal: play.deal })
+  dealHand()
+}
+
+// Premiere main de l'etape 2 : distribuee a l'ouverture de la page (elle ne coute que le tirage de J1 et d'une donne).
+dealHand()

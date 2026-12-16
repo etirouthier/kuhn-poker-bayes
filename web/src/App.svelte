@@ -5,6 +5,7 @@
   import Estimation from './ui/Estimation.svelte'
   import Inference from './ui/Inference.svelte'
   import Live from './ui/Live.svelte'
+  import LivePlay from './ui/LivePlay.svelte'
   import Match from './ui/Match.svelte'
   import NetworkFigure from './ui/NetworkFigure.svelte'
   import PlayableHand from './ui/PlayableHand.svelte'
@@ -54,6 +55,7 @@
     <a href="#estimation">{t('nav.estimation')}</a>
     <a href="#match">{t('nav.match')}</a>
     <a href="#apprentissage">{t('nav.live')}</a>
+    <a href="#jouer-j2">{t('nav.liveplay')}</a>
   </nav>
   <Rules />
   <PlayableHand />
@@ -63,6 +65,7 @@
   <Estimation />
   <Match />
   <Live />
+  <LivePlay />
 </main>
 
 <style>
