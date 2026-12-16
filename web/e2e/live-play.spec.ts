@@ -1,4 +1,5 @@
 import { expect, test, type Locator } from '@playwright/test'
+import { en } from '../src/i18n/en'
 import { fr } from '../src/i18n/fr'
 
 // Module 3, section #jouer-j2 (etape 2) : jouer J2 contre le J1 cache. Les textes viennent des dictionnaires ; aucun nombre du jeu
@@ -116,4 +117,57 @@ test('aucune action n\'est mise en avant : les deux cartes ont les memes classes
   expect(shapes[0]).toEqual(shapes[1])
   expect(shapes[0]!.pressed).toBe(false)
   await expect(section.locator('strong, b')).toHaveCount(0)
+})
+
+test('une partie de plusieurs mains : compteur, gains entiers, ecart = vous - Nash, carte de J1 cachee, langue sans effet', async ({ page }) => {
+  test.setTimeout(240_000)
+  await page.goto('./')
+  const section = page.locator('#jouer-j2')
+  const count = (d: typeof fr | typeof en, k: number, n: number = k - 1): string =>
+    d['live.play.count'].replace('{k}', String(k)).replace('{n}', String(n))
+  let cumulative = 0
+  let sawHiddenFold = false
+  let switched = false
+  for (let hand = 1; hand <= 40 && (hand <= 12 || !sawHiddenFold); hand++) {
+    await valuesReady(section)
+    await expect(section.getByTestId('lv-hand-count')).toHaveText(count(fr, hand))
+    // Se coucher face a une mise des qu'on le peut : la carte de J1 n'est alors jamais montree.
+    const fold = section.getByTestId('lv-a2-couche')
+    const folding = (await fold.count()) > 0 && !sawHiddenFold
+    await (folding ? fold : actionButtons(section).first()).click()
+    const result = section.getByTestId('lv-hand-result')
+    await expect(result).toBeVisible()
+    const gain = Number(await result.getAttribute('data-j2'))
+    expect(Number.isInteger(gain)).toBe(true)
+    cumulative += gain
+    await expect(section.getByTestId('lv-gain-cum-you')).toHaveAttribute('data-value', String(cumulative))
+    const you = await gainOf(section.getByTestId('lv-gain-cum-you'))
+    const nash = await gainOf(section.getByTestId('lv-gain-cum-nash'))
+    expect(Number.isInteger(nash)).toBe(true)
+    expect(await gainOf(section.getByTestId('lv-gap'))).toBe(you - nash)
+    if (folding) {
+      sawHiddenFold = true
+      await expect(section.getByTestId('lv-hand-c1')).toHaveAttribute('data-face', 'hidden')
+      await expect(section.getByTestId('lv-hand-c1')).not.toHaveAttribute('data-card', /.*/)
+      await expect(section.getByText(fr['live.hand.c1.hidden'])).toBeVisible()
+    }
+    if (hand === 5 && !switched) {
+      // Basculer la langue en cours de partie : la main et les gains sont inchanges.
+      switched = true
+      await page.getByTestId('lang-toggle').click()
+      await expect(page.locator('html')).toHaveAttribute('lang', 'en')
+      await expect(section.getByTestId('lv-hand-count')).toHaveText(count(en, hand, hand))
+      await expect(section.getByTestId('lv-next-hand')).toHaveText(en['live.play.next'])
+      await expect(section.getByTestId('lv-hand-result')).toHaveAttribute('data-j2', String(gain))
+      await expect(section.getByTestId('lv-gain-cum-you')).toHaveAttribute('data-value', String(cumulative))
+      await page.getByTestId('lang-toggle').click()
+      await expect(page.locator('html')).toHaveAttribute('lang', 'fr')
+    }
+    const next = section.getByTestId('lv-next-hand')
+    await expect(next).not.toHaveAttribute('aria-disabled', 'true')
+    await next.click()
+  }
+  expect(sawHiddenFold).toBe(true)
+  await valuesReady(section)
+  expect(await section.innerText()).not.toContain('NaN')
 })

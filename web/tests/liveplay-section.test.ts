@@ -1,6 +1,10 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { render } from 'svelte/server'
 import { legalA2 } from '../src/core/kuhn/network'
+import { PATTERN_SLOTS } from '../src/core/learn/patterns'
+import { actionValuesAt } from '../src/core/posterior/actionValue'
 import { stageTwoScripts } from '../src/core/posterior/session'
 import { en } from '../src/i18n/en'
 import { fr } from '../src/i18n/fr'
@@ -8,6 +12,7 @@ import { live, livePlayer, liveTrueJ1, requestPosition, resetLive } from '../src
 import { decide, nextHand, play, playReady, resetLivePlay } from '../src/state/liveplay.svelte'
 import { setLocale } from '../src/state/locale.svelte'
 import App from '../src/App.svelte'
+import ActionValueCard from '../src/ui/ActionValueCard.svelte'
 import LivePlay from '../src/ui/LivePlay.svelte'
 import { unmarkedFloats } from './live-marks'
 
@@ -216,5 +221,103 @@ describe('apres la decision : resultat, gain entier, carte de J1 seulement a l\'
     expect(play.started).toBe(true)
     expect(live.locked).toBe(true)
     expect(play.phase).toBe('done')
+  })
+})
+
+// ---- Symetrie des cartes d'action (LIVE-06 adjacency, D-13) : card symmetry guard ----
+
+describe('symetrie : les deux cartes d\'une decision ont la meme forme, aucune n\'est mise en avant (D-13)', () => {
+  const CARDS = ['V', 'D', 'R'] as const
+  const A1S = ['mise', 'check'] as const
+
+  /** Les deux cartes d'une situation, rendues par le composant, avec les valeurs du moteur (prior seul, graine par defaut). */
+  function cardsOf(c2: (typeof CARDS)[number], a1: (typeof A1S)[number]): { action: string; markup: string; kind: string }[] {
+    const entries = actionValuesAt(new Array<number>(PATTERN_SLOTS).fill(0), 'spec', live.seed, c2, a1)
+    return entries.map((entry) => ({
+      action: entry.action,
+      kind: entry.kind,
+      markup: render(ActionValueCard, { props: { action: entry.action, entry, disabled: false, onplay: () => {} } }).body,
+    }))
+  }
+
+  /** Forme d'un balisage : sans texte, sans identifiant, sans attribut data-*, aria-* ni id ; les nombres n'y sont plus. */
+  const shape = (markup: string): string =>
+    markup
+      .replace(/<!--[\s\S]*?-->/g, '')
+      .replace(/\s(?:data-[\w-]+|aria-[\w-]+|id|lang)="[^"]*"/g, '')
+      .replace(/>[^<]+</g, '><')
+
+  /** Le balisage de la carte dont le contenu des deux champs de valeur est remplace par un repere. */
+  const frame = (markup: string): string =>
+    shape(markup.replace(/(<span class="value[^"]*">)[\s\S]*?(<\/span>\s*<\/p>)/g, '$1VALEUR$2'))
+
+  /** Le contenu du champ de la moyenne et celui de l'intervalle. */
+  function fields(markup: string): string[] {
+    return [...markup.matchAll(/<span class="value[^"]*">([\s\S]*?)<\/span>\s*<\/p>/g)].map((m) => shape(m[1]!))
+  }
+
+  it('pour les six situations, les deux cartes ont la meme balise, les memes classes et le meme ordre de champs', () => {
+    for (const c2 of CARDS) {
+      for (const a1 of A1S) {
+        const [first, second] = cardsOf(c2, a1)
+        expect(first, `${c2} ${a1}`).toBeDefined()
+        expect(frame(first!.markup), `${c2} ${a1}`).toBe(frame(second!.markup))
+        expect(shape(first!.markup).startsWith('<article'), `${c2} ${a1}`).toBe(true)
+        // Le cadre n'est pas vide : titre, deux lignes de valeur, bouton (sinon l'egalite ne prouverait rien).
+        expect(frame(first!.markup), `${c2} ${a1}`).toMatch(
+          /<h4[^>]*><\/h4><p class="row[^"]*"><span class="label[^"]*"><\/span><span class="value[^"]*"><\/span><\/p><p class="row[^"]*"><span class="label[^"]*"><\/span><span class="value[^"]*"><\/span><\/p><button[^>]*><\/button><\/article>$/,
+        )
+        // Deux cartes de meme nature (deux valeurs de posterior) : meme contenu de champ, nombre mis a part.
+        if (first!.kind === second!.kind) expect(fields(first!.markup), `${c2} ${a1}`).toEqual(fields(second!.markup))
+      }
+    }
+  })
+
+  it('aucune carte ne porte aria-current, aria-pressed, <strong>, <b>, ni coche', () => {
+    for (const c2 of CARDS) {
+      for (const a1 of A1S) {
+        for (const { markup } of cardsOf(c2, a1)) {
+          expect(markup).not.toMatch(/aria-current|aria-pressed|<strong|<b[\s>]|[✓✔]/)
+          expect(markup).not.toContain('primary')
+          expect(markup).not.toContain('chosen')
+        }
+      }
+    }
+  })
+
+  it('le composant n\'utilise l\'accent que pour l\'anneau de focus, aucun mot de comparaison dans sa source', () => {
+    const source = readFileSync(join(import.meta.dirname, '../src/ui/ActionValueCard.svelte'), 'utf8')
+    const withoutFocus = source.replace(/[^{}]*:focus-visible\s*\{[^}]*\}/g, '')
+    expect(withoutFocus).not.toContain('--accent')
+    expect(source).not.toMatch(/best|meilleur|recommand|<strong|<b>/i)
+  })
+
+  it('(V, mise) : deux constantes exactes (-2 et -1), live.ev.const, ni intervalle ni methode', () => {
+    const cards = cardsOf('V', 'mise')
+    expect(cards.map((c) => c.action)).toEqual(['suit', 'couche'])
+    const values = cards.map((c) => attr(tagOf(c.markup, `lv-ev-${c.action}-mean`), 'data-value'))
+    expect(values).toEqual(['-2', '-1'])
+    for (const { markup, action } of cards) {
+      expect(markup).toContain(fr['live.ev.const'])
+      expect(markup).not.toContain('data-method')
+      expect(markup).not.toContain('-lo"')
+      expect(markup).not.toContain('-hi"')
+      expect(attr(tagOf(markup, `lv-ev-${action}-mean`), 'data-kind')).toBe('exact')
+    }
+  })
+
+  it('une valeur non constante porte son intervalle (bornes lo et hi) et sa methode, avec la moyenne entre les deux', () => {
+    for (const { markup, action, kind } of cardsOf('D', 'check')) {
+      expect(kind).toBe('posterior')
+      const mean = tagOf(markup, `lv-ev-${action}-mean`)
+      const lo = Number(attr(tagOf(markup, `lv-ev-${action}-lo`), 'data-value'))
+      const hi = Number(attr(tagOf(markup, `lv-ev-${action}-hi`), 'data-value'))
+      expect(attr(mean, 'data-method')).toBe('sampled')
+      expect(attr(tagOf(markup, `lv-ev-${action}-lo`), 'data-method')).toBe('sampled')
+      expect(lo).toBeLessThanOrEqual(Number(attr(mean, 'data-value')))
+      expect(Number(attr(mean, 'data-value'))).toBeLessThanOrEqual(hi)
+      expect(markup).toContain(fr['live.ev.interval'].replace('{level}', '95 %'))
+      expect(unmarkedFloats(markup)).toEqual([])
+    }
   })
 })
