@@ -306,3 +306,135 @@ describe('lecteur : syncSituation', () => {
     expect(player.speed).toBe('slow')
   })
 })
+
+// ---- Porte « pret » du lecteur du module 3 : il n'avance jamais plus vite que le calcul ----
+
+/** Lecteur de 0 a `total - 1` avec une porte dont le test commande les positions pretes (0 a `upTo`). */
+function makeGated(total = 12, upTo = 3) {
+  const clock = fakeTimers()
+  const state = { upTo, frozen: false }
+  const requests: number[] = []
+  const gate = {
+    ready: (k: number) => k <= state.upTo,
+    request: (k: number) => void requests.push(k),
+    frozen: () => state.frozen,
+  }
+  const player = createPlayer(() => total, clock.timers, gate)
+  return { player, clock, state, requests }
+}
+
+describe('lecteur avec porte : une position non prete n\'est jamais affichee', () => {
+  it('sans porte, rien ne change : waiting reste faux et settle ne fait rien', () => {
+    const { player } = make()
+    player.goto(5)
+    expect(player.waiting).toBe(false)
+    player.settle()
+    expect(player.step).toBe(5)
+    expect(player.waiting).toBe(false)
+  })
+
+  it('goto vers une position non prete : demande la cible, garde la position, attend', () => {
+    const { player, requests } = makeGated()
+    player.goto(7)
+    expect(requests).toEqual([7])
+    expect(player.step).toBe(0)
+    expect(player.waiting).toBe(true)
+  })
+
+  it('quand 0 a 7 sont pretes, settle va a 7 et l\'attente cesse', () => {
+    const { player, state } = makeGated()
+    player.goto(7)
+    state.upTo = 7
+    player.settle()
+    expect(player.step).toBe(7)
+    expect(player.waiting).toBe(false)
+  })
+
+  it('calcul arrete a 4 : settle va a la plus grande position prete avant la cible, sans rester en attente', () => {
+    const { player, state } = makeGated()
+    player.goto(7)
+    state.upTo = 4
+    player.settle()
+    expect(player.step).toBe(4)
+    expect(player.waiting).toBe(false)
+  })
+
+  it('goto vers une position prete : aucune demande', () => {
+    const { player, requests } = makeGated()
+    player.goto(2)
+    expect(requests).toEqual([])
+    expect(player.step).toBe(2)
+    expect(player.waiting).toBe(false)
+  })
+
+  it('suivant sur une position non prete : demande, garde la position ; prete, il avance', () => {
+    const { player, state, requests } = makeGated()
+    player.goto(3)
+    player.next()
+    expect(requests).toEqual([4])
+    expect(player.step).toBe(3)
+    expect(player.waiting).toBe(true)
+    state.upTo = 4
+    player.settle()
+    expect(player.step).toBe(4)
+    expect(player.waiting).toBe(false)
+    player.next()
+    expect(requests).toEqual([4, 5])
+  })
+
+  it('en lecture, tick n\'avance pas au-dela de la derniere position prete et reessaie au delai suivant', () => {
+    const { player, clock, state, requests } = makeGated(12, 2)
+    player.play()
+    clock.fire()
+    clock.fire()
+    expect(player.step).toBe(2)
+    clock.fire()
+    expect(player.step).toBe(2)
+    expect(requests).toEqual([3])
+    expect(player.waiting).toBe(true)
+    expect(player.playing).toBe(true)
+    expect(clock.pendingCount()).toBe(1)
+    clock.fire()
+    expect(player.step).toBe(2)
+    state.upTo = 5
+    clock.fire()
+    expect(player.step).toBe(3)
+    expect(player.waiting).toBe(false)
+  })
+
+  it('prev et reset ne demandent rien : les positions passees sont toujours pretes', () => {
+    const { player, requests } = makeGated()
+    player.goto(3)
+    player.prev()
+    player.reset()
+    expect(requests).toEqual([])
+    expect(player.step).toBe(0)
+  })
+
+  it('une nouvelle commande abandonne la cible en attente : settle ne la reprend pas', () => {
+    const { player, state } = makeGated()
+    player.goto(9)
+    player.reset()
+    state.upTo = 9
+    player.settle()
+    expect(player.step).toBe(0)
+    expect(player.waiting).toBe(false)
+  })
+
+  it('verrou : suivant, precedent, goto, remise a zero et lecture sont refuses, la pause reste possible', () => {
+    const { player, state, clock } = makeGated(12, 8)
+    player.goto(5)
+    state.frozen = true
+    player.next()
+    player.prev()
+    player.goto(1)
+    player.reset()
+    player.play()
+    expect(player.step).toBe(5)
+    expect(player.playing).toBe(false)
+    expect(clock.pendingCount()).toBe(0)
+    state.frozen = false
+    player.next()
+    expect(player.step).toBe(6)
+  })
+})

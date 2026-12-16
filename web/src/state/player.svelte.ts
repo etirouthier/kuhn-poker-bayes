@@ -8,6 +8,14 @@
  * programme a la creation (pas de lecture automatique a l'ouverture). La minuterie est injectable pour le test.
  * La poignee et la cle de situation sont des variables simples (non reactives) : `syncSituation`, appelee depuis
  * un `$effect`, ne cree ainsi aucune boucle.
+ *
+ * Porte « pret » (module 3) : le lecteur n'avance jamais plus vite que le calcul. Avec une porte, une position que le calcul
+ * n'a pas encore produite n'est jamais affichee : `tick`, `next` et `goto` la demandent (`request`), gardent la position,
+ * passent `waiting` a vrai et memorisent la cible ; `settle()`, appele par le calcul quand il s'arrete (termine, annule ou
+ * en erreur), place le lecteur sur la plus grande position prete avant la cible. En lecture, `tick` reessaie au delai
+ * suivant. Une nouvelle commande (precedent, remise a zero, lecture, changement de situation) abandonne la cible. La porte
+ * peut aussi figer le lecteur (`frozen`) : suivant, precedent, goto, remise a zero et lecture sont alors refuses.
+ * Sans porte, rien de tout cela n'existe : `waiting` reste faux et `settle` ne fait rien.
  */
 import { STEP_DELAY_MS, type Speed } from '../ui/anim/timing'
 
@@ -20,6 +28,14 @@ export type Timers = {
 /** Evenement annonce dans la zone de statut ; `null` (lastEvent) = rien a annoncer. */
 export type PlayerEvent = 'play' | 'pause' | 'end' | 'reset' | 'auto-reset' | 'at-start' | 'at-end'
 
+/** Porte « pret » : les positions pretes forment un prefixe 0 a n (le calcul va toujours dans l'ordre). */
+export type PlayerGate = {
+  ready(k: number): boolean
+  request(k: number): void
+  /** Vrai : le lecteur est fige (partie en cours), les commandes de deplacement sont refusees. */
+  frozen?(): boolean
+}
+
 export type Player = {
   /** Etape courante, toujours dans [0, total - 1] meme si la trace a change depuis la derniere ecriture. */
   readonly step: number
@@ -31,6 +47,8 @@ export type Player = {
   readonly lastEvent: PlayerEvent | null
   /** Augmente a chaque evenement, meme repete : permet de reannoncer deux appuis identiques aux bornes. */
   readonly eventSeq: number
+  /** Vrai tant qu'une position demandee a la porte n'est pas prete (la position affichee est restee en arriere). */
+  readonly waiting: boolean
   next(): void
   prev(): void
   reset(): void
@@ -45,6 +63,8 @@ export type Player = {
    * et renvoie true. Le premier appel memorise la cle sans rien toucher.
    */
   syncSituation(key: string): boolean
+  /** Va a la plus grande position prete avant la cible en attente et cesse d'attendre. Sans cible : ne fait rien. */
+  settle(): void
 }
 
 const defaultTimers: Timers = {
@@ -53,20 +73,41 @@ const defaultTimers: Timers = {
 }
 
 /** `total` donne le nombre d'etapes de la trace courante ; il est relu a chaque acces. */
-export function createPlayer(total: () => number, timers: Timers = defaultTimers): Player {
+export function createPlayer(total: () => number, timers: Timers = defaultTimers, gate?: PlayerGate): Player {
   let raw = $state(0)
   let playing = $state(false)
   let speed = $state<Speed>('normal')
   let lastEvent = $state<PlayerEvent | null>(null)
   let eventSeq = $state(0)
+  let waiting = $state(false)
 
   // Non reactifs : la poignee de la minuterie en attente et la derniere cle de situation vue.
   let handle: unknown = null
   let scheduled = false
   let situationKey: string | null = null
+  let target: number | null = null
 
   const last = (): number => Math.max(total() - 1, 0)
   const clamp = (k: number): number => Math.min(Math.max(k, 0), last())
+
+  const isFrozen = (): boolean => gate?.frozen?.() ?? false
+
+  function abandonTarget(): void {
+    target = null
+    waiting = false
+  }
+
+  /** Va a la position `k` si elle est prete (ou sans porte) ; sinon la demande, garde la position et attend. */
+  function moveTo(k: number): void {
+    if (gate === undefined || gate.ready(k)) {
+      raw = k
+      abandonTarget()
+      return
+    }
+    target = k
+    waiting = true
+    gate.request(k)
+  }
 
   function emit(event: PlayerEvent | null): void {
     lastEvent = event
@@ -97,7 +138,17 @@ export function createPlayer(total: () => number, timers: Timers = defaultTimers
     scheduled = false
     handle = null
     if (!playing) return
-    raw = clamp(clamp(raw) + 1)
+    const next = clamp(clamp(raw) + 1)
+    if (gate !== undefined && !gate.ready(next)) {
+      // Le calcul n'a pas rattrape le lecteur : on garde la position, on redemande, on reessaie au delai suivant.
+      target = next
+      waiting = true
+      gate.request(next)
+      schedule()
+      return
+    }
+    raw = next
+    abandonTarget()
     if (raw >= last()) {
       playing = false
       emit('end')
@@ -107,7 +158,9 @@ export function createPlayer(total: () => number, timers: Timers = defaultTimers
   }
 
   function play(): void {
+    if (isFrozen()) return
     cancel()
+    abandonTarget()
     if (clamp(raw) === last()) raw = 0
     playing = true
     emit('play')
@@ -141,17 +194,23 @@ export function createPlayer(total: () => number, timers: Timers = defaultTimers
     get eventSeq() {
       return eventSeq
     },
+    get waiting() {
+      return waiting
+    },
     next() {
+      if (isFrozen()) return
       const was = stop()
       if (clamp(raw) === last()) {
         emit('at-end')
         return
       }
-      raw = clamp(clamp(raw) + 1)
+      moveTo(clamp(clamp(raw) + 1))
       emit(was ? 'pause' : null)
     },
     prev() {
+      if (isFrozen()) return
       const was = stop()
+      abandonTarget()
       if (clamp(raw) === 0) {
         emit('at-start')
         return
@@ -160,14 +219,16 @@ export function createPlayer(total: () => number, timers: Timers = defaultTimers
       emit(was ? 'pause' : null)
     },
     reset() {
+      if (isFrozen()) return
       stop()
+      abandonTarget()
       raw = 0
       emit('reset')
     },
     goto(k: number) {
-      if (!Number.isFinite(k)) return
+      if (!Number.isFinite(k) || isFrozen()) return
       const was = stop()
-      raw = clamp(Math.trunc(k))
+      moveTo(clamp(Math.trunc(k)))
       emit(was ? 'pause' : null)
     },
     play,
@@ -188,9 +249,23 @@ export function createPlayer(total: () => number, timers: Timers = defaultTimers
       situationKey = key
       if (previous === null || previous === key) return false
       stop()
+      abandonTarget()
       raw = 0
       emit('auto-reset')
       return true
+    },
+    settle() {
+      if (gate === undefined || target === null) return
+      // Les positions pretes forment un prefixe : recherche dichotomique de la plus grande avant la cible.
+      let low = clamp(raw)
+      let high = clamp(target)
+      while (low < high) {
+        const mid = Math.ceil((low + high) / 2)
+        if (gate.ready(mid)) low = mid
+        else high = mid - 1
+      }
+      raw = low
+      abandonTarget()
     },
   }
 }
