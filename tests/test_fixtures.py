@@ -48,6 +48,27 @@ class FixtureTests(unittest.TestCase):
             <= set(BUILDERS)
         )
 
+    def test_posterior_builder_is_deterministic_without_its_cache(self):
+        from scripts import export_fixtures
+
+        uncached = export_fixtures.build_posterior.__wrapped__
+        self.assertEqual(export_fixtures.dump(uncached()), export_fixtures.dump(uncached()))
+
+    def test_posterior_shape_and_invariants(self):
+        fixture = json.loads(render_all()["posterior.json"])
+        self.assertEqual(fixture["params"], ["theta_V", "theta_D", "theta_R", "phi_V", "phi_D", "phi_R"])
+        self.assertEqual(sorted(fixture["priors"]), ["flat", "spec", "wrong"])
+        self.assertGreaterEqual(len(fixture["datasets"]), 6)
+        for dataset in fixture["datasets"]:
+            self.assertEqual(sorted(dataset["records"]), ["flat", "spec", "wrong"], dataset["name"])
+            for record in dataset["records"].values():
+                self.assertLessEqual(record["components"]["unaggregated"], 2000)
+                self.assertLessEqual(record["components"]["aggregated"], record["components"]["unaggregated"])
+                for param in fixture["params"]:
+                    self.assertLess(record["q025"][param], Fraction(record["mean"][param]))
+                    self.assertGreater(record["q975"][param], Fraction(record["mean"][param]))
+                    self.assertTrue(0 <= Fraction(record["cdf_half"][param]) <= 1)
+
     def test_match_shape_and_invariants(self):
         fixture = json.loads(render_all()["match.json"])
         self.assertEqual(fixture["z_95"], 1.96)

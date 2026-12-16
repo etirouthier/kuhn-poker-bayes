@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import functools
 import json
 import math
 import os
@@ -58,7 +59,7 @@ from kuhn_bayes.model import (
     simulate,
 )
 from kuhn_bayes.outside import outside_view
-from kuhn_bayes.posterior import PARAM_ORDER, PRIORS, exact_posterior, mean
+from kuhn_bayes.posterior import PARAM_ORDER, PRIORS, cdf, exact_posterior, mean, quantile
 
 ROOT = Path(__file__).resolve().parent.parent
 FIXTURE_DIR = ROOT / "web" / "tests" / "fixtures"
@@ -1023,24 +1024,46 @@ def _six_types_hands() -> list[Hand]:
 
 
 def _posterior_datasets() -> list[tuple[str, list[Hand]]]:
-    """Named histories of the posterior fixture; the tracer carries the six-types dataset only."""
-    return [("six_types_n1_332_n4_232", _six_types_hands())]
+    """Named histories of the posterior fixture, each at most MAX_COMPONENTS unaggregated assignments."""
+    nash = nash_p1()
+    revealed = [h for h in simulate(40, nash, NASH_P2, 0) if not h.hidden]
+    never_bets = simulate(30, nash, NEVER_BETS_P2, 0)  # J2 never bets after a check: no occasion for phi
+    if any(h.j1_faces_bet for h in never_bets):
+        raise SystemExit("posterior / j2_ne_mise_jamais: une main donne une occasion a phi")
+    return [
+        ("nash_s5_n30", simulate(30, nash, NASH_P2, 5)),
+        ("nash_s3_n40", simulate(40, nash, NASH_P2, 3)),
+        ("nash_s0_n60", simulate(60, nash, NASH_P2, 0)),
+        ("six_types_n1_332_n4_232", _six_types_hands()),
+        ("sans_main_cachee", revealed),
+        ("j2_ne_mise_jamais_s0_n30", never_bets),
+        ("bord_trop_prudent_s3_n40", simulate(40, PROFILES["trop_prudent"], NASH_P2, 3)),  # theta_D = phi_V = 0
+        ("aucune_main", []),
+    ]
 
 
 def _posterior_record(name: str, hands: list[Hand], prior_name: str) -> dict:
-    """Exact posterior of one dataset under one prior: component counts and exact means."""
+    """Exact posterior of one dataset under one prior: counts, exact means and CDF at 1/2, float quantiles."""
     where = f"posterior / {name} / {prior_name}"
     components, unaggregated = exact_posterior(hands, PRIORS[prior_name])
     if unaggregated > MAX_COMPONENTS:
         raise ValueError(f"{where}: {unaggregated} composantes non agregees, plafond {MAX_COMPONENTS}")
     if sum(components.values()) != 1:
         raise SystemExit(f"{where}: les poids somment a {sum(components.values())}, pas 1")
+    half = Fraction(1, 2)
+    q025 = {param: quantile(components, param, 0.025) for param in PARAM_ORDER}
+    q975 = {param: quantile(components, param, 0.975) for param in PARAM_ORDER}
+    _check_finite(where, *q025.values(), *q975.values())
     return {
         "components": {"unaggregated": unaggregated, "aggregated": len(components)},
         "mean": {param: frac(mean(components, param)) for param in PARAM_ORDER},
+        "cdf_half": {param: frac(cdf(components, param, half)) for param in PARAM_ORDER},
+        "q025": q025,
+        "q975": q975,
     }
 
 
+@functools.cache  # pure and slow (seconds): tests/test_fixtures.py renders every fixture dozens of times
 def build_posterior() -> dict:
     """Exact posterior (brute force over the hidden cards) of the datasets under the three priors of D-17."""
     datasets = [

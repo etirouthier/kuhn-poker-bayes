@@ -169,3 +169,66 @@ def mean(components: Mapping[Prior, Fraction], param: str) -> Fraction:
     """Exact posterior mean of one parameter: the weighted mean of a' / (a' + b')."""
     i = _index(param)
     return sum((w * Fraction(pairs[i][0], pairs[i][0] + pairs[i][1]) for pairs, w in components.items()), Fraction(0))
+
+
+def _marginal(components: Mapping[Prior, Fraction], param: str) -> dict[Pair, Fraction]:
+    """Weight of each distinct Beta pair of one parameter: the marginal of a mixture of products is a mixture."""
+    i = _index(param)
+    out: dict[Pair, Fraction] = {}
+    for pairs, w in components.items():
+        out[pairs[i]] = out.get(pairs[i], Fraction(0)) + w
+    return out
+
+
+def beta_cdf_exact(x: Fraction, a: int, b: int) -> Fraction:
+    """P(Beta(a, b) <= x), exact for integers a, b >= 1 and rational x in [0, 1].
+
+    Uses I_x(a, b) = sum_{j=a}^{a+b-1} C(a+b-1, j) x^j (1-x)^(a+b-1-j), the probability that at least a of
+    a+b-1 independent trials of probability x succeed.
+    """
+    if a < 1 or b < 1:
+        raise ValueError(f"beta_cdf_exact needs integers a, b >= 1, got ({a}, {b})")
+    if not 0 <= x <= 1:
+        raise ValueError(f"x must be in [0, 1], got {x}")
+    n = a + b - 1
+    return sum((math.comb(n, j) * x**j * (1 - x) ** (n - j) for j in range(a, n + 1)), Fraction(0))
+
+
+def cdf(components: Mapping[Prior, Fraction], param: str, x: Fraction) -> Fraction:
+    """Exact posterior CDF of one parameter at a rational x: the weighted mean of the Beta CDFs."""
+    return sum((w * beta_cdf_exact(x, a, b) for (a, b), w in _marginal(components, param).items()), Fraction(0))
+
+
+def quantile(components: Mapping[Prior, Fraction], param: str, q: float) -> float:
+    """Posterior quantile of one parameter, by 60 bisection steps on [0, 1] over the float CDF.
+
+    The CDF is computed in floats from the exact weights. A quantile in Fractions would be exact but costs
+    more than 100 s for the fixture (04-RESEARCH), so only the means and the CDF at 1/2 stay rational.
+    Per pair (a, b), the binomial coefficients C(a+b-1, j), j >= a, are converted to floats once; the powers
+    of x and 1 - x are shared by every pair at one x.
+    """
+    if not 0 < q < 1:
+        raise ValueError(f"q must be in (0, 1), got {q}")
+    terms = []  # (weight, n, a, binomial coefficients from j = a to n)
+    for (a, b), w in _marginal(components, param).items():
+        n = a + b - 1
+        terms.append((float(w), n, a, [float(math.comb(n, j)) for j in range(a, n + 1)]))
+    n_max = max(n for _, n, _, _ in terms)
+
+    def cdf_float(x: float) -> float:
+        xp, yp = [1.0], [1.0]  # x^k and (1 - x)^k
+        for _ in range(n_max):
+            xp.append(xp[-1] * x)
+            yp.append(yp[-1] * (1 - x))
+        return sum(
+            w * sum(c * xp[j] * yp[n - j] for j, c in enumerate(coefs, a)) for w, n, a, coefs in terms
+        )
+
+    lo, hi = 0.0, 1.0
+    for _ in range(60):
+        mid = (lo + hi) / 2
+        if cdf_float(mid) < q:
+            lo = mid
+        else:
+            hi = mid
+    return (lo + hi) / 2
