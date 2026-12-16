@@ -136,7 +136,8 @@ describe('la graine rejoue la session entiere (WEB-05, ordre des reglages)', () 
 
 describe('les trois flux de la graine sont independants (D-13)', () => {
   it('trois flux, trois etiquettes distinctes, trois suites distinctes pour une meme graine', () => {
-    const tags = Object.values(STREAM_TAGS)
+    // Les trois flux du module 2 ; truth, deal et play (phase 4) ont leurs propres tests dans rng.test.ts.
+    const tags = (['history', 'match', 'reps'] as const).map((name) => STREAM_TAGS[name])
     expect(new Set(tags).size).toBe(3)
     const draws = (['history', 'match', 'reps'] as const).map((name) => {
       const rng = streamRng(123, name)

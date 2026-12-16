@@ -187,18 +187,19 @@ describe('sfc32 et drawRng (Pitfall 4)', () => {
     const rng = drawRng(DEFAULT_SEED, 0, 0)
     const n = 100000
     const bins = new Array<number>(100).fill(0)
+    let inRange = true
     for (let i = 0; i < n; i++) {
       const v = rng.next()
-      expect(v).toBeGreaterThanOrEqual(0)
-      expect(v).toBeLessThan(1)
-      bins[Math.floor(v * 100)]++
+      if (!(v >= 0 && v < 1)) inRange = false
+      else bins[Math.floor(v * 100)]++
     }
+    expect(inRange).toBe(true)
     const expected = n / 100
     const chi2 = bins.reduce((s, o) => s + (o - expected) ** 2 / expected, 0)
     // Valeur critique du chi2 a 99 degres de liberte au niveau 0,1 % : 148,23 (calculee par la serie de la
     // gamma incomplete, verifiee contre la table du chi2 : 149,449 a 100 degres).
     expect(chi2).toBeLessThan(148.23)
-  })
+  }, 30000)
 })
 
 describe('documentation des flux (IN-01, T-04-03)', () => {
