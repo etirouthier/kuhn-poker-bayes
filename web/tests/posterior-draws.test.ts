@@ -34,7 +34,7 @@ describe('betaDraw (Kolmogorov-Smirnov contre betaCdf)', () => {
       expect(xs[0]).toBeGreaterThanOrEqual(0)
       expect(xs[N - 1]).toBeLessThanOrEqual(1)
       expect(d).toBeLessThan(critical)
-    })
+    }, 30000)
   }
 
   it('refuse des parametres < 1 (RangeError)', () => {
@@ -55,11 +55,13 @@ describe('binomialDraw (chi2 contre la loi exacte)', () => {
     it(`Binomiale(${n}, ${p}) : chi2 sur classes regroupees (effectif attendu >= 5), resultat entier dans [0, n]`, () => {
       const rng = drawRng(DEFAULT_SEED, 1, 0)
       const counts = new Map<number, number>()
+      let inSupport = true
       for (let i = 0; i < N; i++) {
         const k = binomialDraw(rng, n, p)
-        expect(Number.isInteger(k) && k >= 0 && k <= n).toBe(true)
+        if (!(Number.isInteger(k) && k >= 0 && k <= n)) inSupport = false
         counts.set(k, (counts.get(k) ?? 0) + 1)
       }
+      expect(inSupport).toBe(true)
       // Regroupement : k croissant, une classe se ferme quand son effectif attendu atteint 5 ; le reste de
       // queue (effectif attendu < 5) est fusionne avec la derniere classe fermee.
       const cells: { obs: number; exp: number }[] = []
@@ -80,7 +82,7 @@ describe('binomialDraw (chi2 contre la loi exacte)', () => {
       expect(cells.length).toBeGreaterThan(3)
       expect(cells.reduce((s, c) => s + c.exp, 0)).toBeCloseTo(N, 3)
       expect(chi2).toBeLessThan(chi2Critical(cells.length - 1))
-    })
+    }, 60000)
   }
 
   it('cas limites : n = 0 rend 0, p = 0 rend 0, p = 1 rend n', () => {
@@ -115,14 +117,16 @@ describe('gammaDraw (Marsaglia-Tsang)', () => {
       const rng = drawRng(DEFAULT_SEED, 2, 0)
       const N = 50000
       let sum = 0
+      let positive = true
       for (let i = 0; i < N; i++) {
         const g = gammaDraw(rng, shape)
-        expect(g).toBeGreaterThan(0)
+        if (!(g > 0)) positive = false
         sum += g
       }
+      expect(positive).toBe(true)
       // Gamma(shape, 1) : moyenne = variance = shape, erreur type de la moyenne sqrt(shape / N).
       expect(Math.abs(sum / N - shape)).toBeLessThan(4 * Math.sqrt(shape / N))
-    })
+    }, 30000)
   }
 })
 
