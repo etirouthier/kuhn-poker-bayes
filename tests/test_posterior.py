@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
+import itertools
+import random
 import unittest
 from fractions import Fraction
 
 from kuhn_bayes import posterior
-from kuhn_bayes.model import CARDS, Hand
-from kuhn_bayes.posterior import PARAM_ORDER, PRIORS, exact_posterior, mean, sufficient
+from kuhn_bayes.estimate import gibbs
+from kuhn_bayes.model import CARDS, NASH_P2, Hand, nash_p1, simulate, simulate_hand
+from kuhn_bayes.posterior import PARAM_ORDER, PRIORS, assignments, exact_posterior, mean, sufficient
 
 
 def hidden_hands(n1: tuple[int, int, int], n4: tuple[int, int, int]) -> list[Hand]:
@@ -97,6 +100,140 @@ class ExactPosteriorTests(unittest.TestCase):
             exact_posterior([], ((0, 1),) + ((1, 1),) * 5)
         with self.assertRaises(ValueError):
             exact_posterior([], ((1, 1),) * 5)
+
+
+def per_hand_brute_force(hands: list[Hand], prior):
+    """Independent check: 2^H assignments, one candidate card per hidden hand, no grouping by type."""
+    hidden = [h for h in hands if h.hidden]
+    revealed = [h for h in hands if not h.hidden]
+    merged: dict = {}
+    for choice in itertools.product(*([c for c in CARDS if c != h.c2] for h in hidden)):
+        yes = {name: 0 for name in PARAM_ORDER}
+        no = {name: 0 for name in PARAM_ORDER}
+        for h, c in [(h, h.c1) for h in revealed] + list(zip(hidden, choice)):
+            (yes if h.a1 == "mise" else no)[f"theta_{c}"] += 1
+            if h.j1_faces_bet:
+                (yes if h.a3 == "suit" else no)[f"phi_{c}"] += 1
+        pairs = tuple((a + yes[n], b + no[n]) for n, (a, b) in zip(PARAM_ORDER, prior))
+        weight = Fraction(1)
+        for a, b in pairs:
+            weight *= Fraction(posterior._beta_fn(a, b))
+        merged[pairs] = merged.get(pairs, Fraction(0)) + weight
+    total = sum(merged.values())
+    return {pairs: w / total for pairs, w in merged.items()}
+
+
+def simulated(n: int, seed: int) -> list[Hand]:
+    return simulate(n, nash_p1(), NASH_P2, seed)
+
+
+class PropertyTests(unittest.TestCase):
+    def test_type_grouping_equals_hand_by_hand_enumeration(self):
+        hands = hidden_hands((2, 1, 1), (1, 1, 1)) + [Hand("D", "check", "mise", "suit", "R")]
+        for name, prior in PRIORS.items():
+            components, _ = exact_posterior(hands, prior)
+            self.assertEqual(components, per_hand_brute_force(hands, prior), name)
+
+    def test_aggregated_equals_unaggregated_mean_and_cdf_at_one_half(self):
+        hands = hidden_hands((3, 2, 3), (2, 3, 2))
+        for name, prior in PRIORS.items():
+            components, _ = exact_posterior(hands, prior)
+            raw = assignments(hands, prior)
+            total = sum(w for _, w in raw)
+            unaggregated = {}
+            for i, (pairs, w) in enumerate(raw):  # one entry per assignment, never merged
+                unaggregated[(i, pairs)] = w / total
+            for param in PARAM_ORDER:
+                i = PARAM_ORDER.index(param)
+                raw_mean = sum(w * Fraction(p[i][0], p[i][0] + p[i][1]) for (_, p), w in unaggregated.items())
+                raw_cdf = sum(w * posterior.beta_cdf_exact(Fraction(1, 2), *p[i]) for (_, p), w in unaggregated.items())
+                self.assertEqual(mean(components, param), raw_mean, (name, param))
+                self.assertEqual(posterior.cdf(components, param, Fraction(1, 2)), raw_cdf, (name, param))
+
+    def test_without_phi_occasion_phi_keeps_the_prior_pairs_exactly(self):
+        hands = [h for h in simulated(60, 3)]
+        hands = [Hand(h.c2, "mise", "couche", None, None) if h.j1_faces_bet else h for h in hands]
+        self.assertFalse(any(h.j1_faces_bet for h in hands))
+        for name, prior in PRIORS.items():
+            components, _ = exact_posterior(hands, prior)
+            for pairs in components:
+                self.assertEqual(pairs[3:], prior[3:], name)
+
+    def test_permuting_the_hands_changes_no_weight(self):
+        hands = simulated(40, 3)
+        shuffled = list(hands)
+        random.Random(5).shuffle(shuffled)
+        self.assertNotEqual(hands, shuffled)
+        for prior in PRIORS.values():
+            self.assertEqual(exact_posterior(hands, prior), exact_posterior(shuffled, prior))
+
+    def test_mar_swapping_the_hidden_card_changes_no_weight(self):
+        # Full-information deals: the true card of J1 is known to the test, hidden from the oracle when J1 folds.
+        rng = random.Random(0)
+        full = []
+        for _ in range(40):
+            peek = random.Random()
+            peek.setstate(rng.getstate())
+            c1, _c2 = peek.sample(CARDS, 2)  # the draw simulate_hand is about to make
+            full.append((c1, simulate_hand(nash_p1(), NASH_P2, rng)))
+        self.assertTrue(any(h.hidden for _, h in full))
+
+        def observe(swap: bool) -> list[Hand]:
+            """The record J2 keeps: J1's card only at showdown. `swap` gives J1 the other candidate on a fold."""
+            out = []
+            for c1, h in full:
+                held = next(c for c in CARDS if c not in (c1, h.c2)) if swap and h.hidden else c1
+                out.append(Hand(h.c2, h.a1, h.a2, h.a3, None if h.hidden else held))
+            return out
+
+        self.assertTrue(all(c1 != h.c2 for c1, h in full))
+        for prior in PRIORS.values():
+            self.assertEqual(exact_posterior(observe(False), prior), exact_posterior(observe(True), prior))
+        _, n_hidden = sufficient(observe(True))
+        self.assertEqual(sum(n_hidden.values()), sum(h.hidden for _, h in full))
+
+    def test_agrees_with_gibbs_under_the_uniform_prior(self):
+        hands = simulated(40, 0)
+        components, _ = exact_posterior(hands, PRIORS["flat"])
+        samples = gibbs(hands, iterations=3000, burn_in=500, a=1, b=1, seed=0)
+        for param in PARAM_ORDER:
+            kind, card = param.split("_")
+            values = [(theta if kind == "theta" else phi)[card] for theta, phi in samples]
+            self.assertAlmostEqual(sum(values) / len(values), float(mean(components, param)), delta=0.02, msg=param)
+
+
+class CdfQuantileTests(unittest.TestCase):
+    def test_beta_cdf_exact_known_values(self):
+        half = Fraction(1, 2)
+        self.assertEqual(posterior.beta_cdf_exact(Fraction(1, 3), 1, 1), Fraction(1, 3))
+        self.assertEqual(posterior.beta_cdf_exact(half, 2, 2), half)
+        self.assertEqual(posterior.beta_cdf_exact(half, 1, 3), Fraction(7, 8))
+        self.assertEqual(posterior.beta_cdf_exact(half, 3, 1), Fraction(1, 8))
+        self.assertEqual(posterior.beta_cdf_exact(Fraction(0), 2, 5), 0)
+        self.assertEqual(posterior.beta_cdf_exact(Fraction(1), 2, 5), 1)
+
+    def test_quantile_of_a_uniform_is_its_level(self):
+        components, _ = exact_posterior([], PRIORS["flat"])
+        for q in (0.025, 0.5, 0.975):
+            self.assertAlmostEqual(posterior.quantile(components, "theta_V", q), q, delta=1e-12)
+
+    def test_cdf_is_a_probability_and_quantiles_bracket_the_mean(self):
+        hands = simulated(40, 3)
+        for prior in PRIORS.values():
+            components, _ = exact_posterior(hands, prior)
+            for param in PARAM_ORDER:
+                value = posterior.cdf(components, param, Fraction(1, 2))
+                self.assertTrue(0 <= value <= 1, param)
+                lo = posterior.quantile(components, param, 0.025)
+                hi = posterior.quantile(components, param, 0.975)
+                self.assertTrue(0 <= lo < float(mean(components, param)) < hi <= 1, (param, lo, hi))
+
+    def test_quantile_inverts_the_float_cdf(self):
+        hands = simulated(40, 3)
+        components, _ = exact_posterior(hands, PRIORS["spec"])
+        for q in (0.025, 0.975):
+            x = posterior.quantile(components, "theta_R", q)
+            self.assertAlmostEqual(float(posterior.cdf(components, "theta_R", Fraction(x))), q, delta=1e-9)
 
 
 if __name__ == "__main__":
