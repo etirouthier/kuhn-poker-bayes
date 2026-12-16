@@ -22,6 +22,7 @@ import type { Card } from '../core/kuhn/network'
 import type { A2 } from '../core/kuhn/payoff'
 import { PATTERN_SLOTS, countPatterns, type PatternCounts } from '../core/learn/patterns'
 import type { HandScript } from '../core/match/script'
+import { cumulative } from '../core/match/stats'
 import { actionValuesAt, type ActionValueEntry } from '../core/posterior/actionValue'
 import { posteriorAt, type PosteriorResult } from '../core/posterior/posterior'
 import { openStageTwo, resolveStageTwo, stageTwoScripts } from '../core/posterior/session'
@@ -56,6 +57,8 @@ const defaults = () => ({
   deal: 0,
   /** Nombre de mains du posterior qui a servi aux valeurs affichees (`live.ev.after`). */
   valuesHands: 0,
+  /** Main choisie par le curseur du gain (de 1 au nombre de mains terminees) ; 0 tant qu'aucune main n'est terminee. */
+  gainCursor: 0,
 })
 
 export const play = $state(defaults())
@@ -106,6 +109,23 @@ export function nashGains(): readonly number[] {
 export function cumulativeGains(): { you: number; nash: number; hands: number } {
   const sum = (xs: readonly number[]): number => xs.reduce((a, b) => a + b, 0)
   return { you: sum(gains.you), nash: sum(gains.nash), hands: gains.you.length }
+}
+
+/**
+ * Gains cumules entiers de l'apprenant et de Nash sur les memes donnes : une valeur par main terminee, `you[k - 1]` est le cumul
+ * apres la main `k` (la serie ne contient pas le zero d'avant la main 1). Seuls des gains REALISES : aucune esperance sous la vraie
+ * CPD de J1 n'existe dans ce module (Pitfall 8, T-04-27).
+ */
+export function gainSeries(): { you: number[]; nash: number[] } {
+  return { you: cumulative(gains.you).slice(1), nash: cumulative(gains.nash).slice(1) }
+}
+
+/** Choisit la main du curseur du gain (1 a `mains terminees`) ; hors de ce domaine : `RangeError`, l'etat ne change pas. */
+export function setGainCursor(k: number): void {
+  if (!Number.isInteger(k) || k < 1 || k > gains.you.length) {
+    throw new RangeError(`setGainCursor : ${String(k)} hors de 1..${gains.you.length}`)
+  }
+  play.gainCursor = k
 }
 
 /** Nombre total de mains du posterior courant : l'etape 1 jusqu'a la position du lecteur, plus les mains jouees. */
@@ -287,6 +307,8 @@ export function decide(a2: A2): void {
   gains.you.push(resolved.played.j2)
   gains.nash.push(resolved.nash.j2)
   gains = { you: gains.you, nash: gains.nash }
+  // Le curseur du gain revient sur la derniere main terminee : la courbe montre toujours la partie jusqu'ici.
+  play.gainCursor = gains.you.length
   statsVersion += 1
   play.last = {
     a2,
