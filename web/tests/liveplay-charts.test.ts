@@ -2,10 +2,13 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { render } from 'svelte/server'
+import { CARDS, legalA2 } from '../src/core/kuhn/network'
+import { PATTERN_SLOTS } from '../src/core/learn/patterns'
 import { cumulative } from '../src/core/match/stats'
+import { actionValuesAt, type ActionValueEntry } from '../src/core/posterior/actionValue'
 import { en } from '../src/i18n/en'
 import { fr } from '../src/i18n/fr'
-import { resetLive } from '../src/state/live.svelte'
+import { live, resetLive } from '../src/state/live.svelte'
 import {
   decide,
   gainSeries,
@@ -19,8 +22,11 @@ import {
   setGainCursor,
 } from '../src/state/liveplay.svelte'
 import { setLocale } from '../src/state/locale.svelte'
+import { payoffBounds } from '../src/ui/charts/actionAxis'
 import { integerTicks, niceTicks, tickLabel } from '../src/ui/charts/scale'
+import ActionIntervals from '../src/ui/ActionIntervals.svelte'
 import LivePlay from '../src/ui/LivePlay.svelte'
+import { unmarkedFloats } from './live-marks'
 
 // Graphiques de l'etape 2 (plan 04-12) : courbe du gain cumule de l'apprenant contre Nash (D-15) et graphique des valeurs d'action
 // (D-13, D-20). Rendu serveur de la section #jouer-j2 : le module lit son propre store.
@@ -262,5 +268,199 @@ describe('LiveGainCurve dans #live-gain (D-15, LIVE-05)', () => {
       expect(attr(tagOf(out, `lv-gain-line-${id}`), 'points')!.split(' ').length, id).toBeLessThanOrEqual(2 * 360 + 2)
     }
     expect(attr(tagOf(out, 'lv-gain-scrub'), 'max')).toBe('2100')
+  })
+})
+
+// ---- Graphique et table des valeurs d'action (LIVE-06, D-13, D-20) ----
+
+const A1S = ['mise', 'check'] as const
+
+/** Valeurs du moteur pour une situation (prior seul, graine par defaut), dans l'ordre de `legalA2`. */
+function entriesOf(c2: (typeof CARDS)[number], a1: (typeof A1S)[number]): ActionValueEntry[] {
+  return actionValuesAt(new Array<number>(PATTERN_SLOTS).fill(0), 'spec', live.seed, c2, a1)
+}
+
+function chartOf(
+  c2: (typeof CARDS)[number],
+  a1: (typeof A1S)[number],
+  entries: ActionValueEntry[] | null = entriesOf(c2, a1),
+): string {
+  return render(ActionIntervals, { props: { legal: legalA2(a1), entries, hand: 7 } }).body
+}
+
+/** Balisage du groupe d'une ligne du graphique (un `<g>` sans `<g>` imbrique). */
+function rowOf(markup: string, action: string): string {
+  const m = new RegExp(`<g\\b[^>]*data-testid="lv-ev-chart-row-${action}"[^>]*>(.*?)</g>`, 's').exec(markup)
+  if (m === null) throw new Error(`ligne ${action} absente du graphique`)
+  return m[0]
+}
+
+/** Forme d'une ligne : ni texte, ni coordonnee, ni attribut data-* ou aria-* ; il ne reste que les elements et leurs classes. */
+const shapeOf = (markup: string): string =>
+  markup
+    .replace(/<!--[\s\S]*?-->/g, '')
+    .replace(/\s(?:data-[\w-]+|aria-[\w-]+|id|x|y|cx|cy|x1|x2|y1|y2|r|text-anchor)="[^"]*"/g, '')
+    .replace(/>[^<]+</g, '><')
+
+describe('payoffBounds : les bornes de l\'axe viennent du moteur de paiement (D-13)', () => {
+  it('le gain net de J2 va de -2 a +2 sur les feuilles du jeu', () => {
+    expect(payoffBounds()).toEqual({ min: -2, max: 2 })
+  })
+})
+
+describe('ActionIntervals : une ligne par action, sur un axe commun (LIVE-06, D-13)', () => {
+  it('graphique role="img" de 360 x 152 avec son alternative (niveau, bornes), table equivalente toujours visible', () => {
+    const out = chartOf('D', 'check')
+    const tag = /<svg\b[^>]*data-testid="lv-ev-chart"[^>]*>/.exec(out)![0]
+    expect(tag).toContain('role="img"')
+    expect(tag).toContain('viewBox="0 0 360 152"')
+    const alt = fr['live.ev.chart.alt'].replace('{level}', '95 %').replace('{min}', '−2').replace('{max}', '2')
+    expect(out).toContain(alt)
+    expect(attr(tag, 'aria-labelledby')).toBeTruthy()
+    expect(out).toContain('data-testid="lv-ev-table"')
+    expect(out).toContain(fr['live.ev.caption'].replace('{k}', '7'))
+  })
+
+  it('une ligne par action legale, dans l\'ordre de legalA2, jamais triee, pour les six situations', () => {
+    for (const c2 of CARDS) {
+      for (const a1 of A1S) {
+        const out = chartOf(c2, a1)
+        const legal = legalA2(a1)
+        const at = legal.map((action) => out.indexOf(`data-testid="lv-ev-chart-row-${action}"`))
+        expect(at.every((i) => i > -1), `${c2} ${a1}`).toBe(true)
+        expect(at[0]!, `${c2} ${a1}`).toBeLessThan(at[1]!)
+        const rows = legal.map((action) => out.indexOf(`data-testid="lv-ev-row-${action}"`))
+        expect(rows[0]!, `table ${c2} ${a1}`).toBeGreaterThan(-1)
+        expect(rows[0]!, `table ${c2} ${a1}`).toBeLessThan(rows[1]!)
+        expect(out.match(/data-testid="lv-ev-chart-row-/g)).toHaveLength(2)
+      }
+    }
+  })
+
+  it('les deux lignes d\'une meme nature ont la meme forme : memes elements, memes classes, aucun gras, aucune teinte', () => {
+    for (const c2 of CARDS) {
+      for (const a1 of A1S) {
+        const entries = entriesOf(c2, a1)
+        const out = chartOf(c2, a1)
+        const [first, second] = legalA2(a1).map((action) => rowOf(out, action)) as [string, string]
+        if (entries[0]!.kind === entries[1]!.kind) expect(shapeOf(first), `${c2} ${a1}`).toBe(shapeOf(second))
+        for (const row of [first, second]) {
+          expect(row).not.toMatch(/font-weight|<tspan|fill="|stroke="|aria-current|<strong|<b[\s>]/)
+        }
+      }
+    }
+  })
+
+  it('une valeur constante est un disque sans barre ni capuchon ; une valeur tiree a un disque, une barre et deux capuchons', () => {
+    // (V, mise) : deux constantes ; (D, check) : deux valeurs tirees ; (V, check) : check constant, mise tiree.
+    for (const action of legalA2('mise')) {
+      const row = rowOf(chartOf('V', 'mise'), action)
+      expect((row.match(/<circle\b/g) ?? []).length, `V mise ${action}`).toBe(1)
+      expect(row, `V mise ${action}`).not.toContain('class="bar"')
+      expect(row, `V mise ${action}`).not.toContain('class="cap"')
+    }
+    for (const action of legalA2('check')) {
+      const row = rowOf(chartOf('D', 'check'), action)
+      expect((row.match(/<circle\b/g) ?? []).length, `D check ${action}`).toBe(1)
+      expect((row.match(/class="bar"/g) ?? []).length, `D check ${action}`).toBe(1)
+      expect((row.match(/class="cap"/g) ?? []).length, `D check ${action}`).toBe(2)
+    }
+    const mixed = chartOf('V', 'check')
+    expect(rowOf(mixed, 'check')).not.toContain('class="bar"')
+    expect(rowOf(mixed, 'mise')).toContain('class="bar"')
+  })
+
+  it('l\'axe commun va du gain minimal au gain maximal : le disque d\'une constante est a l\'abscisse de son gain, sur les deux lignes', () => {
+    const { min, max } = payoffBounds()
+    const out = chartOf('R', 'mise')
+    const cx = (action: string): number => Number(attr(/<circle\b[^>]*>/.exec(rowOf(out, action))![0], 'cx'))
+    // (R, mise) : suit = +2 (borne haute), couche = -1 : meme echelle, donc suit est a droite de couche.
+    expect(cx('suit')).toBeGreaterThan(cx('couche'))
+    const ticks = [...out.matchAll(/<line\b[^>]*data-testid="lv-ev-chart-tick-(-?\d+)"[^>]*>/g)].map(
+      (m) => [Number(m[1]), Number(attr(m[0], 'x1'))] as const,
+    )
+    expect(ticks.map(([v]) => v)).toEqual(Array.from({ length: max - min + 1 }, (_, i) => min + i))
+    const x = new Map(ticks)
+    expect(cx('suit')).toBeCloseTo(x.get(2)!, 1)
+    expect(cx('couche')).toBeCloseTo(x.get(-1)!, 1)
+  })
+
+  it('la table : une ligne par action, les nombres tires portent leur methode, les constantes sont des Frac exacts', () => {
+    const out = chartOf('V', 'check')
+    const table = out.slice(out.indexOf('data-testid="lv-ev-table"'))
+    const entries = entriesOf('V', 'check')
+    const constant = entries.find((e) => e.kind === 'constant')
+    const drawn = entries.find((e) => e.kind === 'posterior')
+    if (constant?.kind !== 'constant' || drawn?.kind !== 'posterior') throw new Error('situation attendue : une constante et une valeur tiree')
+    const cMean = tagOf(table, `lv-evt-${constant.action}-mean`)
+    expect(attr(cMean, 'data-kind')).toBe('exact')
+    expect(attr(cMean, 'data-value')).toBe(constant.value.toString())
+    expect(table).not.toContain(`data-testid="lv-evt-${constant.action}-lo"`)
+    const dMean = tagOf(table, `lv-evt-${drawn.action}-mean`)
+    expect(attr(dMean, 'data-method')).toBe(drawn.method)
+    expect(Number(attr(dMean, 'data-value'))).toBe(drawn.mean)
+    expect(Number(attr(tagOf(table, `lv-evt-${drawn.action}-lo`), 'data-value'))).toBe(drawn.lo)
+    expect(Number(attr(tagOf(table, `lv-evt-${drawn.action}-hi`), 'data-value'))).toBe(drawn.hi)
+    expect(attr(tagOf(table, `lv-evt-${drawn.action}-lo`), 'data-method')).toBe(drawn.method)
+    expect(unmarkedFloats(out)).toEqual([])
+    // En-tetes : action, valeur moyenne, borne basse, borne haute ; pastille de methode pleine dans l'en-tete quand une valeur est tiree.
+    for (const key of ['net.A2.step', 'live.ev.mean', 'live.col.lo', 'live.col.hi'] as const) expect(textOf(table)).toContain(fr[key])
+    expect(table).toContain('data-testid="lv-method-badge"')
+  })
+
+  it('deux constantes : aucune pastille de methode pleine, aucun nombre non marque', () => {
+    const out = chartOf('V', 'mise')
+    expect(out).not.toContain('data-testid="lv-method-badge"')
+    expect(unmarkedFloats(out)).toEqual([])
+  })
+
+  it('valeurs non calculees : « aucune donnee » dans la table, jamais 0, aucun disque dans le graphique', () => {
+    const out = chartOf('D', 'check', null)
+    expect(textOf(out.slice(out.indexOf('data-testid="lv-ev-table"')))).toContain(fr['est.nodata'])
+    expect(out).not.toContain('<circle')
+    expect(out).not.toContain('NaN')
+  })
+
+  it('aucun <text> du SVG n\'ecrit une valeur du posterior : un mot d\'action, « aucune donnee » ou une graduation', () => {
+    const { min, max } = payoffBounds()
+    for (const lang of ['fr', 'en'] as const) {
+      setLocale(lang)
+      const dict = lang === 'fr' ? fr : en
+      const norm = (x: string): string => x.replace(/\s+/g, ' ')
+      const allowed = new Set<string>([norm(dict['est.nodata'])])
+      for (const a of ['suit', 'couche', 'check', 'mise'] as const) allowed.add(norm(dict[`action.${a}`]))
+      for (let v = min; v <= max; v++) allowed.add(norm(tickLabel(v, lang)))
+      for (const c2 of CARDS) {
+        for (const a1 of A1S) {
+          for (const entries of [entriesOf(c2, a1), null]) {
+            const texts = svgTexts(chartOf(c2, a1, entries), 'lv-ev-chart')
+            expect(texts.length).toBeGreaterThan(0)
+            for (const text of texts) expect(allowed.has(text), `<text> « ${text} » (${lang} ${c2} ${a1})`).toBe(true)
+          }
+        }
+      }
+    }
+  })
+
+  it('le source n\'a ni tri, ni formateur de nombre, ni mot de comparaison', () => {
+    const code = readFileSync(join(SRC, 'ui/ActionIntervals.svelte'), 'utf8')
+    expect(code).not.toMatch(/\.sort\(|toSorted\(|\.reverse\(/)
+    expect(code).not.toMatch(/toFixed|toLocale|Intl\.|formatFloat\(/)
+    expect(code).not.toMatch(/best|meilleur|recommand|<strong|<b>/i)
+    expect(code).not.toContain('--accent')
+  })
+})
+
+describe('ActionIntervals dans la main en cours (LIVE-06)', () => {
+  it('sous les deux cartes, pendant la decision : le graphique et la table, avec les valeurs du store', async () => {
+    await playReady()
+    const out = html()
+    expect(out.indexOf('data-testid="lv-ev-chart"')).toBeGreaterThan(out.indexOf('data-testid="lv-ev-cards"'))
+    const legal = play.current!.legal
+    const table = out.slice(out.indexOf('data-testid="lv-ev-table"'))
+    for (const action of legal) expect(table).toContain(`data-testid="lv-ev-row-${action}"`)
+    expect(table.match(/data-testid="lv-ev-row-/g)).toHaveLength(2)
+    expect(out).toContain(fr['live.ev.caption'].replace('{k}', '1'))
+    expect(unmarkedFloats(out)).toEqual([])
   })
 })
