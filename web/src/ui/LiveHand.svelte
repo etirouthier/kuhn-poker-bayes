@@ -1,0 +1,343 @@
+<script lang="ts">
+  /**
+   * Sous-section #live-main (LIVE-05, LIVE-06, D-12 a D-14) : la main en cours de l'etape 2. Gabarit de `PlayableHand` (siege de J1
+   * de dos, carte de J2, jeton d'action de J1) sans profil de J1 : il est cache. Deux `ActionValueCard` dans l'ordre de
+   * `legalA2(a1)`, jamais triees ; choisir une action joue la main. Apres la decision : reponse de J1, resultat, gain net entier
+   * (`Frac`) ; la carte de J1 n'est dans le DOM qu'a l'abattage, sinon `live.hand.c1.hidden` seul (T-04-23).
+   * Aucun nombre maximal de mains : « Main suivante » n'est jamais desactivee par un plafond. Les nombres viennent du store.
+   * Le focus passe sur « Main suivante » apres la decision, puis sur le premier bouton d'action a la main suivante.
+   */
+  import { tick } from 'svelte'
+  import { Rational } from '../core/num/rational'
+  import type { A2 } from '../core/kuhn/payoff'
+  import { CREDIBLE_LEVEL } from '../core/posterior/constants'
+  import { currentValues, decide, nextHand, play, postHands } from '../state/liveplay.svelte'
+  import { locale, t } from '../state/locale.svelte'
+  import ActionValueCard from './ActionValueCard.svelte'
+  import { formatCount, formatLevel } from './format'
+  import Frac from './Frac.svelte'
+
+  let root: HTMLElement | undefined = $state()
+
+  const current = $derived(play.current)
+  const last = $derived(play.last)
+  const values = $derived(currentValues())
+  const lang = $derived(locale.lang)
+  /** Un calcul en erreur n'empeche pas de jouer : la decision ne depend pas des valeurs. */
+  const ready = $derived(values !== null || play.error !== null)
+  const deciding = $derived(play.phase === 'deciding')
+
+  const resultKey = $derived.by(() => {
+    if (last === null || current === null) return null
+    if (current.a1 === 'mise' && last.a2 === 'couche') return 'hand.result.j2fold' as const
+    if (last.a2 === 'mise' && last.a3 === 'couche') return 'hand.result.j1fold' as const
+    return 'hand.result.showdown' as const
+  })
+
+  async function choose(a2: A2): Promise<void> {
+    if (!deciding) return
+    decide(a2)
+    await tick()
+    root?.querySelector<HTMLElement>('[data-testid="lv-next-hand"]')?.focus()
+  }
+
+  async function again(): Promise<void> {
+    nextHand()
+    await tick()
+    root?.querySelector<HTMLElement>('[data-testid^="lv-a2-"]')?.focus()
+  }
+</script>
+
+<div class="hand" data-testid="lv-hand" data-phase={play.phase} data-hand={play.hand} bind:this={root}>
+  {#if current !== null}
+    <p class="count" data-testid="lv-hand-count">
+      {t('live.play.count', { k: formatCount(play.hand, lang), n: formatCount(postHands(), lang) })}
+    </p>
+
+    <div class="poker">
+      <div class="felt">
+        <div class="seat" role="group" aria-label={t('player.j1.long')}>
+          <span class="seat-label">{t('hand.j1card')}</span>
+          {#if last !== null && last.shownC1 !== null}
+            <div
+              class="face-card"
+              role="img"
+              aria-label={t(`card.${last.shownC1}.name`)}
+              data-testid="lv-hand-c1"
+              data-face="shown"
+              data-card={last.shownC1}
+            >
+              <span class="glyph" aria-hidden="true">{t(`card.${last.shownC1}.short`)}</span>
+              <span class="name" aria-hidden="true">{t(`card.${last.shownC1}.name`)}</span>
+            </div>
+          {:else}
+            <div class="back" role="img" aria-label={t('hand.j1card.hidden')} data-testid="lv-hand-c1" data-face="hidden">
+              <span class="mark" aria-hidden="true">?</span>
+            </div>
+          {/if}
+        </div>
+
+        <div class="center">
+          <span class="chip" data-testid="lv-hand-a1" data-action={current.a1}>
+            <svg class="token" viewBox="0 0 24 24" width="12" height="12" aria-hidden="true" focusable="false">
+              <circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2" />
+              <circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2" />
+            </svg>
+            <span class="text">{t(`action.${current.a1}`)}</span>
+          </span>
+        </div>
+
+        <div class="seat" role="group" aria-label={t('player.j2.long')}>
+          <span class="seat-label">{t('hand.you')}</span>
+          <div
+            class="face-card"
+            role="img"
+            aria-label={t(`card.${current.c2}.name`)}
+            data-testid="lv-hand-c2"
+            data-card={current.c2}
+          >
+            <span class="glyph" aria-hidden="true">{t(`card.${current.c2}.short`)}</span>
+            <span class="name" aria-hidden="true">{t(`card.${current.c2}.name`)}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <p class="step">{t('hand.a1', { action: t(`action.${current.a1}`) })}</p>
+    <p class="def">{t('live.ev.def', { level: formatLevel(CREDIBLE_LEVEL, lang) })}</p>
+    {#if values !== null}
+      <p class="after" data-testid="lv-ev-after">{t('live.ev.after', { n: formatCount(play.valuesHands, lang) })}</p>
+    {/if}
+    <p class="step" id="lv-hand-choose">{t('hand.choose')}</p>
+
+    <div
+      class="cards"
+      role="group"
+      aria-labelledby="lv-hand-choose"
+      aria-busy={play.busy ? 'true' : 'false'}
+      data-testid="lv-ev-cards"
+    >
+      {#each current.legal as action (action)}
+        <ActionValueCard
+          {action}
+          entry={values?.find((entry) => entry.action === action) ?? null}
+          disabled={!deciding || !ready}
+          onplay={choose}
+        />
+      {/each}
+    </div>
+
+    {#if play.error !== null}
+      <p class="error" role="alert" data-testid="lv-play-error">{t('live.err.compute', { k: formatCount(play.error.hand, lang) })}</p>
+    {/if}
+
+    {#if last !== null && resultKey !== null}
+      {#if last.a3 !== null}
+        <p class="step" data-testid="lv-hand-reply">{t('hand.reply', { action: t(`action.${last.a3}`) })}</p>
+      {/if}
+      <div class="result" data-testid="lv-hand-result" data-j2={last.j2}>
+        <p class="outcome">{t(resultKey)}</p>
+        <p class="gain">
+          {t('hand.gain')}
+          <span data-testid="lv-hand-gain" data-kind="exact" data-value={String(last.j2)}>
+            <Frac value={Rational.of(last.j2)} signed />
+          </span>
+        </p>
+        {#if last.shownC1 === null}
+          <p class="hidden-note">{t('live.hand.c1.hidden')}</p>
+        {/if}
+      </div>
+      <div class="row">
+        <button type="button" class="btn primary" data-testid="lv-next-hand" onclick={again}>{t('live.play.next')}</button>
+      </div>
+    {/if}
+  {/if}
+</div>
+
+<style>
+  .hand {
+    margin-top: var(--space-md);
+  }
+  .count {
+    margin: 0 0 var(--space-md);
+    font-size: var(--size-label);
+    line-height: var(--lh-label);
+    color: var(--text-muted);
+  }
+  .poker {
+    max-width: 560px;
+  }
+  .felt {
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-lg);
+    width: 100%;
+    padding: var(--space-lg);
+    background: var(--felt);
+    border: 2px solid var(--felt-border);
+    border-radius: var(--radius-felt);
+  }
+  .seat {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-sm);
+  }
+  .seat-label {
+    font-size: var(--size-label);
+    font-weight: var(--weight-semibold);
+    line-height: var(--lh-label);
+  }
+  .center {
+    display: flex;
+    justify-content: center;
+  }
+  /* Dos de carte : hachures diagonales de 2 px tous les 8 px, « ? » sur disque blanc (comme PlayableHand). */
+  .back {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    width: 64px;
+    height: 96px;
+    background: repeating-linear-gradient(45deg, var(--surface) 0 6px, var(--border-strong) 6px 8px);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-card);
+  }
+  .mark {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: var(--surface);
+    color: var(--text-muted);
+    font-size: var(--size-display);
+    font-weight: var(--weight-semibold);
+    line-height: var(--lh-heading);
+  }
+  .face-card {
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: 64px;
+    height: 96px;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-card);
+    background: var(--surface);
+    color: var(--text);
+  }
+  .glyph {
+    font-size: var(--size-display);
+    font-weight: var(--weight-semibold);
+    line-height: var(--lh-heading);
+  }
+  .name {
+    font-size: var(--size-label);
+    line-height: var(--lh-label);
+  }
+  /* Pastille de l'action de J1 : non interactive. */
+  .chip {
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-sm);
+    min-width: 96px;
+    min-height: var(--touch-min);
+    padding: 0 var(--space-md);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-pill);
+    background: var(--surface);
+    color: var(--text);
+  }
+  .chip .text {
+    font-weight: var(--weight-semibold);
+  }
+  .step {
+    margin: var(--space-md) 0 var(--space-xs);
+  }
+  .def,
+  .after {
+    margin: 0 0 var(--space-sm);
+    font-size: var(--size-label);
+    line-height: var(--lh-label);
+    color: var(--text-muted);
+  }
+  .cards {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-md);
+    margin-top: var(--space-sm);
+  }
+  .error {
+    margin: var(--space-md) 0 0;
+    padding: var(--space-sm) var(--space-md);
+    border: 2px solid var(--warning-border);
+    border-radius: var(--radius-card);
+    background: var(--warning-soft);
+  }
+  .result {
+    margin-top: var(--space-md);
+  }
+  .result p {
+    margin: 0 0 var(--space-xs);
+  }
+  .outcome {
+    font-weight: var(--weight-semibold);
+  }
+  .gain {
+    font-size: var(--size-heading);
+    font-weight: var(--weight-semibold);
+    line-height: var(--lh-heading);
+  }
+  .hidden-note {
+    font-size: var(--size-label);
+    line-height: var(--lh-label);
+    color: var(--text-muted);
+  }
+  .row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-md);
+    margin-top: var(--space-md);
+  }
+  .btn {
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 96px;
+    min-height: var(--touch-min);
+    padding: 0 var(--space-md);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-pill);
+    background: var(--surface);
+    color: var(--text);
+    font: inherit;
+    text-align: center;
+    cursor: pointer;
+  }
+  .btn.primary {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: var(--surface);
+    font-weight: var(--weight-semibold);
+  }
+  .btn:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  @media (max-width: 479px) {
+    .back,
+    .face-card {
+      width: 56px;
+      height: 84px;
+    }
+  }
+</style>
