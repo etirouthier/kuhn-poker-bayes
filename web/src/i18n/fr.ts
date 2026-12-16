@@ -709,11 +709,208 @@ export const fr = {
   'mt.deal.draw': 'tirage au hasard entre deux actions égales',
   'mt.status.match': 'Match recalculé : {n} donnes.',
 
-  // Module 3 (04-UI-SPEC) : méthode de calcul et vraie valeur.
+  // Module 3 (04-UI-SPEC, catalogue bilingue de la phase 4) : toutes les clés `live.*` et les deux liens de navigation.
+  // Navigation et sections
+  'nav.live': 'Apprentissage',
+  'nav.liveplay': 'Jouer J2',
+  'live.title': 'Apprentissage en ligne : un J1 caché',
+  'live.lead':
+    'Un J1 a été tiré au hasard et vous ne le voyez pas. Avant la première main, vous choisissez ce que vous croyez de lui : c’est le prior. Main après main, le posterior corrige cette croyance. D’abord J2 suit une stratégie fixe et vous regardez ; ensuite c’est vous qui jouez J2.',
+  'live.nav.aria': 'Parties du module Apprentissage en ligne',
+  'live.nav.setup': 'Réglages',
+  'live.nav.obs': 'Observation',
+  'live.nav.hand': 'Main en cours',
+  'live.nav.post': 'Posterior',
+  'live.nav.gain': 'Gain',
+  'live.busy': 'Calcul du posterior jusqu’à la main {k}…',
+
+  // Réglages : J1 caché, prior, graine
+  'live.setup.title': 'Le J1 caché et votre prior',
+  'live.truth.lead':
+    'Chacune des six probabilités de J1 est tirée au hasard dans une loi Bêta, indépendamment des autres. Ces lois favorisent un J1 qui ressemble à un joueur : peu de mises avec le Valet, souvent avec le Roi, un suivi surtout avec le Roi. Vous ne voyez pas ce tirage tant que vous ne le demandez pas.',
+  'live.prior.group': 'Choix du prior',
+  'live.prior.spec': 'Loi de génération',
+  'live.prior.spec.why': 'Le prior bien spécifié : c’est la loi qui a tiré J1. Ses intervalles sont calibrés.',
+  'live.prior.flat': 'Uniforme',
+  'live.prior.flat.why':
+    '« Je ne sais rien » : la même Bêta({a}, {b}) pour chaque paramètre, plus large que la loi de génération.',
+  'live.prior.wrong': 'Trop confiant et décalé',
+  'live.prior.wrong.why':
+    'Un J1 qui ne mise et ne suit qu’avec le Roi, avec beaucoup de certitude. Ce n’est pas la loi qui a tiré J1 : le posterior part loin de la vraie valeur, et vous mesurez combien de mains il faut pour le corriger, s’il y arrive.',
+  'live.prior.table.caption': 'Lois a priori des six paramètres pour le prior choisi',
+  'live.col.prior': 'Loi a priori',
+  'live.col.priormean': 'Moyenne a priori',
+  'live.col.strength': 'Force (a + b)',
+  'live.beta': 'Bêta({a}, {b})',
+  'live.prior.note':
+    'Chaque loi a priori est une Bêta : a et b se lisent comme des mains imaginaires, a où J1 fait ce coup, b où il ne le fait pas. Après chaque main, le posterior reste un mélange de Bêta. Les moyennes a priori sont des fractions exactes ; elles ne suivent pas les nombres du posterior (voir plus bas).',
+  'live.seed.hint': 'Même graine : même J1, mêmes mains observées, mêmes donnes.',
+  'live.seed.new': 'Nouveau J1',
+  'live.seed.changed':
+    'Nouvelle graine : {seed}. J1 est tiré de nouveau et reste caché ; l’observation repart de la main 0.',
+  'live.prior.changed': 'Prior choisi : {prior}. J1 et les mains sont les mêmes ; le posterior repart de la main 0.',
+  'live.locked':
+    'Le J1, la graine et le prior sont verrouillés pendant la partie : recommencez la partie pour les changer.',
+
+  // Révélation de J1
+  'live.reveal.run': 'Révéler J1',
+  'live.reveal.done': 'J1 est révélé : sa vraie CPD est marquée sur chaque graphique. Vous pouvez continuer.',
+  'live.reveal.title': 'La vraie CPD de J1 et le posterior',
+  'live.reveal.at': 'Posterior après {n} mains.',
+  'live.reveal.in': '{param} : la vraie valeur, {true}, est dans l’intervalle à {level} {interval}.',
+  'live.reveal.out': '{param} : la vraie valeur, {true}, est hors de l’intervalle à {level} {interval}.',
+  'live.reveal.since': 'Elle reste dans l’intervalle à chaque main depuis la main {k}.',
+  'live.reveal.count': '{k} des {n} paramètres ont leur vraie valeur dans l’intervalle à {level}.',
+  'live.reveal.expect.spec':
+    'Avec le prior bien spécifié, un intervalle à {level} manque la vraie valeur {miss} fois sur 100 en moyenne sur les J1 tirés de la loi de génération, pas pour chaque J1 : une vraie valeur très proche de 0 ou de 1 sort plus souvent de son intervalle. En manquer un de temps en temps n’est pas un bogue.',
+  'live.reveal.expect.other':
+    'Ce prior n’est pas celui qui a tiré J1 : un intervalle à {level} peut manquer la vraie valeur plus souvent que {miss} fois sur 100.',
+  'live.reveal.edge':
+    'Un intervalle qui laisse de côté 0 ou 1 n’est pas un bogue : une loi Bêta ne met aucune masse en 0 ni en 1, même quand la vraie valeur en est très proche.',
+  'live.truth.kind': 'valeur tirée (≈, arrondie à l’affichage)',
+  'live.truth.kind.note':
+    'La vraie valeur est le nombre qui a servi à jouer J1 ; seul son affichage est arrondi. Ce n’est pas une estimation.',
+  'live.col.truth': 'Vraie valeur',
+  'live.col.inside': 'Dans l’intervalle',
+  'live.inside.yes': 'oui',
+  'live.inside.no': 'non',
+
+  // Étape 1 : observation
+  'live.obs.title': 'Étape 1 : observer sans jouer',
+  'live.obs.lead':
+    'J2 suit la stratégie de Nash et ne change rien. À chaque main, vous voyez ce que J2 voit : les coups, et la carte de J1 seulement si elle est montrée. Le posterior des six paramètres se met à jour main après main.',
+  'live.obs.max': 'L’observation s’arrête à {max} mains.',
+  'live.obs.pos': 'Main {k} sur {n}',
+  'live.obs.pos.zero': 'Main 0 : le prior seul, aucune main observée.',
+  'live.obs.empty.title': 'Aucune main observée',
+  'live.obs.empty.body':
+    'Vous voyez seulement le prior. Lancez la lecture ou passez à la main suivante : le posterior se met à jour à chaque main.',
+  'live.obs.jump': '+{n} mains',
+  'live.obs.jump.aria': 'Avancer de {n} mains',
+  'live.obs.stopped': 'Calcul arrêté : le posterior est affiché à la main {k}.',
+  'live.obs.end': 'Fin de l’observation : {max} mains.',
+  'live.obs.locked': 'L’observation est figée pendant la partie : elle fournit le posterior de départ.',
+  'live.hand.title': 'Main {k}',
+  'live.hand.moves': 'J2 a la carte {c2}. Coups : {moves}.',
+  'live.hand.c1.shown': 'Carte de J1 montrée : {card}.',
+  'live.hand.c1.hidden': 'Carte cachée : la mise à jour mélange les cartes possibles.',
+
+  // Méthode de calcul et précision
+  'live.method.group': 'Méthode de calcul du posterior',
   'live.method.exact': 'exact',
   'live.method.gibbs': 'approché (Gibbs)',
   'live.method.sampled': 'par tirages',
-  'live.truth.kind': 'valeur tirée (≈, arrondie à l’affichage)',
+  'live.method.exact.long':
+    'Exact : le posterior est calculé sans aucun tirage au hasard (un mélange de produits de lois Bêta). Les nombres affichés sont arrondis et restent en virgule flottante (≈).',
+  'live.method.gibbs.long':
+    'Approché (Gibbs) : le posterior est estimé par des tirages au hasard. Ces nombres changent un peu avec la graine de Gibbs et ne sont jamais exacts.',
+  'live.method.sampled.long':
+    'Par tirages : le posterior est exact, mais ce nombre est estimé en tirant des CPD dans ce posterior. Il change un peu avec la graine.',
+  'live.method.exact.line': 'Posterior exact à la main {k} : un mélange de {m} composantes (limite : {budget}).',
+  'live.method.gibbs.line':
+    'Posterior approché par Gibbs à la main {k} : {chains} chaînes de {iters} tirages, dont {burn} d’échauffement.',
+  'live.method.diag': 'Diagnostic ({name}) : {value}, maximum sur les six paramètres ; seuil {thr}.',
+  'live.method.diag.high': 'Les chaînes ne s’accordent pas encore : lisez ces bornes avec prudence.',
+  'live.switch.line':
+    'Le calcul est exact jusqu’à la main {last}. À partir de la main {first}, le mélange dépasse {budget} composantes : le posterior est alors approché par Gibbs. Avant cette main, il redevient exact si vous revenez en arrière.',
+  'live.switch.none': 'Le calcul est resté exact jusqu’à la main {k}.',
+  'live.switch.announce':
+    'À la main {k}, le calcul exact devient trop long : à partir d’ici, le posterior est approché par Gibbs.',
+  'live.switch.mark': 'bascule',
+  'live.kind.note':
+    'Les nombres du posterior sont en virgule flottante : « ≈ » et l’italique les distinguent des fractions exactes (les moyennes a priori). Le badge « exact » ou « approché (Gibbs) » dit comment le posterior a été calculé, pas si le nombre est une fraction.',
+
+  // Posterior : cartes, graphiques, table
+  'live.board.title': 'Le posterior des six paramètres',
+  'live.density.title': 'Densité à la main {k}',
+  'live.density.alt':
+    'Graphique : densité a priori (pointillés) et a posteriori du paramètre {param} sur l’axe de 0 à 1, à la main {k}, avec la moyenne et l’intervalle à {level}. La moyenne et l’intervalle sont dans le tableau.',
+  'live.band.title': 'Moyenne et intervalle au fil des mains',
+  'live.band.alt':
+    'Graphique : moyenne et intervalle à {level} du paramètre {param} selon le nombre de mains, de 0 à {max}. Les mêmes nombres sont dans le tableau des mains.',
+  'live.band.table.show': 'Afficher le tableau des mains',
+  'live.band.table.hide': 'Masquer le tableau des mains',
+  'live.band.table.caption': 'Moyenne et intervalle de {param} à chaque main',
+  'live.col.hand': 'Main',
+  'live.col.method': 'Méthode',
+  'live.col.mean': 'Moyenne',
+  'live.col.lo': 'Borne basse',
+  'live.col.hi': 'Borne haute',
+  'live.col.width': 'Largeur',
+  'live.table.caption': 'Prior, posterior et apprentissage des six paramètres à la main {k}',
+  'live.col.postmean': 'Moyenne a posteriori',
+  'live.col.interval': 'Intervalle à {level}',
+  'live.col.learn': 'Apprentissage',
+  'live.col.diag': 'Diagnostic ({name})',
+  'live.legend.prior': 'prior (pointillés)',
+  'live.legend.post.exact': 'posterior exact (courbe pleine)',
+  'live.legend.post.gibbs': 'posterior approché (histogramme en escalier)',
+  'live.legend.mean': 'moyenne (disque)',
+  'live.legend.interval': 'intervalle à {level} (barre à capuchons)',
+  'live.legend.truth': 'vraie valeur (losange)',
+  'live.legend.band.exact': 'bande exacte (aplat)',
+  'live.legend.band.gibbs': 'bande approchée (hachures)',
+  'live.legend.now': 'main affichée',
+
+  // Apprentissage de chaque paramètre
+  'live.learn.always': 'alimenté à chaque main',
+  'live.learn.fed': 'alimenté',
+  'live.learn.pending': 'pas encore d’occasion',
+  'live.learn.unfed': 'non appris avec votre stratégie',
+  'live.learn.unfed.long':
+    '{param} n’apprend plus avec votre stratégie : J1 a checké {k} fois quand vous aviez une autre carte que {name}, et vous n’avez jamais misé après ce check.',
+  'live.learn.rule':
+    'Un paramètre φ ne s’apprend que dans une main où J1 a checké puis où J2 a misé : c’est le seul cas où J1 décide de suivre ou non. Un paramètre θ s’apprend à chaque main, puisque J1 joue toujours en premier.',
+  'live.learn.scope.obs': 'Lu sur les mains de l’étape 1, où J2 suit Nash.',
+  'live.learn.scope.play':
+    'Lu sur vos mains de l’étape 2 seulement. Le posterior garde ce que l’étape 1 a appris : un paramètre non appris n’est pas remis à zéro.',
+  'live.learn.counts': '{shown} cartes montrées, {hidden} cachées',
+
+  // Étape 2 : partie humaine
+  'live.play.title': 'Étape 2 : jouez J2 contre le même J1',
+  'live.play.lead':
+    'Vous jouez J2, main après main, contre le J1 caché de l’étape 1. Pour chaque action, vous voyez sa valeur selon le posterior : une moyenne et un intervalle. Aucune action n’est mise en avant.',
+  'live.play.from':
+    'Vous partez du posterior après {n} mains observées à l’étape 1 ; il continue de se mettre à jour avec vos mains.',
+  'live.play.from.none':
+    'Vous partez du prior seul : aucune main n’a été observée à l’étape 1. Le posterior se met à jour avec vos mains.',
+  'live.play.count': 'Main {k} de la partie. Posterior après {n} mains au total.',
+  'live.play.next': 'Main suivante',
+  'live.ev.title': 'Valeur de chaque action selon le posterior',
+  'live.ev.def':
+    'La valeur d’une action est le gain net moyen de J2 qu’elle donnerait si J1 jouait une CPD donnée. Ici la CPD est tirée du posterior d’avant cette main : la moyenne et l’intervalle à {level} portent sur cette valeur. Elle ne dit pas quelle action choisir.',
+  'live.ev.after': 'Valeurs calculées avec le posterior après {n} mains.',
+  'live.ev.mean': 'Valeur moyenne',
+  'live.ev.interval': 'Intervalle à {level}',
+  'live.ev.const': 'valeur fixe : elle ne dépend pas de la stratégie de J1',
+  'live.ev.caption': 'Valeur moyenne et intervalle de chaque action à la main {k}',
+  'live.ev.chart.alt':
+    'Graphique : pour chaque action, valeur moyenne et intervalle à {level} sur l’axe des gains nets de {min} à {max}. Les mêmes nombres sont dans le tableau.',
+  'live.ev.play': 'Jouer « {action} »',
+  'live.restart': 'Recommencer la partie',
+  'live.restart.warn': 'Vos décisions ne peuvent pas être rejouées depuis la graine : elles seront perdues.',
+  'live.restart.confirm': 'Abandonner {k} mains jouées et recommencer',
+  'live.restart.cancel': 'Garder la partie',
+  'live.restart.done': 'Partie recommencée : J1, le prior et l’observation de l’étape 1 sont conservés.',
+  'live.gain.title': 'Votre gain cumulé et celui de Nash',
+  'live.gain.lead':
+    'Nash joue les mêmes donnes, avec les mêmes tirages de J1 : l’écart ne vient que de vos décisions. Les gains sont des nombres entiers.',
+  'live.gain.you': 'Vous',
+  'live.gain.gap': 'Écart : vous moins Nash',
+  'live.gain.empty.title': 'Pas encore de main jouée',
+  'live.gain.empty.body': 'Jouez une main : la courbe de gain apparaît ici.',
+  'live.gain.curve.alt':
+    'Courbes : gain cumulé de vous et de Nash sur {n} mains. Les valeurs à la main choisie sont dans le tableau.',
+  'live.gain.table.caption': 'Gain cumulé de vous et de Nash à la main choisie',
+  'live.style.you': 'trait plein épais, disques',
+
+  // États, erreurs, annonces
+  'live.err.impossible':
+    'Ces coups ont une probabilité nulle avec ce prior : aucun J1 compatible. Choisissez un autre prior ou une autre graine.',
+  'live.err.compute':
+    'Le calcul du posterior s’est arrêté sur une erreur : l’affichage reste à la main {k}. Essayez de nouveau ou tirez un nouveau J1.',
+  'live.status.hand': 'Main {k} : J1 a joué « {action} ». À vous.',
+  'live.status.result': 'Main {k} terminée : votre gain net est {gain}.',
 }
 
 export type MessageKey = keyof typeof fr
