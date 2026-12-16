@@ -23,10 +23,11 @@ import type { A2 } from '../core/kuhn/payoff'
 import { PATTERN_SLOTS, countPatterns, type PatternCounts } from '../core/learn/patterns'
 import type { HandScript } from '../core/match/script'
 import { actionValuesAt, type ActionValueEntry } from '../core/posterior/actionValue'
+import { posteriorAt, type PosteriorResult } from '../core/posterior/posterior'
 import { openStageTwo, resolveStageTwo, stageTwoScripts } from '../core/posterior/session'
 import { addCounts, toEstHand } from '../core/posterior/stats'
 import { formatCount } from '../ui/format'
-import { announceLive, countsAt, live, liveStatus, liveTrueJ1, lockLive } from './live.svelte'
+import { announceLive, countsAt, live, liveStatus, liveTrueJ1, lockLive, unlockLive } from './live.svelte'
 import { locale, t } from './locale.svelte'
 
 /** Planificateur d'une tache differee : le minuteur du navigateur par defaut, un appel immediat ou une file pour le test. */
@@ -73,11 +74,16 @@ let counts = $state.raw<PatternCounts>(zeros())
 let gains = $state.raw<{ you: number[]; nash: number[] }>({ you: [], nash: [] })
 let values = $state.raw<ActionValueEntry[] | null>(null)
 let valuesKey = $state.raw<string | null>(null)
+/** Posterior de toutes les mains vues (celui de la prochaine main) et la situation pour laquelle il est calcule. */
+let posterior = $state.raw<PosteriorResult | null>(null)
+let posteriorKey = $state.raw<string | null>(null)
+/** Augmente a chaque main terminee et a chaque remise a zero : les comptes de l'etape 2 ont change. */
+let statsVersion = $state.raw(0)
 
 let scheduler: Scheduler = defaultScheduler
 /** Jeton de calcul : augmente a chaque nouveau calcul et a chaque remise a zero ; un calcul garde le sien et se tait s'il change. */
 let gen = 0
-let running: { gen: number; key: string; promise: Promise<void> } | null = null
+let running: { gen: number; vKey: string; pKey: string; promise: Promise<void> } | null = null
 /** Dernier texte `live.status.hand` annonce par ce module : on ne l'ecrase pas avec lui-meme, on n'ecrase pas un autre message. */
 let lastHandText = ''
 
@@ -110,6 +116,14 @@ export function postHands(): number {
 /** Valeurs de la main en cours, dans l'ordre de `legalA2` ; `null` tant qu'elles ne sont pas calculees pour la situation courante. */
 export function currentValues(): ActionValueEntry[] | null {
   return valuesKey === valuesKeyNow() ? values : null
+}
+
+/**
+ * Posterior de toutes les mains vues : l'etape 1 jusqu'a la position du lecteur, plus les mains terminees de l'etape 2. C'est
+ * celui de la prochaine main. `null` tant qu'il n'est pas calcule pour la situation courante (jamais celui d'une autre).
+ */
+export function currentPosterior(): PosteriorResult | null {
+  return posteriorKey === posteriorKeyNow() ? posterior : null
 }
 
 // ---- Donnes ----
@@ -151,46 +165,79 @@ function valuesKeyNow(): string {
   return `${live.seed}|${live.prior}|${live.position}|${play.deal}`
 }
 
+/** Cle du posterior : graine, prior, position du lecteur, etat des comptes de l'etape 2. */
+function posteriorKeyNow(): string {
+  return `${live.seed}|${live.prior}|${live.position}|${statsVersion}`
+}
+
 function fail(): void {
   play.error = { hand: play.hand }
   announceLive(t('live.err.compute', { k: formatCount(play.hand, locale.lang) }))
 }
 
-function startCompute(key: string): void {
+/**
+ * Lance le calcul des valeurs (si `needValues`) puis du posterior (si `needPosterior`), chacun dans sa tache differee : les
+ * valeurs s'affichent avant que le posterior soit pret. Les entrees sont figees au lancement ; la cle dit pour quelle
+ * situation chaque resultat est calcule.
+ */
+function startCompute(vKey: string, pKey: string, needValues: boolean, needPosterior: boolean): void {
   gen += 1
   const g = gen
   let done!: () => void
   const promise = new Promise<void>((resolve) => {
     done = resolve
   })
-  running = { gen: g, key, promise }
+  running = { gen: g, vKey, pKey, promise }
   play.busy = true
   play.error = null
-  // Les entrees sont figees au lancement : la cle dit pour quelle situation le resultat est calcule.
-  const { prior, seed, position } = { prior: live.prior, seed: live.seed, position: live.position }
-  const current = play.current
-  const base = countsAt(position)
+  const prior = live.prior
+  const seed = live.seed
+  const base = countsAt(live.position)
   const played = counts
+  const current = play.current
+
+  const finish = (): void => {
+    running = null
+    play.busy = false
+    done()
+    // Les entrees ont pu changer pendant le calcul : on relance pour la nouvelle situation.
+    syncPlay()
+  }
+  const computePosterior = (): void => {
+    if (g !== gen) {
+      done()
+      return
+    }
+    if (needPosterior) {
+      try {
+        posterior = posteriorAt(addCounts(base, played), prior, seed)
+      } catch {
+        posterior = null
+        fail()
+      }
+      posteriorKey = pKey
+    }
+    finish()
+  }
   scheduler(() => {
     if (g !== gen) {
       done()
       return
     }
-    try {
-      if (current === null) throw new RangeError('valeurs : aucune main en cours')
-      const used = addCounts(base, played)
-      values = actionValuesAt(used, prior, seed, current.c2, current.a1)
-      play.valuesHands = total(used)
-    } catch {
-      values = null
-      fail()
+    if (needValues) {
+      try {
+        if (current === null) throw new RangeError('valeurs : aucune main en cours')
+        const used = addCounts(base, played)
+        values = actionValuesAt(used, prior, seed, current.c2, current.a1)
+        play.valuesHands = total(used)
+      } catch {
+        values = null
+        fail()
+      }
+      valuesKey = vKey
     }
-    valuesKey = key
-    running = null
-    play.busy = false
-    done()
-    // Les entrees ont pu changer pendant le calcul : on relance une fois pour la nouvelle situation.
-    syncPlay()
+    if (needPosterior) scheduler(computePosterior)
+    else computePosterior()
   })
 }
 
@@ -201,11 +248,14 @@ function startCompute(key: string): void {
  */
 export function syncPlay(announce = false): void {
   if (!play.started && dealtSeed !== live.seed) dealHand()
-  const key = valuesKeyNow()
-  if (valuesKey === key) return
-  if (running !== null && running.key === key) return
-  if (announce && !play.started) announceHand(false)
-  startCompute(key)
+  const vKey = valuesKeyNow()
+  const pKey = posteriorKeyNow()
+  const needValues = valuesKey !== vKey
+  const needPosterior = posteriorKey !== pKey
+  if (!needValues && !needPosterior) return
+  if (running !== null && running.vKey === vKey && running.pKey === pKey) return
+  if (announce && needValues && !play.started) announceHand(false)
+  startCompute(vKey, pKey, needValues, needPosterior)
 }
 
 /** Attend la fin du calcul en cours ; sans calcul necessaire, rend tout de suite (le test et les e2e s'en servent). */
@@ -222,7 +272,7 @@ function signed(n: number): string {
 
 /**
  * Joue l'action `a2` de J2 sur la main en cours. La premiere decision fige le lecteur de l'etape 1 et les reglages (D-19).
- * J1 repond selon sa vraie CPD sur le script de la donne ; Nash est joue sur le meme script. Sans effet hors de la phase de decision.
+ * J1 repond selon sa vraie CPD sur le script de la donne ; Nash (NASH_P2, via `resolveStageTwo`) est joue sur le meme script. Sans effet hors de la phase de decision.
  */
 export function decide(a2: A2): void {
   const current = play.current
@@ -237,6 +287,7 @@ export function decide(a2: A2): void {
   gains.you.push(resolved.played.j2)
   gains.nash.push(resolved.nash.j2)
   gains = { you: gains.you, nash: gains.nash }
+  statsVersion += 1
   play.last = {
     a2,
     a3: resolved.played.a3,
@@ -259,6 +310,26 @@ export function nextHand(): void {
 }
 
 /**
+ * Recommence la partie : gains et comptes de l'etape 2 vides, premiere donne redistribuee, verrous leves. J1, le prior, la
+ * graine, la position du lecteur de l'etape 1 et la revelation sont conserves (D-19). Le calcul en cours est abandonne.
+ */
+export function restartGame(): void {
+  gen += 1
+  running = null
+  counts = zeros()
+  gains = { you: [], nash: [] }
+  statsVersion += 1
+  values = null
+  valuesKey = null
+  Object.assign(play, defaults(), { deal: play.deal })
+  unlockLive()
+  dealHand()
+  announceLive(t('live.restart.done'))
+  lastHandText = ''
+  syncPlay()
+}
+
+/**
  * Remet la partie a son etat d'ouverture (tests). Un calcul en cours est abandonne. `schedule` remplace le minuteur par un
  * planificateur de test jusqu'au prochain appel. Le store `live` n'est pas touche : le test appelle `resetLive` de son cote.
  */
@@ -272,6 +343,9 @@ export function resetLivePlay(options: { schedule?: Scheduler } = {}): void {
   gains = { you: [], nash: [] }
   values = null
   valuesKey = null
+  posterior = null
+  posteriorKey = null
+  statsVersion += 1
   lastHandText = ''
   Object.assign(play, defaults(), { deal: play.deal })
   dealHand()
