@@ -167,6 +167,8 @@ export function buildExact(stats: SufficientStats, prior: PriorId): ExactPosteri
   sweep((lw) => {
     if (lw > top) top = lw
   })
+  // No state at all (negative or NaN counts): nothing explains the data. Never a uniform posterior instead.
+  if (top === -Infinity) throw new PosteriorError('impossible', 'aucun etat atteignable pour ces effectifs')
   if (!Number.isFinite(top)) throw new PosteriorError('bug', `poids logarithmique non fini (${top})`)
 
   // Pass 2: accumulate the weight of each card's (m, x) cell. No component is kept.
