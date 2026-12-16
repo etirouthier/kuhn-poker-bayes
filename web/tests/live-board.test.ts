@@ -9,11 +9,24 @@ import { DEFAULT_SEED } from '../src/core/rng'
 import { en } from '../src/i18n/en'
 import { fr } from '../src/i18n/fr'
 import type { BatchIo } from '../src/state/batches'
-import { livePlayer, requestPosition, resetLive, type PosteriorEngine } from '../src/state/live.svelte'
+import {
+  announceLive,
+  bandSeries,
+  livePlayer,
+  liveStatus,
+  noteShownPosition,
+  posteriorAtPosition,
+  requestPosition,
+  resetLive,
+  setLivePrior,
+  switchPosition,
+  type PosteriorEngine,
+} from '../src/state/live.svelte'
 import { setLocale } from '../src/state/locale.svelte'
-import { UNIT_TICKS, tickLabel } from '../src/ui/charts/scale'
+import { UNIT_TICKS, integerTicks, tickLabel } from '../src/ui/charts/scale'
 import { formatCount, formatLevel } from '../src/ui/format'
 import Live from '../src/ui/Live.svelte'
+import ParamCard from '../src/ui/ParamCard.svelte'
 import { unmarkedFloats } from './live-marks'
 
 // Rendu serveur du tableau de bord de l'etape 1 : panneau de methode, six cartes, densites. Les effets ne tournent pas cote
@@ -294,6 +307,270 @@ describe('apres la bascule : histogramme en escalier, Gibbs, diagnostic (D-07, D
     expect(out).not.toContain('data-testid="lv-method-diag"')
     expect(attr(tagOf(out, 'lv-density-theta_V-post'), 'data-steps')).toBe('false')
     expect(attr(tagOf(out, 'lv-switch-line'), 'data-switch')).toBe(String(SWITCH))
+  })
+})
+
+// ---- Bande au fil des mains, table repliable, annonce unique de la bascule ----
+
+/** Moteur sans calcul : le posterior du prior seul avec le nombre de mains, toujours exact. Pour parcourir 26 positions. */
+function exactEngine(): PosteriorEngine {
+  const template = posteriorAt(new Array<number>(60).fill(0), 'spec', DEFAULT_SEED)
+  return (counts): PosteriorResult => ({ ...template, hands: total(counts) })
+}
+
+const countOf = (text: string, pattern: RegExp): number => text.match(pattern)?.length ?? 0
+
+describe('bandSeries : la moyenne et l\'intervalle de chaque main calculee (LIVE-04)', () => {
+  it('bandSeries(theta_V, 10) rend 11 points dont les moyennes sont celles de posteriorAtPosition(k)', async () => {
+    resetLive({ io: testIo() })
+    await requestPosition(10)
+    const series = bandSeries('theta_V', 10)
+    expect(series.map((p) => p.k)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10])
+    for (const p of series) {
+      const r = posteriorAtPosition(p.k)!.params.theta_V
+      expect(p.mean).toBe(r.mean)
+      expect(p.lo).toBe(r.lo)
+      expect(p.hi).toBe(r.hi)
+      expect(p.width).toBe(r.width)
+      expect(p.method).toBe('exact')
+    }
+  }, 60_000)
+
+  it('ne depasse jamais la derniere position calculee', async () => {
+    resetLive({ engine: exactEngine(), io: testIo() })
+    await requestPosition(5)
+    expect(bandSeries('phi_R', 20).map((p) => p.k)).toEqual([0, 1, 2, 3, 4, 5])
+    expect(bandSeries('phi_R', 0)).toHaveLength(1)
+  })
+
+  it('porte la methode propre a chaque position et la premiere position Gibbs est la bascule', async () => {
+    resetLive({ engine: switchingEngine(4), io: testIo() })
+    expect(switchPosition()).toBeNull()
+    await requestPosition(6)
+    expect(bandSeries('theta_D', 6).map((p) => p.method)).toEqual(['exact', 'exact', 'exact', 'exact', 'gibbs', 'gibbs', 'gibbs'])
+    expect(switchPosition()).toBe(4)
+  })
+
+  it('changer de prior efface la bascule', async () => {
+    resetLive({ engine: switchingEngine(2), io: testIo() })
+    await requestPosition(4)
+    expect(switchPosition()).toBe(2)
+    setLivePrior('flat')
+    expect(switchPosition()).toBeNull()
+    expect(bandSeries('theta_V', 4)).toHaveLength(1)
+  })
+})
+
+describe('PosteriorBand : de la main 0 a la main affichee, jamais au-dela (D-08, D-09)', () => {
+  it('a la main 0, la bande est un disque et une barre : aucune aire, l\'axe va de 0 a 25', () => {
+    const out = html()
+    for (const id of PARAM_IDS) {
+      const svg = svgOf(out, `lv-band-${id}`)
+      expect(svg).toContain('role="img"')
+      expect(svg).toContain('viewBox="0 0 360 192"')
+      expect(attr(tagOf(svg, `lv-band-${id}`), 'data-axis-max')).toBe('25')
+      expect(svg).toContain(`data-testid="lv-band-${id}-point-bar"`)
+      expect(svg).not.toContain('-area-')
+      expect(svg).not.toContain('-mean-exact')
+      expect(svg).toContain('<g data-shape="disc"')
+      expect(attr(tagOf(svg, `lv-band-${id}-now`), 'data-k')).toBe('0')
+    }
+  })
+
+  it('l\'axe va de 0 a 25 a la main 25, de 0 a 50 a la main 26', async () => {
+    resetLive({ engine: exactEngine(), io: testIo() })
+    await requestPosition(26)
+    livePlayer.goto(25)
+    expect(attr(tagOf(html(), 'lv-band-theta_V'), 'data-axis-max')).toBe('25')
+    livePlayer.goto(26)
+    const out = html()
+    expect(attr(tagOf(out, 'lv-band-theta_V'), 'data-axis-max')).toBe('50')
+    expect(textOf(out)).toContain(fr['live.band.alt'].replace('{param}', 'θV').replace('{level}', LEVEL).replace('{max}', '50'))
+  })
+
+  it('la bande n\'a aucun point au-dela de la main affichee, meme quand des mains plus loin sont calculees', async () => {
+    resetLive({ engine: exactEngine(), io: testIo() })
+    await requestPosition(26)
+    livePlayer.goto(10)
+    const out = html()
+    for (const id of PARAM_IDS) {
+      const mean = attr(tagOf(out, `lv-band-${id}-mean-exact`), 'd')!
+      expect(countOf(mean, /L/g)).toBe(10)
+      expect(attr(tagOf(out, `lv-band-${id}-now`), 'data-k')).toBe('10')
+    }
+  })
+
+  it('aucun nombre dans le SVG : seules les graduations entieres de l\'axe des mains et celles de 0 a 1', async () => {
+    resetLive({ engine: switchingEngine(4), io: testIo() })
+    await requestPosition(6)
+    livePlayer.goto(6)
+    const out = html()
+    const allowed = new Set([
+      ...UNIT_TICKS.map((v) => tickLabel(v, 'fr')),
+      ...integerTicks(25).map((v) => tickLabel(v, 'fr')),
+      fr['live.switch.mark'],
+    ])
+    for (const id of PARAM_IDS) {
+      const svg = svgOf(out, `lv-band-${id}`)
+      for (const text of svgTexts(svg)) {
+        expect(allowed.has(text), `${id} : « ${text} » n'est pas une graduation`).toBe(true)
+        expect(text).not.toContain('≈')
+      }
+    }
+  })
+
+  it('apres la bascule : segment exact plein, segment approche hachure, trait de bascule et son mot', async () => {
+    resetLive({ engine: switchingEngine(4), io: testIo() })
+    await requestPosition(6)
+    livePlayer.goto(6)
+    const out = html()
+    const svg = svgOf(out, 'lv-band-phi_V')
+    expect(svg).toContain('data-testid="lv-band-phi_V-area-exact"')
+    const hatched = tagOf(svg, 'lv-band-phi_V-area-gibbs')
+    expect(attr(hatched, 'fill')).toBe('url(#lv-hatch-phi_V)')
+    expect(attr(tagOf(svg, 'lv-band-phi_V-area-exact'), 'fill')).toBeNull()
+    expect(svg).toContain('<pattern id="lv-hatch-phi_V"')
+    expect(svg).toContain('data-testid="lv-band-phi_V-switch"')
+    expect(svgTexts(svg)).toContain(fr['live.switch.mark'])
+    // Les deux lignes de moyenne se touchent : la seconde commence ou la premiere s'arrete.
+    const first = attr(tagOf(svg, 'lv-band-phi_V-mean-exact'), 'd')!
+    const second = attr(tagOf(svg, 'lv-band-phi_V-mean-gibbs'), 'd')!
+    expect(second.slice(1, second.indexOf('L'))).toBe(first.slice(first.lastIndexOf('L') + 1))
+    expect(out).toContain(fr['live.legend.band.exact'])
+    expect(out).toContain(fr['live.legend.band.gibbs'])
+  })
+
+  it('avant toute bascule, la legende ne parle pas de bande approchee', () => {
+    const out = html()
+    expect(out).toContain(fr['live.legend.band.exact'])
+    expect(out).not.toContain(fr['live.legend.band.gibbs'])
+    expect(out).not.toContain('-switch"')
+  })
+
+  it('titre et alternative : l\'alternative nomme le parametre, le niveau et la fin de l\'axe', () => {
+    const out = html()
+    expect(out).toContain(fr['live.band.title'])
+    expect(textOf(out)).toContain(fr['live.band.alt'].replace('{param}', 'θV').replace('{level}', LEVEL).replace('{max}', '25'))
+    const svg = svgOf(out, 'lv-band-theta_V')
+    const ids = attr(svg.slice(0, svg.indexOf('>') + 1), 'aria-labelledby')!.split(' ')
+    for (const labelled of ids) expect(out).toContain(`id="${labelled}"`)
+  })
+})
+
+describe('table repliable de la bande : l\'equivalent accessible, un nombre = un PosteriorNumber (D-10)', () => {
+  it('repliee par defaut : le bouton a aria-expanded="false" et la table n\'est pas dans le DOM', () => {
+    const out = html()
+    for (const id of PARAM_IDS) {
+      const toggle = tagOf(out, `lv-band-table-toggle-${id}`)
+      expect(attr(toggle, 'aria-expanded')).toBe('false')
+      expect(attr(toggle, 'aria-controls')).toBe(`lv-band-table-${id}`)
+      expect(out).not.toContain(`data-testid="lv-band-table-${id}"`)
+    }
+    expect(out).toContain(fr['live.band.table.show'])
+    expect(out).not.toContain(fr['live.band.table.hide'])
+  })
+
+  async function openCard(upTo: number, engine?: PosteriorEngine): Promise<string> {
+    resetLive({ engine, io: testIo() })
+    await requestPosition(upTo)
+    livePlayer.goto(upTo)
+    const series = bandSeries('theta_V', upTo)
+    return render(ParamCard, { props: { param: 'theta_V', result: posteriorAtPosition(upTo), series, tableOpen: true } }).body
+  }
+
+  it('depliee : une ligne par main de 0 a la position, la main affichee marquee, region defilante avec legende', async () => {
+    const out = await openCard(6, switchingEngine(4))
+    const toggle = tagOf(out, 'lv-band-table-toggle-theta_V')
+    expect(attr(toggle, 'aria-expanded')).toBe('true')
+    expect(out).toContain(fr['live.band.table.hide'])
+    const table = out.slice(out.indexOf('data-testid="lv-band-table-theta_V"'))
+    expect(textOf(table.slice(table.indexOf('<caption'), table.indexOf('</caption>')))).toBe(
+      fr['live.band.table.caption'].replace('{param}', 'θV'),
+    )
+    for (const key of ['live.col.hand', 'live.col.method', 'live.col.mean', 'live.col.lo', 'live.col.hi', 'live.col.width'] as const) {
+      expect(table).toContain(`>${fr[key]}</th>`)
+    }
+    expect(countOf(table, /data-testid="lv-band-row-theta_V-\d+"/g)).toBe(7)
+    expect(attr(tagOf(table, 'lv-band-row-theta_V-6'), 'aria-current')).toBe('step')
+    expect(attr(tagOf(table, 'lv-band-row-theta_V-5'), 'aria-current')).toBeNull()
+  })
+
+  it('chaque nombre porte sa methode : exact avant la bascule, Gibbs apres, et le flottant n\'est jamais sans marque', async () => {
+    const out = await openCard(6, switchingEngine(4))
+    const rows = out.slice(out.indexOf('<tbody'))
+    expect(unmarkedFloats(out)).toEqual([])
+    const exact = rows.slice(rows.indexOf('data-testid="lv-band-row-theta_V-3"'), rows.indexOf('data-testid="lv-band-row-theta_V-4"'))
+    const approx = rows.slice(rows.indexOf('data-testid="lv-band-row-theta_V-4"'), rows.indexOf('data-testid="lv-band-row-theta_V-5"'))
+    expect(countOf(exact, /data-source="posterior" data-method="exact"/g)).toBe(4)
+    expect(countOf(approx, /data-source="posterior" data-method="gibbs"/g)).toBe(4)
+    // La colonne de methode est la marque compacte (icone + mot masque), pas un mot ecrit en clair.
+    expect(countOf(exact, /data-compact="true"/g)).toBe(5)
+    expect(approx).toContain('data-method="gibbs" data-compact="true"')
+  })
+
+  it('les lignes de la table sont celles de la bande : les memes nombres du moteur', async () => {
+    const out = await openCard(5)
+    for (const p of bandSeries('theta_V', 5)) {
+      const row = out.slice(out.indexOf(`data-testid="lv-band-row-theta_V-${p.k}"`))
+      expect(row).toContain(`data-value="${String(p.mean)}"`)
+      expect(row).toContain(`data-value="${String(p.width)}"`)
+    }
+  })
+})
+
+describe('annonce de la bascule exact -> Gibbs : une seule fois par graine et prior (LIVE-04)', () => {
+  const SWITCH = 7
+  const announce = (): string => fr['live.switch.announce'].replace('{k}', String(SWITCH))
+
+  it('avancer de 5 a 9 franchit la bascule : une annonce ; revenir a 5 puis aller a 9 n\'en ajoute pas', async () => {
+    resetLive({ engine: switchingEngine(SWITCH), io: testIo() })
+    livePlayer.goto(5)
+    await requestPosition(5)
+    expect(livePlayer.step).toBe(5)
+    noteShownPosition(livePlayer.step)
+    expect(liveStatus.text).not.toBe(announce())
+
+    livePlayer.goto(9)
+    await requestPosition(9)
+    expect(livePlayer.step).toBe(9)
+    expect(liveStatus.text).toBe(announce())
+
+    // On vide la zone : revenir puis repartir ne la remplit plus.
+    announceLive('')
+    livePlayer.goto(5)
+    noteShownPosition(livePlayer.step)
+    livePlayer.goto(9)
+    noteShownPosition(livePlayer.step)
+    expect(liveStatus.text).toBe('')
+  })
+
+  it('un saut qui arrive avant la bascule n\'annonce rien, meme si des mains plus loin sont calculees', async () => {
+    resetLive({ engine: switchingEngine(SWITCH), io: testIo() })
+    await requestPosition(12)
+    livePlayer.goto(5)
+    noteShownPosition(livePlayer.step)
+    expect(liveStatus.text).not.toBe(announce())
+    expect(switchPosition()).toBe(SWITCH)
+  })
+
+  it('changer de prior permet une nouvelle annonce ; l\'annonce nomme la premiere main approchee', async () => {
+    resetLive({ engine: switchingEngine(SWITCH), io: testIo() })
+    livePlayer.goto(9)
+    await requestPosition(9)
+    expect(liveStatus.text).toBe(announce())
+    setLivePrior('flat')
+    expect(liveStatus.text).not.toBe(announce())
+    livePlayer.goto(9)
+    await requestPosition(9)
+    expect(liveStatus.text).toBe(announce())
+  })
+
+  it('en anglais, le texte de l\'autre dictionnaire', async () => {
+    setLocale('en')
+    resetLive({ engine: switchingEngine(SWITCH), io: testIo() })
+    livePlayer.goto(9)
+    await requestPosition(9)
+    expect(liveStatus.text).toBe(en['live.switch.announce'].replace('{k}', String(SWITCH)))
   })
 })
 
