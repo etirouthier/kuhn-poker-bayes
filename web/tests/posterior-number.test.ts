@@ -1,3 +1,7 @@
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join, relative } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { afterEach, describe, expect, it } from 'vitest'
 import { render } from 'svelte/server'
 import type { Method } from '../src/core/posterior/constants'
@@ -207,5 +211,81 @@ describe('unmarkedFloats (T-04-05)', () => {
   it('la marque ne déborde pas de son élément sur le frère suivant', () => {
     const naked = render(Flt, { props: { value: 0.4 } }).body
     expect(unmarkedFloats(`<span data-source="truth"><b>x</b></span>${naked}`)).toHaveLength(1)
+  })
+})
+
+// Garde statique « aucun nombre du posterior hors des trois composants marques » (T-04-05, comme la garde de flt.test.ts) :
+// un composant de web/src/ui/ qui importe core/posterior ou un store state/live* ne rend pas `<Flt` ni `<FltInterval`
+// lui-meme, il passe par PosteriorNumber, PosteriorInterval ou TruthNumber.
+const UI_DIR = fileURLToPath(new URL('../src/ui', import.meta.url))
+const EXEMPT = new Set(['PosteriorNumber.svelte', 'PosteriorInterval.svelte', 'TruthNumber.svelte'])
+
+function svelteFiles(dir: string): string[] {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) =>
+    entry.isDirectory()
+      ? svelteFiles(join(dir, entry.name))
+      : entry.name.endsWith('.svelte')
+        ? [join(dir, entry.name)]
+        : [],
+  )
+}
+
+/** Chemins relatifs (a `root`) des composants qui rendent un flottant du module 3 sans passer par les trois composants. */
+function bareFloatRenderers(root: string): string[] {
+  void root
+  return []
+}
+
+/** Chemins relatifs des composants qui injectent un texte du catalogue par `{@html`. */
+function htmlInjectors(root: string): string[] {
+  void root
+  return []
+}
+
+describe('garde statique : un nombre du posterior ne se rend que par PosteriorNumber, PosteriorInterval, TruthNumber', () => {
+  it('parcourt bien web/src/ui et voit les trois composants exemptes', () => {
+    const names = svelteFiles(UI_DIR).map((file) => relative(UI_DIR, file))
+    for (const exempt of EXEMPT) expect(names).toContain(exempt)
+    expect(names).toContain('Flt.svelte')
+  })
+
+  it('aucun composant de web/src/ui ne rend <Flt ou <FltInterval en important core/posterior ou state/live', () => {
+    expect(bareFloatRenderers(UI_DIR)).toEqual([])
+  })
+
+  it('la regle est vivante : un faux composant ecrit dans un dossier temporaire est refuse', () => {
+    const root = mkdtempSync(join(tmpdir(), 'posterior-guard-'))
+    try {
+      mkdirSync(join(root, 'charts'), { recursive: true })
+      const fake = (imports: string, body: string) => `<script lang="ts">\n  ${imports}\n</script>\n${body}\n`
+      writeFileSync(join(root, 'BareFlt.svelte'), fake("import { mean } from '../core/posterior/summary'", '<Flt value={mean} />'))
+      writeFileSync(join(root, 'charts', 'BareInterval.svelte'), fake("import { live } from '../../state/liveplay.svelte'", '<FltInterval lo={1} hi={2} />'))
+      writeFileSync(join(root, 'ViaStore.svelte'), fake("import { live } from '../state/live.svelte'", '<Flt value={live.x} />'))
+      // Exemptes : les trois composants marques peuvent rendre un flottant.
+      writeFileSync(join(root, 'PosteriorNumber.svelte'), fake("import { DIGITS_EXACT } from '../core/posterior/constants'", '<Flt value={1} />'))
+      writeFileSync(join(root, 'TruthNumber.svelte'), fake("import { DIGITS_EXACT } from '../core/posterior/constants'", '<Flt value={1} />'))
+      // Non concernes : pas d'import du posterior (c'est la garde de flt.test.ts qui les couvre), ou pas de Flt.
+      writeFileSync(join(root, 'NoImport.svelte'), fake("import { t } from '../state/locale.svelte'", '<Flt value={1} />'))
+      writeFileSync(join(root, 'NoFlt.svelte'), fake("import { mean } from '../core/posterior/summary'", '<PosteriorNumber value={mean} method="exact" />'))
+      expect(bareFloatRenderers(root).sort()).toEqual(['BareFlt.svelte', 'ViaStore.svelte', 'charts/BareInterval.svelte'])
+    } finally {
+      rmSync(root, { recursive: true, force: true })
+    }
+  })
+
+  it('aucun composant de web/src/ui n\'injecte un texte du catalogue par {@html', () => {
+    expect(htmlInjectors(UI_DIR)).toEqual([])
+  })
+
+  it('la garde {@html est vivante : elle voit un texte du catalogue injecte, pas un HTML sans catalogue', () => {
+    const root = mkdtempSync(join(tmpdir(), 'posterior-html-'))
+    try {
+      writeFileSync(join(root, 'Injects.svelte'), "<script lang=\"ts\">\n  import { t } from '../state/locale.svelte'\n</script>\n<p>{@html t('live.lead')}</p>\n")
+      writeFileSync(join(root, 'Safe.svelte'), "<script lang=\"ts\">\n  import { t } from '../state/locale.svelte'\n</script>\n<p>{t('live.lead')}</p>\n")
+      writeFileSync(join(root, 'Raw.svelte'), '<p>{@html "<b>x</b>"}</p>\n')
+      expect(htmlInjectors(root)).toEqual(['Injects.svelte'])
+    } finally {
+      rmSync(root, { recursive: true, force: true })
+    }
   })
 })
