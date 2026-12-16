@@ -9,10 +9,8 @@
    * compacte (`testidPrefix="lv-s2"` : aucun `id` ni `data-testid` en double), mis a jour a la fin de chaque main.
    */
   import { untrack } from 'svelte'
-  import { PATTERN_SLOTS } from '../core/learn/patterns'
-  import { learningStates } from '../core/posterior/learning'
   import { live } from '../state/live.svelte'
-  import { currentPosterior, cumulativeGains, play, postHands, syncPlay } from '../state/liveplay.svelte'
+  import { currentPosterior, cumulativeGains, play, playLearning, postHands, syncPlay } from '../state/liveplay.svelte'
   import { locale, t } from '../state/locale.svelte'
   import { formatCount } from './format'
   import LiveGainCurve from './LiveGainCurve.svelte'
@@ -35,7 +33,8 @@
   /** Posterior de toutes les mains vues (celui de la prochaine main) et son nombre de mains ; `null` tant qu'il se calcule. */
   const posterior = $derived(currentPosterior())
   const hands = $derived(postHands())
-  const learn = learningStates(new Array<number>(PATTERN_SLOTS).fill(0))
+  /** Indicateur d'apprentissage calcule sur les seules mains jouees par l'apprenant (LIVE-10). */
+  const learn = $derived(playLearning())
 </script>
 
 <section id="jouer-j2" aria-labelledby="liveplay-title">

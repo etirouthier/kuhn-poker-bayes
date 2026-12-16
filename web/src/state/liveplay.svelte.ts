@@ -21,9 +21,11 @@ import type { A1 } from '../core/kuhn/calculator'
 import type { Card } from '../core/kuhn/network'
 import type { A2 } from '../core/kuhn/payoff'
 import { PATTERN_SLOTS, countPatterns, type PatternCounts } from '../core/learn/patterns'
+import type { ParamName } from '../core/match/prepared'
 import type { HandScript } from '../core/match/script'
 import { cumulative } from '../core/match/stats'
 import { actionValuesAt, type ActionValueEntry } from '../core/posterior/actionValue'
+import { learningStates, type LearnState } from '../core/posterior/learning'
 import { posteriorAt, type PosteriorResult } from '../core/posterior/posterior'
 import { openStageTwo, resolveStageTwo, stageTwoScripts } from '../core/posterior/session'
 import { addCounts, toEstHand } from '../core/posterior/stats'
@@ -93,6 +95,16 @@ let lastHandText = ''
 /** Comptes des mains terminees de l'etape 2 (un jeu de 60 cases), sans celles de l'etape 1. */
 export function playCounts(): PatternCounts {
   return counts
+}
+
+/**
+ * Etat d'apprentissage des six parametres sur les SEULES mains de l'etape 2 (LIVE-10, D-16, D-21) : lu sur `playCounts()`, donc
+ * sur la strategie effectivement jouee par l'apprenant, jamais sur celle de Nash de l'etape 1. Reactif : il change a chaque main
+ * terminee et revient a « pas encore d'occasion » apres un redemarrage. Un parametre non appris ici garde son posterior : l'etat ne
+ * touche que l'indicateur, le posterior vient de `currentPosterior()` (comptes de l'etape 1 plus ceux de la partie).
+ */
+export function playLearning(): Record<ParamName, LearnState> {
+  return learningStates(counts)
 }
 
 /** Gains entiers de l'apprenant, une valeur par main terminee, dans l'ordre. */
