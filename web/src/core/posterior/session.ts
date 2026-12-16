@@ -15,10 +15,10 @@
  * Pure module: no clock, no global random source.
  */
 import type { A1 } from '../kuhn/calculator'
-import { NASH_P2, kuhnNetwork, nashP1, type Card, type P1Cpd, type P2Cpd } from '../kuhn/network'
+import { NASH_P2, kuhnNetwork, legalA2, nashP1, type Card, type P1Cpd, type P2Cpd } from '../kuhn/network'
 import type { A2 } from '../kuhn/payoff'
 import { isHiddenPath, pathOf } from '../learn/patterns'
-import { drawScripts, playScript, type HandScript, type PlayedDeal } from '../match/script'
+import { drawScripts, playScript, toNumberCpd, type HandScript, type PlayedDeal } from '../match/script'
 import { RationalField } from '../num/field'
 import { Rational } from '../num/rational'
 import { streamRng, type Rng } from '../rng'
@@ -87,19 +87,46 @@ export function observe(
   return { observed: toObserved(s, played), played }
 }
 
-// RED stubs of task 2: replaced by the implementation in the next commit.
-export function openStageTwo(_p1: P1Cpd<number>, _s: HandScript): { c2: Card; a1: A1; legal: readonly A2[] } {
-  throw new Error('openStageTwo: pas encore implemente')
+/** Nash for J2 as floats, once: stage 2 plays it on the learner's own script, for the comparison. */
+const NASH_P2_NUM: P2Cpd<number> = toNumberCpd(NASH_P2)
+
+/** J1's first action on a script: a bet when the script's uniform is below J1's bet probability for his card. */
+function firstAction(p1: P1Cpd<number>, s: HandScript): A1 {
+  return s.uA1 < p1.bet[s.c1] ? 'mise' : 'check'
 }
 
-export function learnerP2(_c2: Card, _a1: A1, _a2: A2): P2Cpd<number> {
-  throw new Error('learnerP2: pas encore implemente')
+/** What the learner sees before choosing in stage 2: J2's card, J1's first action and the legal replies. */
+export function openStageTwo(p1: P1Cpd<number>, s: HandScript): { c2: Card; a1: A1; legal: readonly A2[] } {
+  const a1 = firstAction(p1, s)
+  return { c2: s.c2, a1, legal: legalA2(a1) }
 }
 
+/**
+ * A J2 strategy that plays `a2` with probability 1 in the situation (J2's card `c2`, J1's action `a1`) and
+ * Nash everywhere else. Played on a script it gives exactly `a2`: the script's uniform is in [0, 1), so it is
+ * always below 1 and never below 0. A reply that is not legal after `a1` is refused.
+ */
+export function learnerP2(c2: Card, a1: A1, a2: A2): P2Cpd<number> {
+  if (!(legalA2(a1) as readonly A2[]).includes(a2)) {
+    throw new RangeError(`learnerP2: la reponse ${a2} est illegale apres ${a1}`)
+  }
+  const call = { ...NASH_P2_NUM.call }
+  const bet = { ...NASH_P2_NUM.bet }
+  if (a1 === 'mise') call[c2] = a2 === 'suit' ? 1 : 0
+  else bet[c2] = a2 === 'mise' ? 1 : 0
+  return { call, bet }
+}
+
+/**
+ * Plays the learner's reply `a2` on the script and, on the same script, Nash. Both are realised hands, so both
+ * gains are integers from -2 to 2 (ante included). `observed` is what the posterior sees of the learner's hand.
+ */
 export function resolveStageTwo(
-  _p1: P1Cpd<number>,
-  _s: HandScript,
-  _a2: A2,
+  p1: P1Cpd<number>,
+  s: HandScript,
+  a2: A2,
 ): { observed: ObservedHand; played: PlayedDeal; nash: PlayedDeal } {
-  throw new Error('resolveStageTwo: pas encore implemente')
+  const played = playScript(p1, learnerP2(s.c2, firstAction(p1, s), a2), s)
+  if (played.a2 !== a2) throw new Error(`resolveStageTwo: la reponse jouee ${played.a2} differe de ${a2}`)
+  return { observed: toObserved(s, played), played, nash: playScript(p1, NASH_P2_NUM, s) }
 }

@@ -224,6 +224,7 @@ describe('etape 2 : donnes du flux play, distinct de deal (D-12, LIVE-05, T-04-1
   it('mesure IN-01 : moins de 1 % des graines (sur 10 000) recouvrent les 2 500 premiers nombres de deal et de play', () => {
     // Recouvrement = une meme valeur dans les deux listes, a un decalage quelconque. mulberry32 a 32 bits d'etat :
     // un recouvrement vrai est rare ; une coincidence de valeurs est possible (2 500 x 2 500 / 2^32, soit 0,15 %).
+    // Mesure a l'ecriture : 30 graines sur 10 000 (0,30 %), sous la borne de 1 %.
     const seeds = 10_000
     const length = 2500
     let overlapping = 0
