@@ -25,7 +25,7 @@
 import { CARDS } from '../kuhn/network'
 import type { ParamName } from '../match/prepared'
 import { drawRng, type Rng } from '../rng'
-import { GIBBS_BURN, GIBBS_CHAINS, GIBBS_ITERS } from './constants'
+import { GIBBS_BURN, GIBBS_CHAINS, GIBBS_ITERS, HIST_BINS } from './constants'
 import { betaDraw, binomialDraw } from './draws'
 import { PosteriorError } from './error'
 import { PARAM_IDS, PRIORS, type PriorId } from './priors'
@@ -151,9 +151,49 @@ export function rbMixture(
   return { w, a, b }
 }
 
-/** Split R-hat of a set of chains: stub of the tracer, implemented with the diagnostic. */
-export function splitRhat(_chains: Float64Array[]): number {
-  throw new PosteriorError('bug', 'splitRhat: pas encore implemente')
+/**
+ * Split R-hat (Gelman-Rubin on split chains): each chain is cut into its first and its last `h = floor(L / 2)`
+ * draws, which gives 2K sequences of length h. With W the mean within-sequence variance and B = h times the
+ * variance of the sequence means, R-hat = sqrt(((h - 1) / h * W + B / h) / W). It is close to 1 when the
+ * sequences agree and grows when the chains have not found the same distribution. Constant sequences that
+ * disagree give Infinity (W = 0, B > 0), identical constant sequences give 1: never a NaN.
+ */
+export function splitRhat(chains: Float64Array[]): number {
+  if (chains.length < 1) throw new RangeError('splitRhat: au moins une chaine attendue')
+  const len = chains[0]!.length
+  const h = Math.floor(len / 2)
+  if (h < 2) throw new RangeError(`splitRhat: des chaines de 4 tirages au moins attendues, recu ${len}`)
+  const means: number[] = []
+  let within = 0
+  for (const chain of chains) {
+    if (chain.length !== len) throw new RangeError('splitRhat: chaines de longueurs differentes')
+    for (const start of [0, len - h]) {
+      let mean = 0
+      for (let i = start; i < start + h; i++) mean += chain[i]!
+      mean /= h
+      let ss = 0
+      for (let i = start; i < start + h; i++) ss += (chain[i]! - mean) ** 2
+      means.push(mean)
+      within += ss / (h - 1)
+    }
+  }
+  const seqs = means.length
+  const w = within / seqs
+  const grand = means.reduce((a, b) => a + b, 0) / seqs
+  const between = (h * means.reduce((a, m) => a + (m - grand) ** 2, 0)) / (seqs - 1)
+  if (w === 0) return between === 0 ? 1 : Number.POSITIVE_INFINITY
+  return Math.sqrt((((h - 1) / h) * w + between / h) / w)
+}
+
+/** Density histogram of draws on [0, 1]: HIST_BINS bins of width 1/HIST_BINS, `xs` the HIST_BINS + 1 edges. */
+function histogramOf(draws: Float64Array): { xs: Float64Array; ys: Float64Array } {
+  const counts = new Float64Array(HIST_BINS)
+  for (const d of draws) counts[Math.min(HIST_BINS - 1, Math.max(0, Math.floor(d * HIST_BINS)))]! += 1
+  const scale = HIST_BINS / draws.length
+  return {
+    xs: Float64Array.from({ length: HIST_BINS + 1 }, (_, i) => i / HIST_BINS),
+    ys: counts.map((c) => c * scale),
+  }
 }
 
 export type GibbsOptions = {
@@ -269,8 +309,8 @@ export function gibbsPosterior(
     },
     draws,
     chainDraws,
-    histogram() {
-      throw new PosteriorError('bug', 'histogram: pas encore implemente')
+    histogram(param) {
+      return histogramOf(draws[param])
     },
   }
 }

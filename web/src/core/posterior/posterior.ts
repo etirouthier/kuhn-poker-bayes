@@ -77,10 +77,11 @@ export function posteriorAt(counts: PatternCounts, prior: PriorId, seed: number)
     const g = gibbsPosterior(stats, prior, seed)
     for (const p of PARAM_IDS) {
       const m = g.marginal(p)
-      const xs = densityGrid()
-      params[p] = { ...summary(m), density: { xs, ys: Float64Array.from(xs, (x) => mixPdf(m, x)), steps: false } }
+      // The numbers come from the Rao-Blackwell mixture; the histogram of the raw draws is only the drawing.
+      params[p] = { ...summary(m), density: { ...g.histogram(p), steps: true } }
     }
-    return { method: 'gibbs', hands: stats.hands, components: null, chains: g.chains, iters: g.iters, burn: g.burn, diag: null, params }
+    const diag = g.rhat
+    return { method: 'gibbs', hands: stats.hands, components: null, chains: g.chains, iters: g.iters, burn: g.burn, diag, params }
   }
   const exact = buildExact(stats, prior)
   for (const p of PARAM_IDS) {
