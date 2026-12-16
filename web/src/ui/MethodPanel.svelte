@@ -4,17 +4,19 @@
    * dit « exact » ou « approche (Gibbs) » ; une ligne par etat donne la precision (mains et composantes du melange en
    * exact ; chaines, tirages et echauffement en Gibbs, puis le diagnostic : le R-hat scinde maximal sur les six
    * parametres et son seuil, et un avertissement neutre, icone + texte, au-dessus du seuil). Les nombres restent affiches.
-   * La bascule exact -> Gibbs est expliquee des qu'elle est atteinte dans les mains calculees (`live.switch.line`) ;
-   * revenir avant la remet a « exact » (la methode est celle de la main affichee).
+   * La bascule exact -> Gibbs est expliquee des qu'elle est atteinte dans les mains calculees (`live.switch.line`) et
+   * annoncee une seule fois dans la zone de statut quand la main affichee la franchit ; revenir avant la remet a « exact ».
    * Aucun nombre n'est ecrit ici hors des composants de rendu : les compteurs viennent du moteur, le R-hat est un
    * `PosteriorNumber`, le seuil est un texte produit par le store.
    */
-    import { DIAG_MAX, EXACT_BUDGET } from '../core/posterior/constants'
+  import { untrack } from 'svelte'
+  import { DIAG_MAX, EXACT_BUDGET } from '../core/posterior/constants'
   import { PARAM_IDS } from '../core/posterior/priors'
   import {
     diagThresholdText,
     live,
     livePlayer,
+    noteShownPosition,
     posteriorAtPosition,
     switchPosition,
   } from '../state/live.svelte'
@@ -55,6 +57,13 @@
       ? t('live.switch.line', { last: count(bascule - 1), first: count(bascule), budget: count(EXACT_BUDGET) })
       : t('live.switch.none', { k: count(live.computed) }),
   )
+
+  // Franchir la bascule en affichage : une annonce par situation, jamais a chaque main ni a chaque lot de calcul.
+  $effect(() => {
+    const shown = livePlayer.step
+    void switchPosition()
+    untrack(() => noteShownPosition(shown))
+  })
 </script>
 
 <div class="panel" role="group" aria-labelledby="lv-method-title" data-testid="lv-method-panel">

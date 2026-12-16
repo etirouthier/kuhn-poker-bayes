@@ -16,7 +16,7 @@ import { untrack } from 'svelte'
 import { NASH_P2, type P1Cpd } from '../core/kuhn/network'
 import { PATTERN_SLOTS, countPatterns, type PatternCounts } from '../core/learn/patterns'
 import { toNumberCpd } from '../core/match/script'
-import { DIAG_MAX, LIVE_OBS_MAX } from '../core/posterior/constants'
+import { DIAG_MAX, LIVE_OBS_MAX, type Method } from '../core/posterior/constants'
 import { PosteriorError } from '../core/posterior/error'
 import { learningStates, type LearnState } from '../core/posterior/learning'
 import { posteriorAt, type PosteriorResult } from '../core/posterior/posterior'
@@ -150,6 +150,8 @@ export function posteriorAtPosition(k: number): PosteriorResult | null {
 
 /** Premiere position calculee en Gibbs pour la situation courante ; `null` tant que tout est exact. Non reactive : lue par `switchPosition`. */
 let switchAt: number | null = null
+/** Vrai une fois la bascule annoncee pour la situation courante (graine, prior) : revenir en arriere ne la reannonce pas. */
+let switchAnnounced = false
 
 /** Calcule et range la position `k` ; sans effet si la situation (prior, graine) a change depuis le lancement du calcul. */
 function computeOne(k: number, gen: number): void {
@@ -161,11 +163,43 @@ function computeOne(k: number, gen: number): void {
   live.computed = k
 }
 
+/** Un point de la bande d'un parametre : la moyenne et l'intervalle du posterior a la main `k`, avec la methode de ce calcul. */
+export type BandPoint = { k: number; method: Method; mean: number; lo: number; hi: number; width: number }
+
+/**
+ * Serie de la bande d'un parametre : un point par position calculee de 0 a `upTo` (jamais au-dela de la derniere calculee).
+ * Les nombres sont ceux du moteur, avec la methode propre a chaque position (D-10).
+ */
+export function bandSeries(param: ParamName, upTo: number): BandPoint[] {
+  assertPosition(upTo, 'bandSeries')
+  void epoch
+  void live.computed
+  const out: BandPoint[] = []
+  for (let k = 0; k <= upTo; k++) {
+    const result = cache.get(k)
+    if (result === undefined) break
+    const p = result.params[param]
+    out.push({ k, method: result.method, mean: p.mean, lo: p.lo, hi: p.hi, width: p.width })
+  }
+  return out
+}
+
 /** Premiere position calculee en Gibbs (la bascule exact -> Gibbs), `null` tant qu'aucune n'a eu lieu dans les mains calculees. */
 export function switchPosition(): number | null {
   void epoch
   void live.computed
   return switchAt
+}
+
+/**
+ * Annonce la bascule exact -> Gibbs, une seule fois par situation (graine, prior), quand la position AFFICHEE la franchit :
+ * la franchir en lecture, par un saut ou en revenant puis en repartant n'annonce rien de plus. Appelee quand le calcul
+ * s'arrete et par le panneau de methode a chaque changement de position affichee.
+ */
+export function noteShownPosition(k: number): void {
+  if (switchAnnounced || switchAt === null || k < switchAt) return
+  switchAnnounced = true
+  announceLive(t('live.switch.announce', { k: formatCount(switchAt, locale.lang) }))
 }
 
 /** Seuil du diagnostic de Gibbs (`DIAG_MAX`) en texte, a deux decimales dans la langue : le composant ne formate aucun flottant. */
@@ -239,6 +273,7 @@ async function drive(): Promise<void> {
   running = null
   // Le lecteur se place sur la derniere main calculee (calcul termine, arrete ou en erreur), puis on annonce.
   livePlayer.settle()
+  if (failure === null) noteShownPosition(livePlayer.step)
   if (failure !== null) fail(failure.error)
   else if (cancelled) {
     live.stopped = true
@@ -283,6 +318,7 @@ function restart(change: { seed?: number; prior?: PriorId }, message: string): v
   if (change.prior !== undefined) live.prior = change.prior
   cache.clear()
   switchAt = null
+  switchAnnounced = false
   epoch += 1
   live.computed = 0
   live.busy = false
@@ -341,6 +377,7 @@ export function resetLive(options: { engine?: PosteriorEngine; io?: BatchIoFacto
   Object.assign(live, defaults())
   cache.clear()
   switchAt = null
+  switchAnnounced = false
   seedData = null
   epoch += 1
   liveStatus.text = ''
