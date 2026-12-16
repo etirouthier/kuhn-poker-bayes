@@ -6,11 +6,15 @@
    * Le diagnostic de Gibbs n'apparait qu'en etat approche. Rien n'est calcule ici : tout vient du store ; une position
    * pas encore calculee n'est jamais remplacee par le posterior d'une autre (« calcul en cours »).
    * Region defilante positionnee (le texte masque des badges y reste ancre), premiere colonne collante.
+   * Apres la revelation de J1 (D-03, plan 04-13), deux colonnes s'ajoutent : la vraie valeur (`TruthNumber`) et « dans
+   * l'intervalle » (coche ou croix et « oui » / « non », decide par `revealSummary`, bornes incluses). Avant, aucune valeur
+   * de la vraie CPD n'est dans le DOM : `revealedJ1()` rend `null` et les deux colonnes ne sont pas rendues.
    */
   import type { Card } from '../core/kuhn/network'
   import { CREDIBLE_LEVEL } from '../core/posterior/constants'
   import { PARAM_IDS, priorMean } from '../core/posterior/priors'
-  import { live, learningAt, livePlayer, posteriorAtPosition } from '../state/live.svelte'
+  import { revealSummary, truthOf } from '../core/posterior/reveal'
+  import { live, learningAt, livePlayer, posteriorAtPosition, revealedJ1 } from '../state/live.svelte'
   import { locale, t } from '../state/locale.svelte'
   import { formatCount, formatLevel } from './format'
   import Frac from './Frac.svelte'
@@ -18,6 +22,7 @@
   import { withSubscripts } from './notation'
   import PosteriorInterval from './PosteriorInterval.svelte'
   import PosteriorNumber from './PosteriorNumber.svelte'
+  import TruthNumber from './TruthNumber.svelte'
 
   /** Nom du diagnostic de Gibbs : le R-chapeau scinde, un par parametre. */
   const DIAG_NAME = 'R̂'
@@ -32,6 +37,10 @@
     const [symbol, card] = id.split('_') as ['theta' | 'phi', Card]
     return { kind: symbol === 'theta' ? 'bet' : 'call', card, symbol: withSubscripts(`${symbol === 'theta' ? 'θ' : 'φ'}_${card}`) }
   }
+
+  /** Verdict de la revelation sur le posterior de la main affichee ; `null` avant la revelation ou tant que la main n'est pas calculee. */
+  const j1 = $derived(revealedJ1())
+  const verdict = $derived(j1 !== null && result !== null ? revealSummary(result, j1) : null)
 
   const rows = $derived(
     PARAM_IDS.map((id) => ({ id, ...split(id), prior: priorMean(live.prior, id), learn: learn[id] })),
@@ -67,6 +76,10 @@
             <span class="badge float"><span aria-hidden="true">≈</span> {t('est.kind.float')}</span>
             {#if result !== null}<MethodBadge method={result.method} />{/if}
           </th>
+          {#if j1 !== null}
+            <th scope="col">{t('live.col.truth')}</th>
+            <th scope="col">{t('live.col.inside')}</th>
+          {/if}
           <th scope="col">{t('live.col.learn')}</th>
           {#if result !== null && result.diag !== null}
             <th scope="col">
@@ -107,6 +120,26 @@
               </td>
               <td>
                 <PosteriorNumber value={p.width} method={result.method} testid={`lv-post-${row.id}-width`} />
+              </td>
+            {/if}
+            {#if j1 !== null}
+              {@const v = verdict?.params[row.id] ?? null}
+              <td>
+                <TruthNumber value={truthOf(j1, row.id)} testid={`lv-post-${row.id}-truth`} />
+              </td>
+              <td data-testid={`lv-post-${row.id}-inside`} data-inside={v === null ? undefined : String(v.inside)}>
+                {#if v !== null}
+                  <span class="state">
+                    <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false">
+                      {#if v.inside}
+                        <path d="M5 12.5l4.5 4.5L19 7.5" />
+                      {:else}
+                        <path d="M6 6l12 12M18 6L6 18" />
+                      {/if}
+                    </svg>
+                    <span>{t(v.inside ? 'live.inside.yes' : 'live.inside.no')}</span>
+                  </span>
+                {/if}
               </td>
             {/if}
             <td data-testid={`lv-learn-${row.id}`} data-state={row.learn.state}>

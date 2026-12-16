@@ -17,6 +17,7 @@
   import ImpossibleBlock from './ImpossibleBlock.svelte'
   import ObservedHandCard from './ObservedHandCard.svelte'
   import PlayerControls from './PlayerControls.svelte'
+  import RevealPanel from './RevealPanel.svelte'
 
   const k = $derived(livePlayer.step)
   const hand = $derived(observedAt(k))
@@ -148,6 +149,9 @@
   {:else}
     <ObservedHandCard {hand} {k} />
   {/if}
+
+  <!-- « Reveler J1 » (D-14) : sous le lecteur et la main courante, a plus de 24 px des commandes de lecture. -->
+  <RevealPanel testid="lv-reveal-obs" />
 </section>
 
 <style>
