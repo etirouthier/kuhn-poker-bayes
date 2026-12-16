@@ -686,4 +686,10 @@ export const en = {
   'mt.deal.gain': 'P2’s net gain',
   'mt.deal.draw': 'random draw between two equal actions',
   'mt.status.match': 'Match recomputed: {n} deals.',
+
+  // Module 3 (04-UI-SPEC): computation method and true value.
+  'live.method.exact': 'exact',
+  'live.method.gibbs': 'approximate (Gibbs)',
+  'live.method.sampled': 'by sampling',
+  'live.truth.kind': 'drawn value (≈, rounded for display)',
 } satisfies Record<MessageKey, string> satisfies Record<MessageKey, string>

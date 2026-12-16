@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import { Rational } from '../src/core/num/rational'
-import { DECIMAL_DIGITS, decimalSeparator, formatDecimal, formatFloat, formatFraction, formatSci } from '../src/ui/format'
+import {
+  DECIMAL_DIGITS,
+  decimalSeparator,
+  formatDecimal,
+  formatFloat,
+  formatFraction,
+  formatLevel,
+  formatSci,
+  messageParts,
+} from '../src/ui/format'
 
 const of = Rational.of
 
@@ -98,5 +107,42 @@ describe('formatSci', () => {
   it('leve une RangeError pour une valeur non finie', () => {
     expect(() => formatSci(Number.NaN, 'fr')).toThrow(RangeError)
     expect(() => formatSci(Number.POSITIVE_INFINITY, 'fr')).toThrow(RangeError)
+  })
+})
+
+describe('formatLevel', () => {
+  it('pourcentage entier, U+00A0 en français, collé en anglais', () => {
+    expect(formatLevel(0.95, 'fr')).toBe('95 %')
+    expect(formatLevel(0.95, 'en')).toBe('95%')
+    expect(formatLevel(0.9, 'fr')).toBe('90 %')
+    expect(formatLevel(0.975, 'en')).toBe('98%')
+  })
+
+  it('arrondit sans dérive de virgule flottante et refuse une valeur non finie', () => {
+    expect(formatLevel(0.57, 'en')).toBe('57%')
+    expect(formatLevel(0.29, 'en')).toBe('29%')
+    expect(() => formatLevel(Number.NaN, 'fr')).toThrow(RangeError)
+  })
+})
+
+describe('messageParts', () => {
+  it('coupe autour des emplacements listés et laisse les autres {nom} dans le texte', () => {
+    expect(messageParts('a {x} b {y}', ['x'])).toEqual([{ text: 'a ' }, { slot: 'x' }, { text: ' b {y}' }])
+  })
+
+  it('un emplacement absent du texte n\'apparaît pas, un texte sans marqueur rend une seule partie', () => {
+    expect(messageParts('sans marqueur', ['x'])).toEqual([{ text: 'sans marqueur' }])
+    expect(messageParts('sans marqueur', [])).toEqual([{ text: 'sans marqueur' }])
+    expect(messageParts('a {x}', ['x', 'z'])).toEqual([{ text: 'a ' }, { slot: 'x' }])
+  })
+
+  it('emplacements en début, en fin, voisins ou répétés : aucune partie de texte vide', () => {
+    expect(messageParts('{a}{b} fin', ['a', 'b'])).toEqual([{ slot: 'a' }, { slot: 'b' }, { text: ' fin' }])
+    expect(messageParts('{a} et {a}', ['a'])).toEqual([{ slot: 'a' }, { text: ' et ' }, { slot: 'a' }])
+    expect(messageParts('', ['a'])).toEqual([])
+  })
+
+  it('le nom d\'un emplacement est pris littéralement (aucune expression régulière)', () => {
+    expect(messageParts('x {a.b} {axb}', ['a.b'])).toEqual([{ text: 'x ' }, { slot: 'a.b' }, { text: ' {axb}' }])
   })
 })

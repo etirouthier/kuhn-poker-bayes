@@ -88,3 +88,37 @@ export function formatDecimal(
   const approx = (r.n * 10n ** BigInt(digits)) % r.d !== 0n
   return { text, approx }
 }
+
+/**
+ * Credible level as a whole percentage in the reader's language ("95 %" with a no-break space in French,
+ * "95%" in English). Display only: the level itself stays the engine's `CREDIBLE_LEVEL`.
+ */
+export function formatLevel(level: number, lang: string): string {
+  if (!Number.isFinite(level)) throw new RangeError(`formatLevel: non-finite value ${String(level)}`)
+  const percent = String(Math.round(level * 100))
+  return lang === 'fr' ? `${percent} %` : `${percent}%`
+}
+
+/** One piece of a translated message: plain text, or the place where a component goes. */
+export type MessagePart = { text: string } | { slot: string }
+
+/**
+ * Splits a translated message around its `{slot}` markers so that a component (PosteriorNumber, PosteriorInterval,
+ * TruthNumber) can sit inside the sentence instead of a number formatted as text. Only the listed slots are cut:
+ * any other `{name}` stays in the text. A slot absent from the text yields no part, a repeated slot yields one
+ * part per occurrence, and empty text between two markers is dropped.
+ */
+export function messageParts(text: string, slots: readonly string[]): MessagePart[] {
+  if (slots.length === 0) return text === '' ? [] : [{ text }]
+  const escaped = slots.map((slot) => slot.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+  const marker = new RegExp(`\\{(${escaped.join('|')})\\}`, 'g')
+  const parts: MessagePart[] = []
+  let last = 0
+  for (const match of text.matchAll(marker)) {
+    if (match.index > last) parts.push({ text: text.slice(last, match.index) })
+    parts.push({ slot: match[1]! })
+    last = match.index + match[0].length
+  }
+  if (last < text.length) parts.push({ text: text.slice(last) })
+  return parts
+}

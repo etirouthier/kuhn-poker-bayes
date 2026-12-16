@@ -708,6 +708,12 @@ export const fr = {
   'mt.deal.gain': 'gain net de J2',
   'mt.deal.draw': 'tirage au hasard entre deux actions égales',
   'mt.status.match': 'Match recalculé : {n} donnes.',
+
+  // Module 3 (04-UI-SPEC) : méthode de calcul et vraie valeur.
+  'live.method.exact': 'exact',
+  'live.method.gibbs': 'approché (Gibbs)',
+  'live.method.sampled': 'par tirages',
+  'live.truth.kind': 'valeur tirée (≈, arrondie à l’affichage)',
 }
 
 export type MessageKey = keyof typeof fr
