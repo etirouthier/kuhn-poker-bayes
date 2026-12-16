@@ -14,7 +14,9 @@
  * under J1's true CPD: stage 2 only returns realised integer gains (Pitfall 8).
  * Pure module: no clock, no global random source.
  */
-import { NASH_P2, kuhnNetwork, nashP1, type P1Cpd, type P2Cpd } from '../kuhn/network'
+import type { A1 } from '../kuhn/calculator'
+import { NASH_P2, kuhnNetwork, nashP1, type Card, type P1Cpd, type P2Cpd } from '../kuhn/network'
+import type { A2 } from '../kuhn/payoff'
 import { isHiddenPath, pathOf } from '../learn/patterns'
 import { drawScripts, playScript, type HandScript, type PlayedDeal } from '../match/script'
 import { RationalField } from '../num/field'
@@ -83,4 +85,21 @@ export function observe(
 ): { observed: ObservedHand; played: PlayedDeal } {
   const played = playScript(p1, p2, s)
   return { observed: toObserved(s, played), played }
+}
+
+// RED stubs of task 2: replaced by the implementation in the next commit.
+export function openStageTwo(_p1: P1Cpd<number>, _s: HandScript): { c2: Card; a1: A1; legal: readonly A2[] } {
+  throw new Error('openStageTwo: pas encore implemente')
+}
+
+export function learnerP2(_c2: Card, _a1: A1, _a2: A2): P2Cpd<number> {
+  throw new Error('learnerP2: pas encore implemente')
+}
+
+export function resolveStageTwo(
+  _p1: P1Cpd<number>,
+  _s: HandScript,
+  _a2: A2,
+): { observed: ObservedHand; played: PlayedDeal; nash: PlayedDeal } {
+  throw new Error('resolveStageTwo: pas encore implemente')
 }

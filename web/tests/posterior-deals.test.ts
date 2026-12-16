@@ -1,8 +1,17 @@
 import { describe, expect, it } from 'vitest'
-import { CARDS, NASH_P2, type Card, type P1Cpd } from '../src/core/kuhn/network'
+import { CARDS, NASH_P2, legalA2, type Card, type P1Cpd } from '../src/core/kuhn/network'
+import { payoffs } from '../src/core/kuhn/payoff'
 import { countPatterns, type PatternCounts } from '../src/core/learn/patterns'
-import { toNumberCpd, type HandScript } from '../src/core/match/script'
-import { drawJ1, observe, stageOneScripts } from '../src/core/posterior/session'
+import { playScript, toNumberCpd, type HandScript } from '../src/core/match/script'
+import { streamRng } from '../src/core/rng'
+import {
+  drawJ1,
+  observe,
+  openStageTwo,
+  resolveStageTwo,
+  stageOneScripts,
+  stageTwoScripts,
+} from '../src/core/posterior/session'
 import { posteriorAt } from '../src/core/posterior/posterior'
 import { addCounts, toEstHand, type ObservedHand } from '../src/core/posterior/stats'
 
@@ -189,4 +198,117 @@ describe('carte cachee : jamais dans la main observee (D-11, MAR, T-04-12)', () 
     }
     expect(run()).toEqual(run())
   }, 60_000)
+})
+
+describe('etape 2 : donnes du flux play, distinct de deal (D-12, LIVE-05, T-04-13)', () => {
+  it('la donne i ne depend pas du nombre de donnes tirees (200 graines : 10 contre 1 000)', () => {
+    for (let seed = 0; seed < 200; seed++) {
+      expect(stageTwoScripts(seed, 1000).slice(0, 10)).toEqual(stageTwoScripts(seed, 10))
+    }
+  }, 60_000)
+
+  it('aucun triplet (uA1, uTie, uA3) des 200 premieres donnes de l etape 2 n est dans les 500 mains de l etape 1 (200 graines)', () => {
+    for (let seed = 0; seed < 200; seed++) {
+      const one = new Set(stageOneScripts(seed, 500).map((s) => `${s.uA1}|${s.uTie}|${s.uA3}`))
+      const hits = stageTwoScripts(seed, 200).filter((s) => one.has(`${s.uA1}|${s.uTie}|${s.uA3}`))
+      expect(hits).toEqual([])
+    }
+  }, 60_000)
+
+  it('le premier nombre des flux deal et play differe (200 graines)', () => {
+    for (let seed = 0; seed < 200; seed++) {
+      expect(streamRng(seed, 'play').next()).not.toBe(streamRng(seed, 'deal').next())
+    }
+  })
+
+  it('mesure IN-01 : moins de 1 % des graines (sur 10 000) recouvrent les 2 500 premiers nombres de deal et de play', () => {
+    // Recouvrement = une meme valeur dans les deux listes, a un decalage quelconque. mulberry32 a 32 bits d'etat :
+    // un recouvrement vrai est rare ; une coincidence de valeurs est possible (2 500 x 2 500 / 2^32, soit 0,15 %).
+    const seeds = 10_000
+    const length = 2500
+    let overlapping = 0
+    for (let seed = 0; seed < seeds; seed++) {
+      const deal = streamRng(seed, 'deal')
+      const seen = new Set<number>()
+      for (let i = 0; i < length; i++) seen.add(deal.next())
+      const play = streamRng(seed, 'play')
+      for (let i = 0; i < length; i++) {
+        if (seen.has(play.next())) {
+          overlapping++
+          break
+        }
+      }
+    }
+    expect(overlapping / seeds).toBeLessThanOrEqual(0.01)
+  }, 120_000)
+
+  const p1 = drawJ1(SEED)
+  const scripts = stageTwoScripts(SEED, 300)
+  const nashP2 = toNumberCpd(NASH_P2)
+
+  it('openStageTwo rend la carte de J2, le premier coup de J1 et les reponses legales dans l ordre de legalA2', () => {
+    for (const s of scripts) {
+      const open = openStageTwo(p1, s)
+      expect(open.c2).toBe(s.c2)
+      expect(open.a1).toBe(playScript(p1, nashP2, s).a1)
+      expect(open.legal).toEqual(legalA2(open.a1))
+    }
+  })
+
+  it('a1 ne depend que de uA1 et de la CPD de J1 : le meme pour toutes les reponses', () => {
+    for (const s of scripts.slice(0, 50)) {
+      const { a1, legal } = openStageTwo(p1, s)
+      for (const a2 of legal) expect(resolveStageTwo(p1, s, a2).played.a1).toBe(a1)
+    }
+  })
+
+  it('joue exactement la reponse choisie ; les gains de l apprenant et de Nash sont des entiers de -2 a 2', () => {
+    let sameAsNash = 0
+    for (const s of scripts) {
+      const { a1, legal } = openStageTwo(p1, s)
+      for (const a2 of legal) {
+        const r = resolveStageTwo(p1, s, a2)
+        expect(r.played.a2).toBe(a2)
+        expect(r.nash).toEqual(playScript(p1, nashP2, s))
+        for (const j2 of [r.played.j2, r.nash.j2]) {
+          expect(Number.isInteger(j2) && j2 >= -2 && j2 <= 2).toBe(true)
+        }
+        // le gain rendu est celui du jeu pour les actions jouees, J1 sachant sa vraie carte
+        expect(r.played.j2).toBe(payoffs(s.c1, s.c2, a1, a2, r.played.a3 ?? 'aucun').j2)
+        // meme reponse que Nash sur ce script : la meme main est jouee
+        if (r.nash.a2 === a2) {
+          expect(r.played).toEqual(r.nash)
+          sameAsNash++
+        }
+      }
+    }
+    expect(sameAsNash).toBeGreaterThan(0)
+  })
+
+  it('refuse une reponse illegale apres le premier coup de J1', () => {
+    const facingBet = scripts.find((x) => openStageTwo(p1, x).a1 === 'mise')!
+    expect(() => resolveStageTwo(p1, facingBet, 'check')).toThrow(RangeError)
+    const afterCheck = scripts.find((x) => openStageTwo(p1, x).a1 === 'check')!
+    expect(() => resolveStageTwo(p1, afterCheck, 'suit')).toThrow(RangeError)
+  })
+
+  it('une main cachee de l etape 2 n a pas de c1 : l apprenant se couche face a une mise, ou J1 se couche', () => {
+    const facing = scripts.find((x) => openStageTwo(p1, x).a1 === 'mise')!
+    const foldVsBet = resolveStageTwo(p1, facing, 'couche').observed
+    expect(foldVsBet.shown).toBe(false)
+    expect('c1' in foldVsBet).toBe(false)
+
+    // J1 se couche : il a checke, J2 a mise, et sa reponse est de coucher (uA3 >= call[c1])
+    const j1Folds = scripts.find((x) => openStageTwo(p1, x).a1 === 'check' && !(x.uA3 < p1.call[x.c1]))!
+    const folded = resolveStageTwo(p1, j1Folds, 'mise')
+    expect(folded.played.a3).toBe('couche')
+    expect(folded.observed.shown).toBe(false)
+    expect('c1' in folded.observed).toBe(false)
+
+    // une main qui va a l'abattage montre la carte de J1
+    const call = scripts.find((x) => openStageTwo(p1, x).a1 === 'mise')!
+    const shown = resolveStageTwo(p1, call, 'suit').observed
+    expect(shown.shown).toBe(true)
+    if (shown.shown) expect(shown.c1).toBe(call.c1)
+  })
 })
