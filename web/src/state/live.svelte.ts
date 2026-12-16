@@ -44,6 +44,8 @@ const defaults = () => ({
   /** Derniere position dont le posterior est dans le cache : les positions 0 a `computed` sont toutes calculees. */
   computed: 0,
   busy: false,
+  /** Position visee par le calcul en cours (0 au repos) : le texte `live.busy` la nomme. */
+  target: 0,
   progress: { done: 0, total: 0 },
   stopped: false,
   error: null as LiveError | null,
@@ -191,6 +193,8 @@ async function drive(): Promise<void> {
   live.error = null
   cancelRequested = false
   runBase = live.computed
+  live.target = runTarget
+  live.progress = { done: 0, total: runTarget - runBase }
   const io = ioFactory(
     () => stale() || cancelRequested,
     () => {
@@ -212,6 +216,9 @@ async function drive(): Promise<void> {
   if (stale()) return
   live.progress = { done: live.computed - runBase, total: runTarget - runBase }
   live.busy = false
+  live.target = 0
+  // La cible est consommee : un calcul arrete ne reprend pas tout seul au prochain pas.
+  runTarget = 0
   running = null
   // Le lecteur se place sur la derniere main calculee (calcul termine, arrete ou en erreur), puis on annonce.
   livePlayer.settle()
@@ -231,6 +238,10 @@ export function requestPosition(k: number): Promise<void> {
   if (k <= live.computed) return running ?? Promise.resolve()
   runTarget = Math.max(runTarget, k)
   if (running === null) running = drive()
+  else {
+    live.target = runTarget
+    live.progress = { done: live.progress.done, total: runTarget - runBase }
+  }
   return running
 }
 
@@ -257,6 +268,7 @@ function restart(change: { seed?: number; prior?: PriorId }, message: string): v
   epoch += 1
   live.computed = 0
   live.busy = false
+  live.target = 0
   live.stopped = false
   live.error = null
   live.progress = { done: 0, total: 0 }

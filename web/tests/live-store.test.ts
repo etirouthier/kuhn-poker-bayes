@@ -195,6 +195,19 @@ describe('annulation du calcul (T-04-16)', () => {
     expect(posteriorAtPosition(live.computed + 1)).toBeNull()
   }, 60_000)
 
+  it('apres un arret, le pas suivant ne reprend pas le saut interrompu (la cible est consommee)', async () => {
+    resetLive({ engine: fastEngine(), io: testIo((batch) => (batch === 2 ? cancelLiveCompute() : undefined)) })
+    livePlayer.goto(200)
+    await requestPosition(200)
+    const stoppedAt = live.computed
+    expect(live.stopped).toBe(true)
+    livePlayer.next()
+    await requestPosition(stoppedAt + 1)
+    expect(live.computed).toBe(stoppedAt + 1)
+    expect(livePlayer.step).toBe(stoppedAt + 1)
+    expect(live.stopped).toBe(false)
+  }, 60_000)
+
   it('rien a arreter : l\'appel est sans effet', () => {
     cancelLiveCompute()
     expect(live.stopped).toBe(false)
