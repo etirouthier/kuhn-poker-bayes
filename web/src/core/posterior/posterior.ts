@@ -2,17 +2,18 @@
  * Facade of the online posterior: from the pattern counts of a history to the numbers a figure shows (mean,
  * 95 % equal-tail interval, density) for the six parameters of J1. One entry point, `posteriorAt`, a pure
  * function of (counts, prior): the same counts and prior always give the same numbers, so a result can be
- * cached by position. This plan covers the exact branch; beyond `EXACT_BUDGET` states it throws
- * `PosteriorError('budget')` and plan 04-05 replaces that branch with Gibbs without changing the signature.
- * Pure module: no clock, no random (the `seed` is read by the Gibbs branch only).
+ * cached by position. The exact mixture is used below `EXACT_BUDGET` aggregated states and Gibbs from there on
+ * (D-07): the method is a function of the counts alone, never of the step being displayed (D-10). Pure module:
+ * no clock, no ambient random (the `seed` is read by the Gibbs branch only, through `drawRng`).
  */
 import type { ParamName } from '../match/prepared'
 import type { PatternCounts } from '../learn/patterns'
 import { DENSITY_POINTS, EXACT_BUDGET, type Method } from './constants'
 import { PosteriorError } from './error'
+import { gibbsPosterior } from './gibbs'
 import { buildExact, exactStateCount } from './mixture'
 import { PARAM_IDS, PRIORS, type PriorId } from './priors'
-import { betaPdf, mixMean, mixPdf, mixQuantile } from './special'
+import { betaPdf, mixMean, mixPdf, mixQuantile, type BetaMixture } from './special'
 import { sufficientStats } from './stats'
 
 export { PosteriorError }
@@ -58,30 +59,34 @@ export type PosteriorResult = {
   params: Record<ParamName, ParamPosterior>
 }
 
+/** Summary of a mixture of Betas: mean, equal-tail 95 % interval and width, the numbers a figure shows. */
+function summary(m: BetaMixture): { mean: number; lo: number; hi: number; width: number } {
+  const lo = mixQuantile(m, TAIL_LO)
+  const hi = mixQuantile(m, TAIL_HI)
+  return { mean: mixMean(m), lo, hi, width: hi - lo }
+}
+
 /**
- * Posterior of the six parameters after the hands summarised by `counts`, under `prior`. `_seed` is the seed
- * of the Gibbs chains; the exact branch ignores it.
+ * Posterior of the six parameters after the hands summarised by `counts`, under `prior`. `seed` is the seed of
+ * the Gibbs chains (the exact branch ignores it); chains depend on it only, never on the number of hands.
  */
-export function posteriorAt(counts: PatternCounts, prior: PriorId, _seed: number): PosteriorResult {
+export function posteriorAt(counts: PatternCounts, prior: PriorId, seed: number): PosteriorResult {
   const stats = sufficientStats(counts)
-  const states = exactStateCount(stats)
-  if (states >= EXACT_BUDGET) {
-    throw new PosteriorError('budget', `${states} etats agreges, au-dela du budget ${EXACT_BUDGET}`)
+  const params = {} as Record<ParamName, ParamPosterior>
+  if (exactStateCount(stats) >= EXACT_BUDGET) {
+    const g = gibbsPosterior(stats, prior, seed)
+    for (const p of PARAM_IDS) {
+      const m = g.marginal(p)
+      const xs = densityGrid()
+      params[p] = { ...summary(m), density: { xs, ys: Float64Array.from(xs, (x) => mixPdf(m, x)), steps: false } }
+    }
+    return { method: 'gibbs', hands: stats.hands, components: null, chains: g.chains, iters: g.iters, burn: g.burn, diag: null, params }
   }
   const exact = buildExact(stats, prior)
-  const params = {} as Record<ParamName, ParamPosterior>
   for (const p of PARAM_IDS) {
     const m = exact.marginal(p)
-    const lo = mixQuantile(m, TAIL_LO)
-    const hi = mixQuantile(m, TAIL_HI)
     const xs = densityGrid()
-    params[p] = {
-      mean: mixMean(m),
-      lo,
-      hi,
-      width: hi - lo,
-      density: { xs, ys: Float64Array.from(xs, (x) => mixPdf(m, x)), steps: false },
-    }
+    params[p] = { ...summary(m), density: { xs, ys: Float64Array.from(xs, (x) => mixPdf(m, x)), steps: false } }
   }
   return { method: 'exact', hands: stats.hands, components: exact.states, chains: null, iters: null, burn: null, diag: null, params }
 }
