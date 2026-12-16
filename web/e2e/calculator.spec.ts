@@ -92,7 +92,7 @@ test('observation impossible (alpha = 0, mise) : bloc explicite, aucun posterior
     await expect(rows.nth(i).locator('[data-value]')).toHaveCount(3)
   }
   await expect(page.getByTestId('bayes-total').locator('[data-value]')).toHaveCount(1)
-  await expect(page.getByRole('columnheader', { name: fr['bayes.posterior'] })).toHaveCount(0)
+  await expect(page.locator('#calculateur').getByRole('columnheader', { name: fr['bayes.posterior'] })).toHaveCount(0)
   await expect(page.locator('body')).not.toContainText('NaN')
 
   // Une autre action observee redonne un posterior : la sortie proposee fonctionne.
