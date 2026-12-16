@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import functools
 import json
 import math
 import os
@@ -13,6 +14,7 @@ from pathlib import Path
 from typing import Callable, Optional
 
 from kuhn_bayes.decision import (
+    SITUATIONS,
     PreparedStrategy,
     action_values,
     bayes_table,
@@ -58,6 +60,7 @@ from kuhn_bayes.model import (
     simulate,
 )
 from kuhn_bayes.outside import outside_view
+from kuhn_bayes.posterior import PARAM_ORDER, PRIORS, cdf, exact_posterior, mean, posterior_action_value, quantile
 
 ROOT = Path(__file__).resolve().parent.parent
 FIXTURE_DIR = ROOT / "web" / "tests" / "fixtures"
@@ -996,6 +999,147 @@ def build_match() -> dict:
     return {"schema": SCHEMA, "generator": GENERATOR, "z_95": Z_95, "cases": cases}
 
 
+# Exact posterior of J1's six parameters (module 3): the oracle of the web engine, one record per dataset and prior.
+MAX_COMPONENTS = 2000  # unaggregated assignments per dataset, so that --check stays fast (04-RESEARCH measure)
+
+
+def _hand_dict(h: Hand) -> dict:
+    return {"c1": h.c1, "c2": h.c2, "a1": h.a1, "a2": h.a2, "a3": h.a3}
+
+
+def _six_types_hands() -> list[Hand]:
+    """Hand-built dataset: n1 = (3, 2, 3) hidden hands on path 1 and n4 = (2, 3, 2) on path 4, by J2's card V, D, R.
+
+    That is the six hidden types: 1 728 assignments, 720 aggregated components. A few revealed hands add counts.
+    """
+    hands: list[Hand] = []
+    for c2, k1, k4 in zip(CARDS, (3, 2, 3), (2, 3, 2)):
+        hands += [Hand(c2, "mise", "couche", None, None)] * k1
+        hands += [Hand(c2, "check", "mise", "couche", None)] * k4
+    hands += [
+        Hand("V", "mise", "suit", None, "R"),
+        Hand("D", "check", "mise", "suit", "R"),
+        Hand("R", "check", "check", None, "D"),
+    ]
+    return hands
+
+
+def _posterior_datasets() -> list[tuple[str, list[Hand]]]:
+    """Named histories of the posterior fixture, each at most MAX_COMPONENTS unaggregated assignments."""
+    nash = nash_p1()
+    revealed = [h for h in simulate(40, nash, NASH_P2, 0) if not h.hidden]
+    never_bets = simulate(30, nash, NEVER_BETS_P2, 0)  # J2 never bets after a check: no occasion for phi
+    if any(h.j1_faces_bet for h in never_bets):
+        raise SystemExit("posterior / j2_ne_mise_jamais: une main donne une occasion a phi")
+    return [
+        ("nash_s5_n30", simulate(30, nash, NASH_P2, 5)),
+        ("nash_s3_n40", simulate(40, nash, NASH_P2, 3)),
+        ("nash_s0_n60", simulate(60, nash, NASH_P2, 0)),
+        ("six_types_n1_332_n4_232", _six_types_hands()),
+        ("sans_main_cachee", revealed),
+        ("j2_ne_mise_jamais_s0_n30", never_bets),
+        ("bord_trop_prudent_s3_n40", simulate(40, PROFILES["trop_prudent"], NASH_P2, 3)),  # theta_D = phi_V = 0
+        ("aucune_main", []),
+    ]
+
+
+def _posterior_record(name: str, hands: list[Hand], prior_name: str) -> dict:
+    """Exact posterior of one dataset under one prior: counts, exact means and CDF at 1/2, float quantiles."""
+    where = f"posterior / {name} / {prior_name}"
+    components, unaggregated = exact_posterior(hands, PRIORS[prior_name])
+    if unaggregated > MAX_COMPONENTS:
+        raise ValueError(f"{where}: {unaggregated} composantes non agregees, plafond {MAX_COMPONENTS}")
+    if sum(components.values()) != 1:
+        raise SystemExit(f"{where}: les poids somment a {sum(components.values())}, pas 1")
+    half = Fraction(1, 2)
+    q025 = {param: quantile(components, param, 0.025) for param in PARAM_ORDER}
+    q975 = {param: quantile(components, param, 0.975) for param in PARAM_ORDER}
+    _check_finite(where, *q025.values(), *q975.values())
+    return {
+        "components": {"unaggregated": unaggregated, "aggregated": len(components)},
+        "mean": {param: frac(mean(components, param)) for param in PARAM_ORDER},
+        "cdf_half": {param: frac(cdf(components, param, half)) for param in PARAM_ORDER},
+        "q025": q025,
+        "q975": q975,
+    }
+
+
+# Action values (D-18). Two fixed rational CPDs give the twelve exact values of decision.action_values; the
+# posterior records draw CPDs from the exact mixture. 100 000 draws is the floor allowed by the plan: each draw
+# evaluates action_values (about 0.1 ms), so 400 000 draws would cost over a minute per --check.
+EV_DRAWS = 100_000
+FIXED_CPDS: tuple[tuple[str, P1Strategy], ...] = (
+    ("nash_1_6", nash_p1()),
+    (
+        "douziemes",
+        P1Strategy(
+            bet={"V": Fraction(3, 12), "D": Fraction(1, 12), "R": Fraction(7, 12)},
+            call={"V": Fraction(1, 12), "D": Fraction(5, 12), "R": Fraction(11, 12)},
+        ),
+    ),
+)
+# (dataset, prior, J2's card, J1's first action, J2's action, seed): two situations whose value is not constant.
+EV_POSTERIOR_CASES: tuple[tuple[str, str, str, str, str, int], ...] = (
+    ("nash_s3_n40", "spec", "D", "mise", "suit", 11),
+    ("nash_s3_n40", "spec", "V", "check", "mise", 12),
+)
+
+
+def _action_value_rows(p1: P1Strategy) -> list[dict]:
+    """The twelve exact values of J2's actions, in SITUATIONS order, for one rational CPD."""
+    rows = []
+    for c2, a1 in SITUATIONS:
+        values = action_values(p1, c2, a1)
+        if values is None:
+            raise SystemExit(f"valeurs d'action: situation ({c2}, {a1}) impossible pour une CPD fixe")
+        rows += [{"c2": c2, "a1": a1, "a2": v.action, "value": frac(v.ev)} for v in values]
+    if len(rows) != 12:
+        raise SystemExit(f"valeurs d'action: {len(rows)} valeurs au lieu de 12")
+    return rows
+
+
+def _posterior_action_value_record(case: tuple[str, str, str, str, str, int]) -> dict:
+    dataset, prior, c2, a1, a2, seed = case
+    hands = dict(_posterior_datasets())[dataset]
+    components, _ = exact_posterior(hands, PRIORS[prior])
+    m, lo, hi, stderr = posterior_action_value(components, c2, a1, a2, EV_DRAWS, seed)
+    where = f"posterior / valeur d'action / {dataset} {c2} {a1} {a2}"
+    _check_finite(where, m, lo, hi, stderr)
+    if stderr <= 0:
+        raise SystemExit(f"{where}: erreur type nulle, la valeur est constante et n'a rien a faire ici")
+    return {
+        "dataset": dataset, "prior": prior, "c2": c2, "a1": a1, "a2": a2,
+        "n": EV_DRAWS, "seed": seed, "mean": m, "q025": lo, "q975": hi, "stderr": stderr,
+    }
+
+
+@functools.cache  # pure and slow (seconds): tests/test_fixtures.py renders every fixture dozens of times
+def build_posterior() -> dict:
+    """Exact posterior (brute force over the hidden cards) of the datasets, and the value of J2's actions."""
+    datasets = [
+        {
+            "name": name,
+            "hands": [_hand_dict(h) for h in hands],
+            "records": {prior: _posterior_record(name, hands, prior) for prior in PRIORS},
+        }
+        for name, hands in _posterior_datasets()
+    ]
+    return {
+        "schema": SCHEMA,
+        "generator": GENERATOR,
+        "params": list(PARAM_ORDER),
+        "priors": {name: [list(pair) for pair in prior] for name, prior in PRIORS.items()},
+        "datasets": datasets,
+        "action_values": {
+            "fixed": [
+                {"name": name, "cpd": {"bet": _cpd(p1.bet), "call": _cpd(p1.call)}, "values": _action_value_rows(p1)}
+                for name, p1 in FIXED_CPDS
+            ],
+            "posterior": [_posterior_action_value_record(case) for case in EV_POSTERIOR_CASES],
+        },
+    }
+
+
 # File name -> builder. Later plans register their own fixtures here.
 BUILDERS: dict[str, Callable[[], dict]] = {
     "best_response.json": build_best_response,
@@ -1010,6 +1154,7 @@ BUILDERS: dict[str, Callable[[], dict]] = {
     "outcomes.json": build_outcomes,
     "outside.json": build_outside,
     "payoffs.json": build_payoffs,
+    "posterior.json": build_posterior,
 }
 
 

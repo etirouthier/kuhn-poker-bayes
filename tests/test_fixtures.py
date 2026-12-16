@@ -43,9 +43,51 @@ class FixtureTests(unittest.TestCase):
                 "em_stop.json",
                 "best_response.json",
                 "match.json",
+                "posterior.json",
             }
             <= set(BUILDERS)
         )
+
+    def test_posterior_builder_is_deterministic_without_its_cache(self):
+        from scripts import export_fixtures
+
+        # one run through the cache (shared with render_all) against one fresh run, seeded Monte-Carlo included
+        cached = export_fixtures.dump(export_fixtures.build_posterior())
+        self.assertEqual(cached, export_fixtures.dump(export_fixtures.build_posterior.__wrapped__()))
+
+    def test_posterior_action_values(self):
+        fixture = json.loads(render_all()["posterior.json"])["action_values"]
+        constants = {("V", "mise", "suit"): "-2", ("V", "mise", "couche"): "-1", ("D", "mise", "couche"): "-1",
+                     ("R", "mise", "suit"): "2", ("R", "mise", "couche"): "-1", ("V", "check", "check"): "-1",
+                     ("R", "check", "check"): "1"}
+        self.assertGreaterEqual(len(fixture["fixed"]), 2)
+        for case in fixture["fixed"]:
+            self.assertEqual(len(case["values"]), 12)
+            for row in case["values"]:
+                key = (row["c2"], row["a1"], row["a2"])
+                if key in constants:
+                    self.assertEqual(row["value"], constants[key], key)
+        self.assertGreaterEqual(len(fixture["posterior"]), 2)
+        for record in fixture["posterior"]:
+            self.assertGreaterEqual(record["n"], 100_000)
+            self.assertGreater(record["stderr"], 0)
+            self.assertLess(record["q025"], record["mean"])
+            self.assertLess(record["mean"], record["q975"])
+
+    def test_posterior_shape_and_invariants(self):
+        fixture = json.loads(render_all()["posterior.json"])
+        self.assertEqual(fixture["params"], ["theta_V", "theta_D", "theta_R", "phi_V", "phi_D", "phi_R"])
+        self.assertEqual(sorted(fixture["priors"]), ["flat", "spec", "wrong"])
+        self.assertGreaterEqual(len(fixture["datasets"]), 6)
+        for dataset in fixture["datasets"]:
+            self.assertEqual(sorted(dataset["records"]), ["flat", "spec", "wrong"], dataset["name"])
+            for record in dataset["records"].values():
+                self.assertLessEqual(record["components"]["unaggregated"], 2000)
+                self.assertLessEqual(record["components"]["aggregated"], record["components"]["unaggregated"])
+                for param in fixture["params"]:
+                    self.assertLess(record["q025"][param], Fraction(record["mean"][param]))
+                    self.assertGreater(record["q975"][param], Fraction(record["mean"][param]))
+                    self.assertTrue(0 <= Fraction(record["cdf_half"][param]) <= 1)
 
     def test_match_shape_and_invariants(self):
         fixture = json.loads(render_all()["match.json"])
