@@ -57,7 +57,7 @@ Requirements for initial release. Each maps to roadmap phases.
 - [ ] **LIVE-03**: Première étape, sans exploration : J2 suit une stratégie fixe et l'apprenant regarde le posterior évoluer
 - [ ] **LIVE-04**: Le posterior sur les 6 paramètres se met à jour à chaque main, cartes cachées comprises (exact, ou approché par Gibbs et étiqueté comme tel), avec intervalle de crédibilité
 - [ ] **LIVE-05**: L'apprenant joue J2 main par main
-- [ ] **LIVE-06**: Pour chaque action de J2, l'apprenant voit l'espérance de gain avec un intervalle de crédibilité tiré du posterior
+- [x] **LIVE-06**: Pour chaque action de J2, l'apprenant voit l'espérance de gain avec un intervalle de crédibilité tiré du posterior
 - [ ] **LIVE-07**: Des agents jouent avec cinq stratégies : glouton plug-in, glouton bayésien (prédictif), ε-glouton, Thompson, valeur de l'information avec horizon explicite
 - [ ] **LIVE-08**: Un panneau explique pourquoi chaque agent a choisi son action à la main courante
 - [ ] **LIVE-09**: L'apprenant compare son gain cumulé et son regret pseudo-espéré à ceux des agents, sur les mêmes donnes et le même J1, et en moyenne sur de nombreux J1 tirés (avec bandes)
@@ -141,7 +141,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | LIVE-03 | Phase 4 | Pending |
 | LIVE-04 | Phase 4 | Pending |
 | LIVE-05 | Phase 4 | Pending |
-| LIVE-06 | Phase 4 | Pending |
+| LIVE-06 | Phase 4 | Complete |
 | LIVE-07 | Phase 5 | Pending |
 | LIVE-08 | Phase 5 | Pending |
 | LIVE-09 | Phase 5 | Pending |

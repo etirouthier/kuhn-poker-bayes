@@ -204,7 +204,7 @@ Plans:
   3. Sur de petits jeux de données, le posterior affiché concorde avec le posterior exact de la référence Python (mélange de produits de Bêta), exporté en fixture et vérifié en CI ; une approximation n'est jamais présentée comme exacte.
   4. L'apprenant joue J2 main par main et voit, pour chaque action, l'espérance de gain avec un intervalle de crédibilité tiré du posterior.
   5. Un indicateur signale un paramètre qui ne peut pas être appris avec la stratégie courante (ex. φ quand J2 ne mise jamais après un check).
-**Plans:** 10/15 plans executed
+**Plans:** 12/15 plans executed
 
 Plans:
 **Wave 1**
@@ -228,8 +228,8 @@ Plans:
 - [x] 04-11-PLAN.md — Traceur de l'étape 2 : section #jouer-j2, valeurs d'action symétriques, décision, gain, verrou (vague 5)
 
 **Wave 6** *(blocked on Wave 5 completion)*
-- [ ] 04-10-PLAN.md — Panneau de méthode, six cartes, densités et bandes, bascule exact → Gibbs annoncée (vague 6)
-- [ ] 04-12-PLAN.md — Graphique des valeurs d'action, courbe de gain contre Nash, redémarrage confirmé (vague 6)
+- [x] 04-10-PLAN.md — Panneau de méthode, six cartes, densités et bandes, bascule exact → Gibbs annoncée (vague 6)
+- [x] 04-12-PLAN.md — Graphique des valeurs d'action, courbe de gain contre Nash, redémarrage confirmé (vague 6)
 
 **Wave 7** *(blocked on Wave 6 completion)*
 - [ ] 04-13-PLAN.md — Révélation de J1 : marques de vérité, « dans l'intervalle », rapport selon le prior (vague 7)
@@ -267,5 +267,5 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5
 | 1. Socle vérifié et calculateur de J2 | 18/18 | In Progress | - |
 | 2. Module 1, inférence visualisée | 18/18 | In Progress | - |
 | 3. Module 2, estimation et match | 17/17 | In Progress | - |
-| 4. Module 3, posterior en ligne et partie humaine | 10/15 | In Progress | - |
+| 4. Module 3, posterior en ligne et partie humaine | 12/15 | In Progress | - |
 | 5. Agents, comparaison et visites guidées | 0/TBD | Not started | - |
