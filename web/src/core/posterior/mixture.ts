@@ -21,6 +21,7 @@ import type { Rng } from '../rng'
 import type { ParamName } from '../match/prepared'
 import { CARDS } from '../kuhn/network'
 import { LOG_CUT } from './constants'
+import { betaDraw } from './draws'
 import { PosteriorError } from './error'
 import { PARAM_IDS, PRIORS, type PriorId } from './priors'
 import { lBeta, lf, type BetaMixture } from './special'
@@ -220,9 +221,65 @@ export function buildExact(stats: SufficientStats, prior: PriorId): ExactPosteri
     return { w: Float64Array.from(ws), a: Float64Array.from(as), b: Float64Array.from(bs) }
   }
 
-  function sample(): Record<ParamName, Float64Array> {
-    throw new PosteriorError('bug', 'sample: pas encore implemente')
+  /**
+   * `n` i.i.d. draws of (theta, phi) from the exact mixture. `n` uniforms are sorted (numeric comparator,
+   * Pitfall 1) and a single sweep over the states with a running sum of their normalised weights gives the
+   * state of each one; one Beta draw per parameter follows. The draws come out ordered by state, so they are
+   * shuffled afterwards (Fisher-Yates on the same `rng`). No allocation per state.
+   */
+  function sample(n: number, rng: Rng): Record<ParamName, Float64Array> {
+    if (!Number.isInteger(n) || n < 0) throw new RangeError(`sample: n doit etre un entier >= 0, recu ${n}`)
+    const out = {} as Record<ParamName, Float64Array>
+    for (const p of PARAM_IDS) out[p] = new Float64Array(n)
+    const us = new Float64Array(n)
+    for (let i = 0; i < n; i++) us[i] = rng.next()
+    us.sort((x, y) => x - y)
+    let next = 0
+    // Draw of the two parameters of card c at the state whose cell of W_c is `offset` = m * width + x.
+    const drawCard = (c: number, offset: number): void => {
+      const m = Math.floor(offset / width[c]!)
+      const x = offset - m * width[c]!
+      out[PARAM_IDS[c]!]![next] = betaDraw(rng, thetaBase[c]!.a + m, thetaBase[c]!.b + x)
+      out[PARAM_IDS[3 + c]!]![next] = betaDraw(rng, phiBase[c]!.a, phiBase[c]!.b + x)
+    }
+    const draw = (o0: number, o1: number, o2: number): void => {
+      drawCard(0, o0)
+      drawCard(1, o1)
+      drawCard(2, o2)
+      next += 1
+    }
+    let cum = 0
+    let last0 = -1
+    let last1 = -1
+    let last2 = -1
+    sweep((lw, o0, o1, o2) => {
+      if (next >= n) return
+      const d = lw - top
+      if (d < -LOG_CUT) return
+      cum += Math.exp(d) / z
+      last0 = o0
+      last1 = o1
+      last2 = o2
+      while (next < n && us[next]! <= cum) draw(o0, o1, o2)
+    })
+    // The running sum can end a few ulps below 1: the uniforms above it belong to the last state visited.
+    while (next < n) draw(last0, last1, last2)
+    for (let i = n - 1; i > 0; i--) {
+      const j = Math.floor(rng.next() * (i + 1))
+      for (const p of PARAM_IDS) {
+        const arr = out[p]
+        const tmp = arr[i]!
+        arr[i] = arr[j]!
+        arr[j] = tmp
+      }
+    }
+    return out
   }
 
   return { states: t1.size * t4.size, marginal, sample }
+}
+
+/** `n` i.i.d. draws of the six parameters from the exact posterior of `stats` (action values, plan 04-07). */
+export function sampleExact(stats: SufficientStats, prior: PriorId, n: number, rng: Rng): Record<ParamName, Float64Array> {
+  return buildExact(stats, prior).sample(n, rng)
 }

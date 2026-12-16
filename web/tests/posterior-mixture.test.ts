@@ -13,6 +13,9 @@ import { PARAM_IDS, PRIORS, PRIOR_IDS, type PriorId } from '../src/core/posterio
 import { betaCdf, lBeta, mixCdf, mixMean, mixQuantile, type BetaMixture } from '../src/core/posterior/special'
 import { addCounts, sufficientStats } from '../src/core/posterior/stats'
 
+// Heavy tests carry an explicit per-test timeout (third argument, in ms): vitest runs files in parallel and
+// another worktree may be busy (phase-3 lesson). Vitest 4 takes the timeout as a number there.
+
 // --- Brute-force oracle written in the test, independent of the engine -------------------------------------
 // Enumerates every assignment of a candidate card to each hidden hand (2^H of them), weights it by the product
 // of the six Beta functions, and merges the assignments that give the same six Beta pairs.
