@@ -150,6 +150,7 @@ test('le texte de la main est traduit et suit la langue (P1 / P2 en anglais)', a
   await page.getByTestId('lang-toggle').click()
   await expect(page.getByRole('heading', { name: en['hand.title'], exact: true })).toBeVisible()
   await expect(page.getByText(en['hand.intro'], { exact: true })).toBeVisible()
-  await expect(page.getByText(en['hand.choose'], { exact: true })).toBeVisible()
+  // Le module 3 (#jouer-j2) reprend la meme consigne : on vise la main du module 1.
+  await expect(page.locator('#hand-choose')).toHaveText(en['hand.choose'])
   await expect(page.getByTestId('hand-c1')).toHaveAttribute('aria-label', en['hand.j1card.hidden'])
 })
