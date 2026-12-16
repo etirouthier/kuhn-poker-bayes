@@ -21,6 +21,7 @@ import { PosteriorError } from '../core/posterior/error'
 import { learningStates, type LearnState } from '../core/posterior/learning'
 import { posteriorAt, type PosteriorResult } from '../core/posterior/posterior'
 import { PRIOR_IDS, type PriorId } from '../core/posterior/priors'
+import { truthOf } from '../core/posterior/reveal'
 import { drawJ1, observe, stageOneScripts } from '../core/posterior/session'
 import { addCounts, toEstHand, type ObservedHand } from '../core/posterior/stats'
 import type { ParamName } from '../core/match/prepared'
@@ -66,7 +67,8 @@ export const livePlayer = createPlayer(() => LIVE_OBS_MAX + 1, undefined, {
 
 /**
  * Etat du module. `position` est celle du lecteur (une seule source) : un acces en lecture, jamais ecrit ici.
- * `revealed` et `locked` s'ecrivent par `lockLive` / `unlockLive` et par la revelation (plans suivants).
+ * `locked` s'ecrit par `lockLive` / `unlockLive`, `revealed` par `revealLive` (a sens unique : seule une nouvelle graine le
+ * remet a false, ni le prior ni le redemarrage de la partie).
  */
 export const live = $state({
   ...defaults(),
@@ -129,6 +131,30 @@ export function learningAt(k: number): Record<ParamName, LearnState> {
  */
 export function liveTrueJ1(): P1Cpd<number> {
   return dataFor(untrack(() => live.seed)).j1
+}
+
+/**
+ * Vraie CPD de J1 seulement apres la revelation, `null` avant (T-04-28) : le seul chemin par lequel un composant lit la
+ * verite. Reactive sur `live.revealed` et `live.seed` ; une nouvelle graine remet `revealed` a false, donc la valeur change.
+ */
+export function revealedJ1(): P1Cpd<number> | null {
+  return live.revealed ? dataFor(live.seed).j1 : null
+}
+
+/** Vraie valeur d'un parametre apres la revelation, `null` avant. */
+export function revealedTruth(param: ParamName): number | null {
+  const j1 = revealedJ1()
+  return j1 === null ? null : truthOf(j1, param)
+}
+
+/**
+ * Revele J1 (D-14) : sans confirmation, a sens unique. Sans effet si J1 est deja revele ; ne bloque ni le lecteur ni la partie
+ * (l'apprenant peut continuer l'etape 1 ou jouer l'etape 2 sur la meme graine).
+ */
+export function revealLive(): void {
+  if (live.revealed) return
+  live.revealed = true
+  announceLive(t('live.reveal.done'))
 }
 
 // ---- Resultats par position ----
@@ -314,7 +340,11 @@ function restart(change: { seed?: number; prior?: PriorId }, message: string): v
   cancelRequested = false
   running = null
   runTarget = 0
-  if (change.seed !== undefined) live.seed = change.seed
+  if (change.seed !== undefined) {
+    live.seed = change.seed
+    // Un autre J1 : la verite revelee etait celle de l'ancien, elle tombe (D-14). Un autre prior ne touche pas a J1.
+    live.revealed = false
+  }
   if (change.prior !== undefined) live.prior = change.prior
   cache.clear()
   switchAt = null

@@ -7,11 +7,13 @@
    * sont dans la table du posterior, et la courbe n'en calcule aucun (Pitfall 7). Jamais d'estimation par noyau : elle
    * deborderait de [0 ; 1] pres des bords, ou vivent phi_R = 1 et theta_D = 0.
    * Le graphique a `role="img"`, un titre visible, une alternative masquee et une legende HTML aux memes pictogrammes.
+   * Apres la revelation de J1 (plan 04-13), un trait vertical de 2 px et un losange a l'abscisse de la vraie valeur ; avant,
+   * rien : la verite vient de `revealedTruth` (null avant le clic), jamais lue autrement. Aucun texte n'est ajoute au SVG.
    */
   import { CREDIBLE_LEVEL } from '../core/posterior/constants'
   import type { ParamName } from '../core/match/prepared'
   import { priorDensity, type PosteriorResult } from '../core/posterior/posterior'
-  import { live } from '../state/live.svelte'
+  import { live, revealedTruth } from '../state/live.svelte'
   import { locale, t } from '../state/locale.svelte'
   import Marker from './charts/Marker.svelte'
   import {
@@ -31,12 +33,13 @@
     param,
     result,
     position,
+    truth,
   }: {
     param: ParamName
     result: PosteriorResult | null
     /** Main affichee, nommee dans le titre. */
     position: number
-    /** Vraie valeur apres la revelation (plan 04-13) : sans effet ici. */
+    /** Vraie valeur imposee par l'appelant ; sinon celle du store, `null` tant que J1 n'est pas revele. */
     truth?: number
   } = $props()
 
@@ -63,6 +66,8 @@
   const hiX = $derived(post === null ? 0 : densityX(post.hi))
 
   const id = $derived(`lv-density-${param}`)
+  const shownTruth = $derived(truth ?? revealedTruth(param))
+  const truthX = $derived(shownTruth === null ? 0 : densityX(shownTruth))
 </script>
 
 <figure class="fig">
@@ -91,6 +96,12 @@
       <line x1={loX} x2={loX} y1={INTERVAL_Y - CAP} y2={INTERVAL_Y + CAP} class="bar" />
       <line x1={hiX} x2={hiX} y1={INTERVAL_Y - CAP} y2={INTERVAL_Y + CAP} class="bar" />
     {/if}
+    {#if shownTruth !== null}
+      <g data-testid="lv-truth-mark-{param}" data-x={truthX}>
+        <line x1={truthX} x2={truthX} y1={box.top} y2={box.base} class="truth" />
+        <Marker shape="diamond" x={truthX} y={box.base} size={SIZE} />
+      </g>
+    {/if}
   </svg>
   <ul class="legend">
     <li>
@@ -117,6 +128,14 @@
       </svg>
       <span>{t('live.legend.interval', { level })}</span>
     </li>
+    {#if shownTruth !== null}
+      <li>
+        <svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true" focusable="false">
+          <polygon points="6,0.5 11.5,6 6,11.5 0.5,6" class="disc" />
+        </svg>
+        <span>{t('live.legend.truth')}</span>
+      </li>
+    {/if}
   </ul>
 </figure>
 
@@ -192,6 +211,10 @@
   }
   .disc {
     fill: var(--text);
+  }
+  .truth {
+    stroke: var(--text);
+    stroke-width: 2;
   }
   .legend {
     display: flex;

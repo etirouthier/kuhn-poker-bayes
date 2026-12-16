@@ -6,6 +6,7 @@
    * (`Frac`) ; la carte de J1 n'est dans le DOM qu'a l'abattage, sinon `live.hand.c1.hidden` seul (T-04-23).
    * Aucun nombre maximal de mains : « Main suivante » n'est jamais desactivee par un plafond. Les nombres viennent du store.
    * Le focus passe sur « Main suivante » apres la decision, puis sur le premier bouton d'action a la main suivante.
+   * « Reveler J1 » (`lv-reveal-play`) est le meme bouton que celui de l'etape 1 : la revelation survit au redemarrage de la partie.
    */
   import { tick } from 'svelte'
   import { Rational } from '../core/num/rational'
@@ -17,6 +18,7 @@
   import ActionValueCard from './ActionValueCard.svelte'
   import { formatCount, formatLevel } from './format'
   import Frac from './Frac.svelte'
+  import RevealPanel from './RevealPanel.svelte'
 
   let root: HTMLElement | undefined = $state()
 
@@ -195,6 +197,9 @@
         <button type="button" class="btn primary" data-testid="lv-next-hand" onclick={again}>{t('live.play.next')}</button>
       </div>
     {/if}
+
+    <!-- « Reveler J1 » (D-14) : meme etat que celui de l'etape 1 ; 32 px avant « Recommencer la partie » (24 px au moins). -->
+    <div class="reveal-slot"><RevealPanel testid="lv-reveal-play" /></div>
 
     {#if played > 0}
       {#if confirming}
@@ -399,6 +404,10 @@
   }
   .restart {
     margin-top: var(--space-lg);
+  }
+  /* Marge basse de 32 px : elle l'emporte sur les 24 px du haut de `.restart` et garde le bouton de revelation a l'ecart. */
+  .reveal-slot {
+    margin-bottom: var(--space-xl);
   }
   .warn {
     margin: 0;
