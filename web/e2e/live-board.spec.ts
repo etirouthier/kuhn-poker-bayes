@@ -91,7 +91,7 @@ test('a l\'ouverture : six cartes, graphiques en role img, methode exacte, table
   } else {
     expect(xs.size).toBe(1)
     expect(info.project.name).toBe('mobile')
-    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
+    const overflow = await page.locator('html').evaluate((el) => el.scrollWidth - (el.ownerDocument.defaultView?.innerWidth ?? 0))
     expect(overflow).toBeLessThanOrEqual(0)
   }
 })
@@ -130,11 +130,13 @@ test('au-dela de la bascule : Gibbs, escalier, bande hachuree, bascule annoncee 
   const status = section.getByTestId('lv-status')
 
   // Journal de la zone de statut : chaque texte qu'elle prend, pour compter les annonces de bascule.
-  await page.evaluate(() => {
-    const el = document.querySelector('[data-testid="lv-status"]')!
+  // Pas de lib DOM dans tsconfig.node.json : on passe par l'element et sa fenetre (meme motif que live-play.spec.ts).
+  await status.evaluate((el) => {
+    type Observer = new (cb: () => void) => { observe(node: unknown, options: Record<string, boolean>): void }
+    const view = el.ownerDocument.defaultView as unknown as { __statusLog: string[]; MutationObserver: Observer }
     const log: string[] = []
-    ;(window as unknown as { __statusLog: string[] }).__statusLog = log
-    new MutationObserver(() => log.push(el.textContent ?? '')).observe(el, { subtree: true, childList: true, characterData: true })
+    view.__statusLog = log
+    new view.MutationObserver(() => log.push(el.textContent ?? '')).observe(el, { subtree: true, childList: true, characterData: true })
   })
 
   const jump = section.getByTestId('lv-jump-100')
@@ -185,7 +187,8 @@ test('au-dela de la bascule : Gibbs, escalier, bande hachuree, bascule annoncee 
   // La bascule est annoncee une seule fois, au franchissement.
   const announce = fr['live.switch.announce'].replace('{k}', String(first))
   await expect(status).toHaveText(announce)
-  const logged = (): Promise<string[]> => page.evaluate(() => (window as unknown as { __statusLog: string[] }).__statusLog)
+  const logged = (): Promise<string[]> =>
+    status.evaluate((el) => (el.ownerDocument.defaultView as unknown as { __statusLog: string[] }).__statusLog)
   expect((await logged()).filter((entry) => entry === announce)).toHaveLength(1)
 
   // Revenir avant la bascule remet la pastille, la ligne et la courbe a « exact » ; la ligne de bascule reste.
