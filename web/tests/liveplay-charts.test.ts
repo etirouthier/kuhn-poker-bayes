@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { render } from 'svelte/server'
@@ -464,5 +464,47 @@ describe('ActionIntervals dans la main en cours (LIVE-06)', () => {
     expect(table.match(/data-testid="lv-ev-row-/g)).toHaveLength(2)
     expect(out).toContain(fr['live.ev.caption'].replace('{k}', '1'))
     expect(unmarkedFloats(out)).toEqual([])
+  })
+})
+
+// ---- Redemarrage confirme en ligne (D-19, T-04-26) ----
+
+describe('« Recommencer la partie » : visible des qu\'une main est terminee, confirmation en ligne sans boite modale', () => {
+  it('aucun bouton avant la premiere main terminee ; ensuite le seul bouton neutre, sans confirmation ouverte', () => {
+    const before = html()
+    expect(before).not.toContain('data-testid="lv-restart"')
+    finishHands(1)
+    const out = html()
+    expect(out).toContain('data-testid="lv-restart"')
+    expect(textOf(out)).toContain(fr['live.restart'])
+    expect(out).not.toContain('data-testid="lv-restart-confirm"')
+    expect(out).not.toContain('data-testid="lv-restart-cancel"')
+    expect(out).not.toContain(fr['live.restart.warn'])
+    expect(tagOf(out, 'lv-restart')).not.toContain('destructive')
+  })
+
+  it('le jeton --destructive n\'est utilise que par LiveHand, et aucune boite modale n\'est ouverte', () => {
+    const dir = join(SRC, 'ui')
+    const users = readdirSync(dir).filter((name) => name.endsWith('.svelte') && readFileSync(join(dir, name), 'utf8').includes('--destructive'))
+    expect(users).toEqual(['LiveHand.svelte'])
+    const code = readFileSync(join(dir, 'LiveHand.svelte'), 'utf8')
+    expect(code).not.toMatch(/<dialog|role="dialog"|showModal|aria-modal/)
+    expect(code).toContain('lv-restart-confirm')
+    expect(code).toContain('lv-restart-cancel')
+  })
+
+  it('restartGame : gains vides, main 1, curseur a 0, verrous leves ; J1, prior et position de l\'etape 1 gardes', () => {
+    const { seed, prior, position } = live
+    finishHands(3)
+    expect(live.locked).toBe(true)
+    restartGame()
+    expect(play.hand).toBe(1)
+    expect(play.phase).toBe('deciding')
+    expect(play.gainCursor).toBe(0)
+    expect(gainSeries()).toEqual({ you: [], nash: [] })
+    expect(live.locked).toBe(false)
+    expect({ seed: live.seed, prior: live.prior, position: live.position }).toEqual({ seed, prior, position })
+    expect(gainBlock(html())).toContain(fr['live.gain.empty.title'])
+    expect(html()).not.toContain('data-testid="lv-restart"')
   })
 })
