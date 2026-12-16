@@ -3,22 +3,30 @@
    * Section #apprentissage (module 3, etape 1) : un J1 tire au hasard et cache, que l'apprenant observe main apres main
    * pendant que le posterior des six parametres se met a jour. L'etat vit dans le store du module (live.svelte.ts),
    * jamais dans celui du calculateur, de l'estimation ni du match : changer un reglage ici ne bouge pas les modules 1 et 2.
-   * Titre, texte d'introduction, navigation interne, lecteur des mains, table du posterior (avec la methode et l'etat
-   * d'apprentissage de chaque parametre). Aucun nombre n'est ecrit ici : tout vient du moteur et du store.
+   * Titre, texte d'introduction, navigation interne, reglages (#live-reglages : prior, table des lois a priori), lecteur des
+   * mains, table du posterior (avec la methode et l'etat d'apprentissage de chaque parametre). Aucun nombre n'est ecrit ici : tout vient du moteur et du store.
    * La zone de statut est unique pour le module : elle annonce les changements de prior et de graine et les calculs arretes.
    */
   import { liveStatus } from '../state/live.svelte'
   import { t } from '../state/locale.svelte'
   import ObservationPlayer from './ObservationPlayer.svelte'
   import PosteriorTable from './PosteriorTable.svelte'
+  import PriorPicker from './PriorPicker.svelte'
 </script>
 
 <section id="apprentissage" aria-labelledby="live-title">
   <h2 id="live-title">{t('live.title')}</h2>
   <p class="lead">{t('live.lead')}</p>
   <nav aria-label={t('live.nav.aria')}>
+    <a href="#live-reglages">{t('live.nav.setup')}</a>
     <a href="#live-observation">{t('live.nav.obs')}</a>
   </nav>
+
+  <section id="live-reglages" class="sub" aria-labelledby="live-setup-title" data-testid="lv-setup">
+    <h3 id="live-setup-title">{t('live.setup.title')}</h3>
+    <p class="lead">{t('live.truth.lead')}</p>
+    <PriorPicker />
+  </section>
 
   <ObservationPlayer />
   <PosteriorTable />
@@ -41,6 +49,18 @@
   }
   .lead {
     margin: 0 0 var(--space-md);
+  }
+  .sub {
+    margin-top: var(--space-xl);
+    padding-top: var(--space-lg);
+    border-top: 1px solid var(--border);
+    scroll-margin-top: 76px;
+  }
+  h3 {
+    margin: 0 0 var(--space-sm);
+    font-size: var(--size-body);
+    font-weight: var(--weight-semibold);
+    line-height: var(--lh-body);
   }
   nav {
     display: flex;
