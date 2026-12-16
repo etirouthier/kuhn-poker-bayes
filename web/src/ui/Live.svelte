@@ -4,12 +4,15 @@
    * pendant que le posterior des six parametres se met a jour. L'etat vit dans le store du module (live.svelte.ts),
    * jamais dans celui du calculateur, de l'estimation ni du match : changer un reglage ici ne bouge pas les modules 1 et 2.
    * Titre, texte d'introduction, navigation interne, reglages (#live-reglages : prior, table des lois a priori), lecteur des
-   * mains, table du posterior (avec la methode et l'etat d'apprentissage de chaque parametre). Aucun nombre n'est ecrit ici : tout vient du moteur et du store.
+   * mains, panneau de methode et bascule exact -> Gibbs, six cartes (densite a la main affichee, bande au fil des mains),
+   * table du posterior (avec la methode et l'etat d'apprentissage de chaque parametre). Aucun nombre n'est ecrit ici : tout vient du moteur et du store.
    * La zone de statut est unique pour le module : elle annonce les changements de prior et de graine et les calculs arretes.
    */
   import { announceLive, live, liveStatus, setLiveSeed } from '../state/live.svelte'
   import { t } from '../state/locale.svelte'
+  import MethodPanel from './MethodPanel.svelte'
   import ObservationPlayer from './ObservationPlayer.svelte'
+  import PosteriorBoard from './PosteriorBoard.svelte'
   import PosteriorTable from './PosteriorTable.svelte'
   import PriorPicker from './PriorPicker.svelte'
   import SeedField from './SeedField.svelte'
@@ -49,7 +52,12 @@
     {/if}
   </section>
 
-  <ObservationPlayer />
+  <!-- Rangee du haut a partir de 960 px : le lecteur et la main courante (5fr) a cote du panneau de methode (7fr). -->
+  <div class="row">
+    <ObservationPlayer />
+    <div class="aside"><MethodPanel /></div>
+  </div>
+  <PosteriorBoard />
   <PosteriorTable />
 
   <p class="status" role="status" data-testid="lv-status">{liveStatus.text}</p>
@@ -104,6 +112,14 @@
     stroke-linecap: round;
     stroke-linejoin: round;
   }
+  /* Une colonne sous 960 px (le panneau suit le lecteur) ; au-dela, lecteur (5fr) et panneau (7fr) cote a cote. */
+  .row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .aside {
+    margin-top: var(--space-xl);
+  }
   nav {
     display: flex;
     flex-wrap: wrap;
@@ -129,6 +145,21 @@
   @media (min-width: 640px) {
     section {
       margin-top: var(--space-2xl);
+    }
+    .aside {
+      margin-top: var(--space-2xl);
+    }
+  }
+  @media (min-width: 960px) {
+    .row {
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      column-gap: var(--space-xl);
+      align-items: start;
+    }
+    /* Meme filet et meme retrait que la sous-section du lecteur, pour que les deux colonnes partent de la meme ligne. */
+    .aside {
+      padding-top: var(--space-lg);
+      border-top: 1px solid var(--border);
     }
   }
 </style>
