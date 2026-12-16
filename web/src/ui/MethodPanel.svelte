@@ -8,9 +8,12 @@
    * annoncee une seule fois dans la zone de statut quand la main affichee la franchit ; revenir avant la remet a « exact ».
    * Aucun nombre n'est ecrit ici hors des composants de rendu : les compteurs viennent du moteur, le R-hat est un
    * `PosteriorNumber`, le seuil est un texte produit par le store.
+   * Plan 04-14 : l'instance compacte de l'etape 2 passe `testidPrefix` (`lv-s2`), `result` et `hands` (le posterior de toutes les
+   * mains vues, `{k}` des lignes de methode) ; elle n'a ni la ligne de bascule ni l'annonce de bascule, propres au lecteur.
    */
   import { untrack } from 'svelte'
   import { DIAG_MAX, EXACT_BUDGET } from '../core/posterior/constants'
+  import type { PosteriorResult } from '../core/posterior/posterior'
   import { PARAM_IDS } from '../core/posterior/priors'
   import {
     diagThresholdText,
@@ -28,9 +31,24 @@
   /** Nom du diagnostic : le R-chapeau scinde, le meme symbole que l'en-tete de la table (le catalogue de textes est ferme). */
   const DIAG_NAME = 'R̂'
 
+  let {
+    testidPrefix = 'lv',
+    result: resultProp,
+    hands,
+  }: {
+    /** Prefixe des `data-testid` et des `id` : `lv` (etape 1) ou `lv-s2` (posterior compact de l'etape 2). */
+    testidPrefix?: 'lv' | 'lv-s2'
+    /** Posterior decrit ; `undefined` : celui de la main affichee par le lecteur de l'etape 1 ; `null` : calcul en cours. */
+    result?: PosteriorResult | null
+    /** Nombre de mains du posterior decrit (`{k}` des lignes de methode) ; par defaut, la position du lecteur de l'etape 1. */
+    hands?: number
+  } = $props()
+
+  /** Instance de l'etape 2 : le posterior vient de l'appelant, la ligne de bascule (propre au lecteur de l'etape 1) n'a pas de sens. */
+  const external = $derived(resultProp !== undefined)
   const lang = $derived(locale.lang)
-  const k = $derived(livePlayer.step)
-  const result = $derived(posteriorAtPosition(k))
+  const k = $derived(hands ?? livePlayer.step)
+  const result = $derived(resultProp === undefined ? posteriorAtPosition(k) : resultProp)
   const bascule = $derived(switchPosition())
   const diagMax = $derived.by((): number | null => {
     const diag = result?.diag
@@ -62,23 +80,24 @@
   $effect(() => {
     const shown = livePlayer.step
     void switchPosition()
+    if (external) return
     untrack(() => noteShownPosition(shown))
   })
 </script>
 
-<div class="panel" role="group" aria-labelledby="lv-method-title" data-testid="lv-method-panel">
-  <h4 id="lv-method-title">{t('live.method.group')}</h4>
+<div class="panel" role="group" aria-labelledby="{testidPrefix}-method-title" data-testid="{testidPrefix}-method-panel">
+  <h4 id="{testidPrefix}-method-title">{t('live.method.group')}</h4>
   {#if result !== null}
     <p class="badge"><MethodBadge method={result.method} /></p>
     {#if result.method === 'exact'}
-      <p data-testid="lv-method-line" data-method="exact">{exactLine}</p>
+      <p data-testid="{testidPrefix}-method-line" data-method="exact">{exactLine}</p>
     {:else if result.method === 'gibbs'}
-      <p data-testid="lv-method-line" data-method="gibbs">{gibbsLine}</p>
-      <p data-testid="lv-method-diag" data-high={high ? 'true' : 'false'}>
-        {#each diagParts as part}{#if 'slot' in part}<PosteriorNumber value={diagMax} method="gibbs" testid="lv-method-diag-value" />{:else}{part.text}{/if}{/each}
+      <p data-testid="{testidPrefix}-method-line" data-method="gibbs">{gibbsLine}</p>
+      <p data-testid="{testidPrefix}-method-diag" data-high={high ? 'true' : 'false'}>
+        {#each diagParts as part}{#if 'slot' in part}<PosteriorNumber value={diagMax} method="gibbs" testid="{testidPrefix}-method-diag-value" />{:else}{part.text}{/if}{/each}
       </p>
       {#if high}
-        <p class="high" data-testid="lv-method-diag-high">
+        <p class="high" data-testid="{testidPrefix}-method-diag-high">
           <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false">
             <path d="M12 3L2 20h20L12 3z" />
             <path d="M12 10v4M12 17.5v.01" />
@@ -88,13 +107,15 @@
       {/if}
     {/if}
   {/if}
-  <p class="switch" data-testid="lv-switch-line" data-switch={bascule === null ? '' : String(bascule)}>{switchLine}</p>
+  {#if !external}
+    <p class="switch" data-testid="{testidPrefix}-switch-line" data-switch={bascule === null ? '' : String(bascule)}>{switchLine}</p>
+  {/if}
 
   <ul class="legend">
     <li>{t('live.method.exact.long')}</li>
     <li>{t('live.method.gibbs.long')}</li>
   </ul>
-  <p class="note" data-testid="lv-method-kind-note">{t('live.kind.note')}</p>
+  <p class="note" data-testid="{testidPrefix}-method-kind-note">{t('live.kind.note')}</p>
 </div>
 
 <style>
