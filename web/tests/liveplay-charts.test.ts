@@ -6,6 +6,7 @@ import { CARDS, legalA2 } from '../src/core/kuhn/network'
 import { PATTERN_SLOTS } from '../src/core/learn/patterns'
 import { cumulative } from '../src/core/match/stats'
 import { actionValuesAt, type ActionValueEntry } from '../src/core/posterior/actionValue'
+import { CREDIBLE_LEVEL } from '../src/core/posterior/constants'
 import { en } from '../src/i18n/en'
 import { fr } from '../src/i18n/fr'
 import { live, resetLive } from '../src/state/live.svelte'
@@ -25,6 +26,7 @@ import { setLocale } from '../src/state/locale.svelte'
 import { payoffBounds } from '../src/ui/charts/actionAxis'
 import { integerTicks, niceTicks, tickLabel } from '../src/ui/charts/scale'
 import ActionIntervals from '../src/ui/ActionIntervals.svelte'
+import { formatLevel } from '../src/ui/format'
 import LivePlay from '../src/ui/LivePlay.svelte'
 import { unmarkedFloats } from './live-marks'
 
@@ -314,7 +316,7 @@ describe('ActionIntervals : une ligne par action, sur un axe commun (LIVE-06, D-
     const tag = /<svg\b[^>]*data-testid="lv-ev-chart"[^>]*>/.exec(out)![0]
     expect(tag).toContain('role="img"')
     expect(tag).toContain('viewBox="0 0 360 152"')
-    const alt = fr['live.ev.chart.alt'].replace('{level}', '95 %').replace('{min}', '−2').replace('{max}', '2')
+    const alt = fr['live.ev.chart.alt'].replace('{level}', formatLevel(CREDIBLE_LEVEL, 'fr')).replace('{min}', '−2').replace('{max}', '2')
     expect(out).toContain(alt)
     expect(attr(tag, 'aria-labelledby')).toBeTruthy()
     expect(out).toContain('data-testid="lv-ev-table"')
@@ -356,18 +358,18 @@ describe('ActionIntervals : une ligne par action, sur un axe commun (LIVE-06, D-
     for (const action of legalA2('mise')) {
       const row = rowOf(chartOf('V', 'mise'), action)
       expect((row.match(/<circle\b/g) ?? []).length, `V mise ${action}`).toBe(1)
-      expect(row, `V mise ${action}`).not.toContain('class="bar"')
-      expect(row, `V mise ${action}`).not.toContain('class="cap"')
+      expect(row, `V mise ${action}`).not.toMatch(/class="bar[ "]/)
+      expect(row, `V mise ${action}`).not.toMatch(/class="cap[ "]/)
     }
     for (const action of legalA2('check')) {
       const row = rowOf(chartOf('D', 'check'), action)
       expect((row.match(/<circle\b/g) ?? []).length, `D check ${action}`).toBe(1)
-      expect((row.match(/class="bar"/g) ?? []).length, `D check ${action}`).toBe(1)
-      expect((row.match(/class="cap"/g) ?? []).length, `D check ${action}`).toBe(2)
+      expect((row.match(/class="bar[ "]/g) ?? []).length, `D check ${action}`).toBe(1)
+      expect((row.match(/class="cap[ "]/g) ?? []).length, `D check ${action}`).toBe(2)
     }
     const mixed = chartOf('V', 'check')
-    expect(rowOf(mixed, 'check')).not.toContain('class="bar"')
-    expect(rowOf(mixed, 'mise')).toContain('class="bar"')
+    expect(rowOf(mixed, 'check')).not.toMatch(/class="bar[ "]/)
+    expect(rowOf(mixed, 'mise')).toMatch(/class="bar[ "]/)
   })
 
   it('l\'axe commun va du gain minimal au gain maximal : le disque d\'une constante est a l\'abscisse de son gain, sur les deux lignes', () => {
@@ -417,7 +419,7 @@ describe('ActionIntervals : une ligne par action, sur un axe commun (LIVE-06, D-
   it('valeurs non calculees : « aucune donnee » dans la table, jamais 0, aucun disque dans le graphique', () => {
     const out = chartOf('D', 'check', null)
     expect(textOf(out.slice(out.indexOf('data-testid="lv-ev-table"')))).toContain(fr['est.nodata'])
-    expect(out).not.toContain('<circle')
+    expect(svgOf(out, 'lv-ev-chart')).not.toContain('<circle')
     expect(out).not.toContain('NaN')
   })
 

@@ -13,6 +13,7 @@
   import { CREDIBLE_LEVEL } from '../core/posterior/constants'
   import { currentValues, decide, nextHand, play, postHands } from '../state/liveplay.svelte'
   import { locale, t } from '../state/locale.svelte'
+  import ActionIntervals from './ActionIntervals.svelte'
   import ActionValueCard from './ActionValueCard.svelte'
   import { formatCount, formatLevel } from './format'
   import Frac from './Frac.svelte'
@@ -126,6 +127,10 @@
         />
       {/each}
     </div>
+
+    {#if deciding}
+      <ActionIntervals legal={current.legal} entries={values} hand={play.hand} />
+    {/if}
 
     {#if play.error !== null}
       <p class="error" role="alert" data-testid="lv-play-error">{t('live.err.compute', { k: formatCount(play.error.hand, lang) })}</p>
