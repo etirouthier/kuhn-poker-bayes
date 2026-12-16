@@ -1,0 +1,287 @@
+/**
+ * Store du module 3 (Apprentissage en ligne) : l'etat propre de l'experience, jamais partage avec les modules 1 et 2.
+ * Ce module n'importe ni le store du scenario, ni celui de l'estimation, ni celui du match : changer la graine ou le
+ * prior ici ne touche ni l'historique de la phase 3 ni le match, et inversement (04-UI-SPEC, « Etat propre au module »).
+ *
+ * Etat : graine, prior choisi, position du lecteur de l'etape 1 (0 a LIVE_OBS_MAX), calcul en cours, verrou de la partie.
+ * Tout ce qui est aleatoire est une fonction pure de la graine (`core/posterior/session.ts`) : le meme J1 et les memes
+ * mains pour tout prior (LIVE-02). Les mains et les comptes cumules (k = 0 a 500) se calculent une fois par graine.
+ *
+ * Resultats par position : un `Map` ordinaire, hors reactivite (04-RESEARCH, Anti-Patterns), rempli dans l'ordre par
+ * `requestPosition`. La methode (exact, Gibbs) est une propriete du resultat de chaque position, jamais de celle
+ * affichee. La reactivite vient de `live.computed` (derniere position calculee) et de `epoch` (cache vide).
+ * La vraie CPD de J1 (`liveTrueJ1`) n'est lue par aucun composant avant la revelation (D-11, LIVE-01).
+ */
+import { untrack } from 'svelte'
+import { NASH_P2, type P1Cpd } from '../core/kuhn/network'
+import { PATTERN_SLOTS, countPatterns, type PatternCounts } from '../core/learn/patterns'
+import { toNumberCpd } from '../core/match/script'
+import { LIVE_OBS_MAX } from '../core/posterior/constants'
+import { PosteriorError } from '../core/posterior/error'
+import { learningStates, type LearnState } from '../core/posterior/learning'
+import { posteriorAt, type PosteriorResult } from '../core/posterior/posterior'
+import { PRIOR_IDS, type PriorId } from '../core/posterior/priors'
+import { drawJ1, observe, stageOneScripts } from '../core/posterior/session'
+import { addCounts, toEstHand, type ObservedHand } from '../core/posterior/stats'
+import type { ParamName } from '../core/match/prepared'
+import { DEFAULT_SEED, SEED_MAX } from '../core/rng'
+import { formatCount } from '../ui/format'
+import { BATCH_BUDGET_MS, browserBatchIo, runBatches } from './batches'
+import { locale, t } from './locale.svelte'
+import { createPlayer } from './player.svelte'
+
+/** Moteur du posterior : injectable pour le test, `posteriorAt` en production. */
+export type PosteriorEngine = (counts: PatternCounts, prior: PriorId, seed: number) => PosteriorResult
+
+export type LiveError = { k: number; kind: 'impossible' | 'bug' }
+
+const defaults = () => ({
+  seed: DEFAULT_SEED,
+  prior: 'spec' as PriorId,
+  /** Derniere position dont le posterior est dans le cache : les positions 0 a `computed` sont toutes calculees. */
+  computed: 0,
+  busy: false,
+  progress: { done: 0, total: 0 },
+  stopped: false,
+  error: null as LiveError | null,
+  locked: false,
+  revealed: false,
+})
+
+/** Lecteur de l'etape 1 : une etape par main, de 0 (le prior seul) a LIVE_OBS_MAX. Au niveau du module : la langue ne le recree pas. */
+export const livePlayer = createPlayer(() => LIVE_OBS_MAX + 1)
+
+/**
+ * Etat du module. `position` est celle du lecteur (une seule source) : un acces en lecture, jamais ecrit ici.
+ * `revealed` et `locked` s'ecrivent par `lockLive` / `unlockLive` et par la revelation (plans suivants).
+ */
+export const live = $state({
+  ...defaults(),
+  get position(): number {
+    return livePlayer.step
+  },
+})
+
+/** Zone de statut du module (annonces polies de la section) : une seule, rendue par Live.svelte. */
+export const liveStatus = $state({ text: '' })
+
+export function announceLive(text: string): void {
+  liveStatus.text = text
+}
+
+// ---- Donnees de la graine : J1, mains observees, comptes cumules ----
+
+type SeedData = { seed: number; j1: P1Cpd<number>; observed: ObservedHand[]; counts: PatternCounts[] }
+
+let seedData: SeedData | null = null
+
+/** J1, les LIVE_OBS_MAX mains jouees contre Nash et les comptes cumules (indice k = apres k mains), une fois par graine. */
+function dataFor(seed: number): SeedData {
+  if (seedData !== null && seedData.seed === seed) return seedData
+  const j1 = drawJ1(seed)
+  const p2 = toNumberCpd(NASH_P2)
+  const observed = stageOneScripts(seed, LIVE_OBS_MAX).map((s) => observe(j1, p2, s).observed)
+  const counts: PatternCounts[] = [new Array<number>(PATTERN_SLOTS).fill(0)]
+  for (const hand of observed) counts.push(addCounts(counts.at(-1)!, countPatterns([toEstHand(hand)])))
+  seedData = { seed, j1, observed, counts }
+  return seedData
+}
+
+function assertPosition(k: number, label: string): void {
+  if (!Number.isInteger(k) || k < 0 || k > LIVE_OBS_MAX) {
+    throw new RangeError(`${label} : position entiere de 0 a ${LIVE_OBS_MAX} attendue, recu ${k}`)
+  }
+}
+
+/** Main `k` de l'etape 1, numerotee a partir de 1 ; `null` a la position 0 (aucune main). Une main cachee n'a pas de `c1`. */
+export function observedAt(k: number): ObservedHand | null {
+  assertPosition(k, 'observedAt')
+  return k === 0 ? null : dataFor(live.seed).observed[k - 1]!
+}
+
+/** Comptes cumules apres `k` mains (k = 0 a LIVE_OBS_MAX) : les 60 cases de motifs, tout ce que le moteur lit. */
+export function countsAt(k: number): PatternCounts {
+  assertPosition(k, 'countsAt')
+  return k === 0 ? new Array<number>(PATTERN_SLOTS).fill(0) : dataFor(live.seed).counts[k]!
+}
+
+/** Etat d'apprentissage des six parametres apres `k` mains (LIVE-10), lu sur les comptes. */
+export function learningAt(k: number): Record<ParamName, LearnState> {
+  return learningStates(countsAt(k))
+}
+
+/**
+ * Vraie CPD de J1 pour la graine courante. Non reactive : aucun composant ne l'appelle avant la revelation (D-11),
+ * et changer le prior ne la change pas (LIVE-02).
+ */
+export function liveTrueJ1(): P1Cpd<number> {
+  return dataFor(untrack(() => live.seed)).j1
+}
+
+// ---- Resultats par position ----
+
+const cache = new Map<number, PosteriorResult>()
+/** Augmente a chaque vidage du cache (prior, graine) : fait relire `posteriorAtPosition`. */
+let epoch = $state(0)
+
+let engine: PosteriorEngine = posteriorAt
+
+/** Posterior a la position `k` s'il est calcule pour le prior et la graine courants ; `null` sinon (jamais un autre). */
+export function posteriorAtPosition(k: number): PosteriorResult | null {
+  assertPosition(k, 'posteriorAtPosition')
+  void epoch
+  void live.computed
+  return cache.get(k) ?? null
+}
+
+function computeOne(k: number): void {
+  const result = engine(countsAt(k), live.prior, live.seed)
+  cache.set(k, result)
+  live.computed = k
+}
+
+// ---- Calcul par lots ----
+
+let cancelRequested = false
+let runTarget = 0
+let runBase = 0
+let running: Promise<void> | null = null
+
+/** Position gardee a l'affichage : la position du lecteur, jamais au-dela de la derniere calculee. */
+function keptPosition(): number {
+  return Math.min(livePlayer.step, live.computed)
+}
+
+function fail(error: unknown): void {
+  const kind = error instanceof PosteriorError && error.kind === 'impossible' ? 'impossible' : 'bug'
+  const k = keptPosition()
+  live.error = { k, kind }
+  announceLive(
+    kind === 'impossible'
+      ? `${t('bayes.impossible.title')}. ${t('live.err.impossible')}`
+      : t('live.err.compute', { k: formatCount(k, locale.lang) }),
+  )
+}
+
+async function drive(): Promise<void> {
+  live.busy = true
+  live.stopped = false
+  live.error = null
+  cancelRequested = false
+  runBase = live.computed
+  const io = browserBatchIo(
+    () => cancelRequested,
+    () => {
+      live.progress = { done: live.computed - runBase, total: runTarget - runBase }
+    },
+  )
+  let cancelled = false
+  try {
+    while (!cancelled && live.computed < runTarget) {
+      const from = live.computed + 1
+      const result = await runBatches(runTarget - live.computed, (i) => computeOne(from + i), io, BATCH_BUDGET_MS)
+      cancelled = result.cancelled
+    }
+  } catch (error) {
+    fail(error)
+  }
+  live.progress = { done: live.computed - runBase, total: runTarget - runBase }
+  live.busy = false
+  running = null
+  if (cancelled) {
+    live.stopped = true
+    announceLive(t('live.obs.stopped', { k: formatCount(keptPosition(), locale.lang) }))
+  }
+}
+
+/**
+ * Calcule, dans l'ordre, les positions manquantes jusqu'a `k` (un pas = une position). Une seule execution a la fois :
+ * une cible plus loin la prolonge. Rend une promesse qui ne rejette jamais (l'erreur du moteur est dans `live.error`).
+ */
+export function requestPosition(k: number): Promise<void> {
+  assertPosition(k, 'requestPosition')
+  if (k <= live.computed) return running ?? Promise.resolve()
+  runTarget = Math.max(runTarget, k)
+  if (running === null) running = drive()
+  return running
+}
+
+/** Arrete le calcul en cours : la position affichee reste a la derniere main calculee. */
+export function cancelLiveCompute(): void {
+  if (running !== null) cancelRequested = true
+}
+
+// ---- Reglages : graine, prior ----
+
+function situationKey(): string {
+  return `${live.seed}|${live.prior}`
+}
+
+/** Vide le cache, revient a la main 0 et calcule le prior seul (immediat). */
+function restart(change: { seed?: number; prior?: PriorId }, message: string): void {
+  cancelRequested = true
+  running = null
+  runTarget = 0
+  if (change.seed !== undefined) live.seed = change.seed
+  if (change.prior !== undefined) live.prior = change.prior
+  cache.clear()
+  epoch += 1
+  live.computed = 0
+  live.busy = false
+  live.stopped = false
+  live.error = null
+  live.progress = { done: 0, total: 0 }
+  computeOne(0)
+  livePlayer.syncSituation(situationKey())
+  announceLive(message)
+}
+
+/** Choisit le prior : meme J1, memes mains, retour a la main 0. `false` si verrouille ; hors liste : RangeError, rien d'ecrit. */
+export function setLivePrior(id: PriorId): boolean {
+  if (!(PRIOR_IDS as readonly string[]).includes(id)) {
+    throw new RangeError(`setLivePrior : prior ${String(id)} absent de ${PRIOR_IDS.join(', ')}`)
+  }
+  if (live.locked) return false
+  if (id === live.prior) return true
+  restart({ prior: id }, t('live.prior.changed', { prior: t(`live.prior.${id}`) }))
+  return true
+}
+
+/** Change la graine : un autre J1 et d'autres mains, retour a la main 0. `false` si verrouille ; hors 0 a SEED_MAX : RangeError. */
+export function setLiveSeed(seed: number): boolean {
+  if (!Number.isInteger(seed) || seed < 0 || seed > SEED_MAX) {
+    throw new RangeError(`setLiveSeed : entier de 0 a ${SEED_MAX} attendu, recu ${seed}`)
+  }
+  if (live.locked) return false
+  if (seed === live.seed) return true
+  restart({ seed }, t('live.seed.changed', { seed: formatCount(seed, locale.lang) }))
+  return true
+}
+
+/** Fige le lecteur et les reglages (D-19) : pose par la premiere decision de l'etape 2. */
+export function lockLive(): void {
+  live.locked = true
+}
+
+export function unlockLive(): void {
+  live.locked = false
+}
+
+/** Remet le module a son etat d'ouverture (tests). Un calcul en cours est abandonne. */
+export function resetLive(): void {
+  cancelRequested = true
+  running = null
+  runTarget = 0
+  Object.assign(live, defaults())
+  cache.clear()
+  seedData = null
+  epoch += 1
+  liveStatus.text = ''
+  livePlayer.reset()
+  computeOne(0)
+  livePlayer.syncSituation(situationKey())
+}
+
+// Position 0 : le prior seul, calcule a l'ouverture (aucune main, aucun cout).
+computeOne(0)
+livePlayer.syncSituation(situationKey())

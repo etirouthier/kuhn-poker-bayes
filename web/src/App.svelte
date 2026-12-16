@@ -4,6 +4,7 @@
   import Calculator from './ui/Calculator.svelte'
   import Estimation from './ui/Estimation.svelte'
   import Inference from './ui/Inference.svelte'
+  import Live from './ui/Live.svelte'
   import Match from './ui/Match.svelte'
   import NetworkFigure from './ui/NetworkFigure.svelte'
   import PlayableHand from './ui/PlayableHand.svelte'
@@ -52,6 +53,7 @@
     <a href="#inference">{t('nav.inference')}</a>
     <a href="#estimation">{t('nav.estimation')}</a>
     <a href="#match">{t('nav.match')}</a>
+    <a href="#apprentissage">{t('nav.live')}</a>
   </nav>
   <Rules />
   <PlayableHand />
@@ -60,6 +62,7 @@
   <Inference />
   <Estimation />
   <Match />
+  <Live />
 </main>
 
 <style>

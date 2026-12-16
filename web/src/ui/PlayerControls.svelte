@@ -2,6 +2,8 @@
   /**
    * Barre de controle d'une animation (WEB-06) : remise a zero, precedent, lecture/pause/rejouer, suivant, trois
    * vitesses nommees et un curseur d'etape. Reutilisable : prefixe `ve` (elimination) ou `ct` (arbre de cliques).
+   * Prefixe `lv` (module 3) : le texte de position vient de l'appelant (`positionLabel`, « Main k sur n », ou la main 0) et
+   * remplace « Etape k sur n » ; `frozen` pose `aria-disabled` sur tous les controles (le focus reste), sans aucune action.
    * Aucun etat propre : tout vient du lecteur (state/player.svelte.ts), y compris l'annonce de la zone de statut,
    * relue a chaque evenement. Precedent et Suivant restent focalisables aux bornes (aria-disabled, jamais disabled).
    * La prop `motion` est posee en data-motion et affiche `ctl.reduced` en mouvement reduit ; l'appelant la
@@ -14,14 +16,18 @@
 
   type Props = {
     player: Player
-    prefix: 've' | 'ct' | 'em'
+    prefix: 've' | 'ct' | 'em' | 'lv'
     /** Nombre d'etapes de la trace. */
     total: number
     motion?: 'full' | 'reduced'
     /** Titre de l'etape courante, lu par les lecteurs d'ecran avec la position du curseur. */
     stepTitle?: string
+    /** Texte de position (module 3) : remplace « Etape k sur n » a l'ecran et dans la valeur lue du curseur. */
+    positionLabel?: string
+    /** Controles figes (partie en cours) : `aria-disabled` partout, focus conserve, aucune action. */
+    frozen?: boolean
   }
-  let { player, prefix, total, motion = 'full', stepTitle = '' }: Props = $props()
+  let { player, prefix, total, motion = 'full', stepTitle = '', positionLabel, frozen = false }: Props = $props()
 
   const EVENT_MESSAGE: Record<PlayerEvent, MessageKey> = {
     play: 'ctl.state.playing',
@@ -36,9 +42,29 @@
   const replay = $derived(player.atEnd && !player.playing)
   const primaryLabel = $derived(t(player.playing ? 'ctl.pause' : replay ? 'ctl.replay' : 'ctl.play'))
   const stepParams = $derived({ k: String(player.step + 1), n: String(total) })
+  const frozenAttr = $derived(frozen ? 'true' : undefined)
+  // La zone de statut du lecteur du module 3 ne porte pas `lv-status` : ce nom est celui de la zone du module (Live.svelte).
+  const statusTestid = $derived(prefix === 'lv' ? 'lv-player-status' : `${prefix}-status`)
+
+  /** Execute l'action sauf si les controles sont figes. */
+  function act(action: () => void): void {
+    if (!frozen) action()
+  }
 
   function onScrub(event: Event & { currentTarget: HTMLInputElement }): void {
+    if (frozen) {
+      event.currentTarget.value = String(player.step)
+      return
+    }
     player.goto(Number(event.currentTarget.value))
+  }
+
+  function onSpeed(event: Event, s: (typeof SPEEDS)[number]): void {
+    if (frozen) {
+      event.preventDefault()
+      return
+    }
+    player.setSpeed(s)
   }
 </script>
 
@@ -60,7 +86,8 @@
         data-testid="{prefix}-reset"
         aria-label={t('ctl.reset')}
         title={t('ctl.reset')}
-        onclick={() => player.reset()}
+        aria-disabled={frozenAttr}
+        onclick={() => act(() => player.reset())}
       >
         <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false">
           <path d="M3 12a9 9 0 1 0 3-6.7" />
@@ -71,15 +98,21 @@
         type="button"
         class="ctl"
         data-testid="{prefix}-prev"
-        aria-disabled={player.atStart ? 'true' : undefined}
-        onclick={() => player.prev()}
+        aria-disabled={player.atStart || frozen ? 'true' : undefined}
+        onclick={() => act(() => player.prev())}
       >
         <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false">
           <path d="M15 5l-7 7 7 7" />
         </svg>
         {t('ctl.prev')}
       </button>
-      <button type="button" class="ctl primary" data-testid="{prefix}-play" onclick={() => player.toggle()}>
+      <button
+        type="button"
+        class="ctl primary"
+        data-testid="{prefix}-play"
+        aria-disabled={frozenAttr}
+        onclick={() => act(() => player.toggle())}
+      >
         <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false">
           {#if player.playing}
             <path d="M9 5v14M15 5v14" />
@@ -96,8 +129,8 @@
         type="button"
         class="ctl"
         data-testid="{prefix}-next"
-        aria-disabled={player.atEnd ? 'true' : undefined}
-        onclick={() => player.next()}
+        aria-disabled={player.atEnd || frozen ? 'true' : undefined}
+        onclick={() => act(() => player.next())}
       >
         {t('ctl.next')}
         <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false">
@@ -116,7 +149,9 @@
               name="{prefix}-speed"
               value={s}
               checked={player.speed === s}
-              onchange={() => player.setSpeed(s)}
+              aria-disabled={frozenAttr}
+              onclick={(e) => frozen && e.preventDefault()}
+              onchange={(e) => onSpeed(e, s)}
               data-testid="{prefix}-speed-{s}"
             />
             {#if player.speed === s}
@@ -136,16 +171,17 @@
           step="1"
           value={player.step}
           aria-label={t('ctl.scrub')}
-          aria-valuetext={t('ctl.step.text', { ...stepParams, title: stepTitle })}
+          aria-valuetext={positionLabel ?? t('ctl.step.text', { ...stepParams, title: stepTitle })}
+          aria-disabled={frozenAttr}
           data-testid="{prefix}-scrub"
           oninput={onScrub}
         />
-        <span class="count">{t('ctl.step', stepParams)}</span>
+        <span class="count" data-testid="{prefix}-position">{positionLabel ?? t('ctl.step', stepParams)}</span>
       </div>
     </div>
   </div>
 
-  <p class="visually-hidden" role="status" data-testid="{prefix}-status">
+  <p class="visually-hidden" role="status" data-testid={statusTestid}>
     {#key player.eventSeq}{player.lastEvent === null ? '' : t(EVENT_MESSAGE[player.lastEvent])}{/key}
   </p>
 
