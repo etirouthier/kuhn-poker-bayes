@@ -286,7 +286,7 @@ describe('posterior exact : taille calculee avant toute construction (T-04-08)',
     expect(strictly).toBeGreaterThan(100)
   }, 60_000)
 
-  it('sous Nash, la bascule vers Gibbs tombe entre la main 250 et la main 550 ; exact a k - 1, budget a k', () => {
+  it('sous Nash, la bascule vers Gibbs tombe entre la main 250 et la main 550 ; exact a k - 1, Gibbs a k', () => {
     const history = simulateHistory(nashP1(Rational.of(1, 6)), NASH_P2, 500, streamRng(2026, 'history'))
     let counts: PatternCounts = countPatterns([])
     let switchAt = -1
@@ -305,15 +305,9 @@ describe('posterior exact : taille calculee avant toute construction (T-04-08)',
     expect(switchAt, 'aucune bascule en 500 mains').toBeGreaterThan(0)
     expect(switchAt).toBeGreaterThanOrEqual(250)
     expect(switchAt).toBeLessThanOrEqual(550)
-    // Main k - 1 : exacte. Main k : au-dela du budget.
+    // Main k - 1 : exacte. Main k : au-dela du budget, le plan 04-05 prend le relais par Gibbs (D-07, D-10).
     expect(posteriorAt(before, 'spec', 0).method).toBe('exact')
-    try {
-      posteriorAt(all, 'spec', 0)
-      expect.unreachable('posteriorAt aurait du lever')
-    } catch (e) {
-      expect(e).toBeInstanceOf(PosteriorError)
-      expect((e as PosteriorError).kind).toBe('budget')
-    }
+    expect(posteriorAt(all, 'spec', 0).method).toBe('gibbs')
   }, 60_000)
 })
 
