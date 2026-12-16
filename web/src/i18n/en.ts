@@ -686,4 +686,205 @@ export const en = {
   'mt.deal.gain': 'P2’s net gain',
   'mt.deal.draw': 'random draw between two equal actions',
   'mt.status.match': 'Match recomputed: {n} deals.',
+
+  // Module 3 (04-UI-SPEC, phase 4 bilingual catalogue): every `live.*` key and the two navigation links.
+  // Navigation and sections
+  'nav.live': 'Learning',
+  'nav.liveplay': 'Play P2',
+  'live.title': 'Online learning: a hidden P1',
+  'live.lead':
+    'A P1 was drawn at random and you cannot see it. Before the first hand, you choose what you believe about it: this is the prior. Hand after hand, the posterior corrects that belief. First P2 follows a fixed strategy and you watch; then you play P2 yourself.',
+  'live.nav.aria': 'Parts of the Online learning module',
+  'live.nav.setup': 'Settings',
+  'live.nav.obs': 'Observation',
+  'live.nav.hand': 'Current hand',
+  'live.nav.post': 'Posterior',
+  'live.nav.gain': 'Gain',
+  'live.busy': 'Computing the posterior up to hand {k}…',
+
+  // Settings: hidden P1, prior, seed
+  'live.setup.title': 'The hidden P1 and your prior',
+  'live.truth.lead':
+    'Each of P1’s six probabilities is drawn at random from a Beta law, independently of the others. These laws favour a P1 that looks like a player: few bets with the Jack, often with the King, calling mostly with the King. You do not see this draw until you ask for it.',
+  'live.prior.group': 'Choice of the prior',
+  'live.prior.spec': 'Generating law',
+  'live.prior.spec.why': 'The well-specified prior: it is the law that drew P1. Its intervals are calibrated.',
+  'live.prior.flat': 'Uniform',
+  'live.prior.flat.why':
+    '“I know nothing”: the same Beta({a}, {b}) for every parameter, wider than the generating law.',
+  'live.prior.wrong': 'Overconfident and off-target',
+  'live.prior.wrong.why':
+    'A P1 that bets and calls only with the King, with great certainty. This is not the law that drew P1: the posterior starts far from the true value, and you measure how many hands it takes to correct it, if it does.',
+  'live.prior.table.caption': 'A priori laws of the six parameters for the chosen prior',
+  'live.col.prior': 'A priori law',
+  'live.col.priormean': 'A priori mean',
+  'live.col.strength': 'Strength (a + b)',
+  'live.beta': 'Beta({a}, {b})',
+  'live.prior.note':
+    'Each a priori law is a Beta: a and b read as imaginary hands, a where P1 makes this move, b where it does not. After each hand, the posterior stays a mixture of Betas. The a priori means are exact fractions; they do not follow the posterior numbers (see below).',
+  'live.seed.hint': 'Same seed: same P1, same observed hands, same deals.',
+  'live.seed.new': 'New P1',
+  'live.seed.changed': 'New seed: {seed}. P1 is drawn again and stays hidden; the observation restarts from hand 0.',
+  'live.prior.changed': 'Prior chosen: {prior}. P1 and the hands are the same; the posterior restarts from hand 0.',
+  'live.locked': 'P1, the seed and the prior are locked during the game: restart the game to change them.',
+
+  // Revealing P1
+  'live.reveal.run': 'Reveal P1',
+  'live.reveal.done': 'P1 is revealed: its true CPD is marked on every chart. You can carry on.',
+  'live.reveal.title': 'P1’s true CPD and the posterior',
+  'live.reveal.at': 'Posterior after {n} hands.',
+  'live.reveal.in': '{param}: the true value, {true}, is inside the {level} interval {interval}.',
+  'live.reveal.out': '{param}: the true value, {true}, is outside the {level} interval {interval}.',
+  'live.reveal.since': 'It stays inside the interval at every hand since hand {k}.',
+  'live.reveal.count': '{k} of the {n} parameters have their true value inside the {level} interval.',
+  'live.reveal.expect.spec':
+    'With the well-specified prior, a {level} interval misses the true value {miss} times in 100 on average over the P1s drawn from the generating law, not for each P1: a true value very close to 0 or 1 falls outside its interval more often. Missing one now and then is not a bug.',
+  'live.reveal.expect.other':
+    'This prior is not the one that drew P1: a {level} interval can miss the true value more often than {miss} times in 100.',
+  'live.reveal.edge':
+    'An interval that leaves out 0 or 1 is not a bug: a Beta law puts no mass at 0 or at 1, even when the true value is very close to it.',
+  'live.truth.kind': 'drawn value (≈, rounded for display)',
+  'live.truth.kind.note':
+    'The true value is the number used to play P1; only its display is rounded. It is not an estimate.',
+  'live.col.truth': 'True value',
+  'live.col.inside': 'Inside the interval',
+  'live.inside.yes': 'yes',
+  'live.inside.no': 'no',
+
+  // Step 1: observation
+  'live.obs.title': 'Step 1: observe without playing',
+  'live.obs.lead':
+    'P2 follows Nash’s strategy and changes nothing. At each hand, you see what P2 sees: the moves, and P1’s card only if it is shown. The posterior of the six parameters updates hand after hand.',
+  'live.obs.max': 'The observation stops at {max} hands.',
+  'live.obs.pos': 'Hand {k} of {n}',
+  'live.obs.pos.zero': 'Hand 0: the prior alone, no hand observed.',
+  'live.obs.empty.title': 'No hand observed yet',
+  'live.obs.empty.body':
+    'You only see the prior. Start playback or go to the next hand: the posterior updates at each hand.',
+  'live.obs.jump': '+{n} hands',
+  'live.obs.jump.aria': 'Advance by {n} hands',
+  'live.obs.stopped': 'Computation stopped: the posterior is shown at hand {k}.',
+  'live.obs.end': 'End of the observation: {max} hands.',
+  'live.obs.locked': 'The observation is frozen during the game: it provides the starting posterior.',
+  'live.hand.title': 'Hand {k}',
+  'live.hand.moves': 'P2 holds the {c2}. Moves: {moves}.',
+  'live.hand.c1.shown': 'P1’s card shown: {card}.',
+  'live.hand.c1.hidden': 'Card hidden: the update mixes the possible cards.',
+
+  // Computation method and precision
+  'live.method.group': 'How the posterior is computed',
+  'live.method.exact': 'exact',
+  'live.method.gibbs': 'approximate (Gibbs)',
+  'live.method.sampled': 'by sampling',
+  'live.method.exact.long':
+    'Exact: the posterior is computed with no random draw (a mixture of products of Beta laws). The displayed numbers are rounded and stay in floating point (≈).',
+  'live.method.gibbs.long':
+    'Approximate (Gibbs): the posterior is estimated by random draws. These numbers change a little with the Gibbs seed and are never exact.',
+  'live.method.sampled.long':
+    'By sampling: the posterior is exact, but this number is estimated by drawing CPDs from that posterior. It changes a little with the seed.',
+  'live.method.exact.line': 'Exact posterior at hand {k}: a mixture of {m} components (limit: {budget}).',
+  'live.method.gibbs.line':
+    'Posterior approximated by Gibbs at hand {k}: {chains} chains of {iters} draws, {burn} of them warm-up.',
+  'live.method.diag': 'Diagnostic ({name}): {value}, maximum over the six parameters; threshold {thr}.',
+  'live.method.diag.high': 'The chains do not agree yet: read these bounds with caution.',
+  'live.switch.line':
+    'The computation is exact up to hand {last}. From hand {first} on, the mixture exceeds {budget} components: the posterior is then approximated by Gibbs. Before that hand, it becomes exact again if you go back.',
+  'live.switch.none': 'The computation has stayed exact up to hand {k}.',
+  'live.switch.announce':
+    'At hand {k}, the exact computation becomes too long: from here on, the posterior is approximated by Gibbs.',
+  'live.switch.mark': 'switch',
+  'live.kind.note':
+    'The posterior numbers are in floating point: “≈” and italics set them apart from exact fractions (the a priori means). The badge “exact” or “approximate (Gibbs)” says how the posterior was computed, not whether the number is a fraction.',
+
+  // Posterior: cards, charts, table
+  'live.board.title': 'The posterior of the six parameters',
+  'live.density.title': 'Density at hand {k}',
+  'live.density.alt':
+    'Chart: a priori (dotted) and a posteriori density of parameter {param} on the axis from 0 to 1, at hand {k}, with the mean and the {level} interval. The mean and the interval are in the table.',
+  'live.band.title': 'Mean and interval over the hands',
+  'live.band.alt':
+    'Chart: mean and {level} interval of parameter {param} by number of hands, from 0 to {max}. The same numbers are in the hands table.',
+  'live.band.table.show': 'Show the hands table',
+  'live.band.table.hide': 'Hide the hands table',
+  'live.band.table.caption': 'Mean and interval of {param} at each hand',
+  'live.col.hand': 'Hand',
+  'live.col.method': 'Method',
+  'live.col.mean': 'Mean',
+  'live.col.lo': 'Lower bound',
+  'live.col.hi': 'Upper bound',
+  'live.col.width': 'Width',
+  'live.table.caption': 'Prior, posterior and learning of the six parameters at hand {k}',
+  'live.col.postmean': 'A posteriori mean',
+  'live.col.interval': '{level} interval',
+  'live.col.learn': 'Learning',
+  'live.col.diag': 'Diagnostic ({name})',
+  'live.legend.prior': 'prior (dotted)',
+  'live.legend.post.exact': 'exact posterior (solid curve)',
+  'live.legend.post.gibbs': 'approximate posterior (stepped histogram)',
+  'live.legend.mean': 'mean (disc)',
+  'live.legend.interval': '{level} interval (capped bar)',
+  'live.legend.truth': 'true value (diamond)',
+  'live.legend.band.exact': 'exact band (flat fill)',
+  'live.legend.band.gibbs': 'approximate band (hatching)',
+  'live.legend.now': 'hand shown',
+
+  // Learning of each parameter
+  'live.learn.always': 'fed at every hand',
+  'live.learn.fed': 'fed',
+  'live.learn.pending': 'no chance yet',
+  'live.learn.unfed': 'not learned with your strategy',
+  'live.learn.unfed.long':
+    '{param} no longer learns with your strategy: P1 checked {k} times when you held a card other than {name}, and you never bet after that check.',
+  'live.learn.rule':
+    'A φ parameter is only learned in a hand where P1 checked and then P2 bet: this is the only case where P1 decides whether to call. A θ parameter is learned at every hand, since P1 always plays first.',
+  'live.learn.scope.obs': 'Read on the hands of step 1, where P2 follows Nash.',
+  'live.learn.scope.play':
+    'Read on your step 2 hands only. The posterior keeps what step 1 learned: an unlearned parameter is not reset.',
+  'live.learn.counts': '{shown} cards shown, {hidden} hidden',
+
+  // Step 2: human game
+  'live.play.title': 'Step 2: play P2 against the same P1',
+  'live.play.lead':
+    'You play P2, hand after hand, against the hidden P1 of step 1. For each action, you see its value according to the posterior: a mean and an interval. No action is highlighted.',
+  'live.play.from':
+    'You start from the posterior after {n} hands observed in step 1; it keeps updating with your hands.',
+  'live.play.from.none':
+    'You start from the prior alone: no hand was observed in step 1. The posterior updates with your hands.',
+  'live.play.count': 'Hand {k} of the game. Posterior after {n} hands in total.',
+  'live.play.next': 'Next hand',
+  'live.ev.title': 'Value of each action according to the posterior',
+  'live.ev.def':
+    'An action’s value is the average net gain for P2 it would give if P1 played a given CPD. Here the CPD is drawn from the posterior from before this hand: the mean and the {level} interval are about that value. It does not say which action to choose.',
+  'live.ev.after': 'Values computed with the posterior after {n} hands.',
+  'live.ev.mean': 'Mean value',
+  'live.ev.interval': '{level} interval',
+  'live.ev.const': 'fixed value: it does not depend on P1’s strategy',
+  'live.ev.caption': 'Mean value and interval of each action at hand {k}',
+  'live.ev.chart.alt':
+    'Chart: for each action, mean value and {level} interval on the net gain axis from {min} to {max}. The same numbers are in the table.',
+  'live.ev.play': 'Play “{action}”',
+  'live.restart': 'Restart the game',
+  'live.restart.warn': 'Your decisions cannot be replayed from the seed: they will be lost.',
+  'live.restart.confirm': 'Discard {k} played hands and restart',
+  'live.restart.cancel': 'Keep the game',
+  'live.restart.done': 'Game restarted: P1, the prior and the step 1 observation are kept.',
+  'live.gain.title': 'Your cumulative gain and Nash’s',
+  'live.gain.lead':
+    'Nash plays the same deals, with the same P1 draws: the gap comes only from your decisions. Gains are whole numbers.',
+  'live.gain.you': 'You',
+  'live.gain.gap': 'Gap: you minus Nash',
+  'live.gain.empty.title': 'No hand played yet',
+  'live.gain.empty.body': 'Play a hand: the gain curve appears here.',
+  'live.gain.curve.alt':
+    'Curves: cumulative gain of you and Nash over {n} hands. The values at the chosen hand are in the table.',
+  'live.gain.table.caption': 'Cumulative gain of you and Nash at the chosen hand',
+  'live.style.you': 'thick solid line, discs',
+
+  // States, errors, announcements
+  'live.err.impossible':
+    'These moves have zero probability under this prior: no compatible P1. Choose another prior or another seed.',
+  'live.err.compute':
+    'The posterior computation stopped on an error: the display stays at hand {k}. Try again or draw a new P1.',
+  'live.status.hand': 'Hand {k}: P1 played “{action}”. Your turn.',
+  'live.status.result': 'Hand {k} finished: your net gain is {gain}.',
 } satisfies Record<MessageKey, string> satisfies Record<MessageKey, string>

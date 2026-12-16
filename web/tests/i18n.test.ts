@@ -48,20 +48,32 @@ describe('dictionnaires (WEB-02)', () => {
 // Pitfall 14 (02-RESEARCH) : les textes des modules ne citent aucun nombre du jeu. Tout nombre vu par
 // l'apprenant passe par Frac, Flt ou Freq. Une fois retires les parametres {x}, les noms de variables (C1, C2, A1, A2,
 // A3), les joueurs (J1, J2, P1, P2) et ce qui n'est pas un nombre du jeu (voir gameDigits), il ne reste que les
-// constantes 0 et 1, ecrites comme nombres isoles. Le module 2 (Estimation, Match) tombe sous la meme regle : `est.` et `mt.`.
-const MODULE_PREFIXES = ['inf.', 'ctl.', 'fig.', 'fac.', 've.', 'ct.', 'cc.', 'jt.', 'fq.', 'out.', 'val.', 'est.', 'mt.']
+// constantes 0 et 1, ecrites comme nombres isoles. Le module 2 (Estimation, Match) tombe sous la meme regle : `est.` et `mt.` ;
+// le module 3 aussi : `live.`, `nav.live` et `nav.liveplay`.
+const MODULE_PREFIXES = ['inf.', 'ctl.', 'fig.', 'fac.', 've.', 'ct.', 'cc.', 'jt.', 'fq.', 'out.', 'val.', 'est.', 'mt.', 'live.']
 
 function isModuleKey(key: string): boolean {
-  return key === 'nav.inference' || key === 'nav.estimation' || key === 'nav.match' || MODULE_PREFIXES.some((p) => key.startsWith(p))
+  return (
+    key === 'nav.inference' ||
+    key === 'nav.estimation' ||
+    key === 'nav.match' ||
+    key === 'nav.live' ||
+    key === 'nav.liveplay' ||
+    MODULE_PREFIXES.some((p) => key.startsWith(p))
+  )
 }
 
 /**
  * Chiffres restants d'un texte, une fois retires parametres, noms de variables, joueurs et nombres 0 et 1 isoles, plus
- * trois chiffres qui ne sont pas des nombres du jeu :
+ * cinq chiffres qui ne sont pas des nombres du jeu :
  * - le pluriel des joueurs en anglais (« P1s », « P2s ») : le chiffre fait partie du nom du joueur ;
  * - le niveau de confiance de la methode (« 95 % », espace ordinaire, U+00A0 ou U+202F) : c'est un reglage de la
  *   methode statistique (intervalle a 95 %), pas une valeur du jeu ni un resultat ;
- * - le nom d'un module (« module 1 » a « module 3 ») : c'est un numero de section de la page, pas un nombre du jeu.
+ * - le nom d'un module (« module 1 » a « module 3 ») : c'est un numero de section de la page, pas un nombre du jeu ;
+ * - le numero d'etape du module 3 (« etape 1 », « etape 2 », « Step 2 ») : c'est le numero d'une partie de la section
+ *   (observer, puis jouer), pas un nombre du jeu. Pas de `\b` initial : « é » n'est pas un caractere de mot ASCII ;
+ * - la base du taux de couverture (« sur 100 », « in 100 ») qui accompagne `{miss}` : « {miss} fois sur 100 » est une
+ *   facon de lire un pourcentage calcule par le moteur ; le 100 n'est ni une valeur du jeu ni un resultat.
  */
 function gameDigits(text: string): string {
   return text
@@ -69,6 +81,8 @@ function gameDigits(text: string): string {
     .replace(/\b(?:P1|P2)s\b/g, '')
     .replace(/\b95[ \u00a0\u202f]%/g, '')
     .replace(/\bmodule [123]\b/gi, '')
+    .replace(/(?:étape|step) [12]\b/gi, '')
+    .replace(/\b(?:sur|in) 100\b/gi, '')
     .replace(/\b(?:C1|C2|A1|A2|A3|J1|J2|P1|P2)\b/g, '')
     .replace(/\b[01]\b/g, '')
     .replace(/\D/g, '')
@@ -120,6 +134,17 @@ describe('dictionnaires : aucun nombre du jeu dans les textes du module (Pitfall
     expect(gameDigits('95 cartes')).not.toBe('')
     expect(gameDigits('au module 4')).not.toBe('')
     expect(gameDigits('three P3s')).not.toBe('')
+    // Les deux exceptions du module 3 : numero d'etape et base du taux de couverture.
+    expect(gameDigits('Étape 1 : observer')).toBe('')
+    expect(gameDigits('à l’étape 2')).toBe('')
+    expect(gameDigits('Step 2: play')).toBe('')
+    expect(gameDigits('{miss} fois sur 100')).toBe('')
+    expect(gameDigits('{miss} times in 100')).toBe('')
+    // ... et seulement elles : une autre etape, un autre denominateur ou un nombre colle restent des nombres.
+    expect(gameDigits('étape 3')).not.toBe('')
+    expect(gameDigits('Step 12')).not.toBe('')
+    expect(gameDigits('fois sur 1000')).not.toBe('')
+    expect(gameDigits('sur 10')).not.toBe('')
   })
 })
 
@@ -229,6 +254,131 @@ describe('catalogue du module 2 (03-UI-SPEC)', () => {
     expect(/« | »|\d %/.test('« non »')).toBe(true)
     expect(/« | »|\d %/.test('95 %')).toBe(true)
     expect(Object.values(fr).some((value) => /«\u00a0.+\u00a0»/.test(value))).toBe(true)
+  })
+})
+
+// Catalogue du module 3 : les cles citees par 04-UI-SPEC.md (lignes 194-385), plus `live.learn.counts` (D-21) et
+// `live.ev.const` (D-20), decidees apres le contrat. Liste en dur : une cle qui disparait d'un dictionnaire est dite ici
+// au lieu de laisser « {cle} » a l'ecran.
+const LIVE_KEYS = [
+  'nav.live', 'nav.liveplay', 'live.title', 'live.lead', 'live.nav.aria', 'live.nav.setup', 'live.nav.obs',
+  'live.nav.hand', 'live.nav.post', 'live.nav.gain', 'live.busy', 'live.setup.title', 'live.truth.lead',
+  'live.prior.group', 'live.prior.spec', 'live.prior.spec.why', 'live.prior.flat', 'live.prior.flat.why',
+  'live.prior.wrong', 'live.prior.wrong.why', 'live.prior.table.caption', 'live.col.prior', 'live.col.priormean',
+  'live.col.strength', 'live.beta', 'live.prior.note', 'live.seed.hint', 'live.seed.new', 'live.seed.changed',
+  'live.prior.changed', 'live.locked', 'live.reveal.run', 'live.reveal.done', 'live.reveal.title', 'live.reveal.at',
+  'live.reveal.in', 'live.reveal.out', 'live.reveal.since', 'live.reveal.count', 'live.reveal.expect.spec',
+  'live.reveal.expect.other', 'live.reveal.edge', 'live.truth.kind', 'live.truth.kind.note', 'live.col.truth',
+  'live.col.inside', 'live.inside.yes', 'live.inside.no', 'live.obs.title', 'live.obs.lead', 'live.obs.max',
+  'live.obs.pos', 'live.obs.pos.zero', 'live.obs.empty.title', 'live.obs.empty.body', 'live.obs.jump',
+  'live.obs.jump.aria', 'live.obs.stopped', 'live.obs.end', 'live.obs.locked', 'live.hand.title', 'live.hand.moves',
+  'live.hand.c1.shown', 'live.hand.c1.hidden', 'live.method.group', 'live.method.exact', 'live.method.gibbs',
+  'live.method.sampled', 'live.method.exact.long', 'live.method.gibbs.long', 'live.method.sampled.long',
+  'live.method.exact.line', 'live.method.gibbs.line', 'live.method.diag', 'live.method.diag.high',
+  'live.switch.line', 'live.switch.none', 'live.switch.announce', 'live.switch.mark', 'live.kind.note',
+  'live.board.title', 'live.density.title', 'live.density.alt', 'live.band.title', 'live.band.alt',
+  'live.band.table.show', 'live.band.table.hide', 'live.band.table.caption', 'live.col.hand', 'live.col.method',
+  'live.col.mean', 'live.col.lo', 'live.col.hi', 'live.col.width', 'live.table.caption', 'live.col.postmean',
+  'live.col.interval', 'live.col.learn', 'live.col.diag', 'live.legend.prior', 'live.legend.post.exact',
+  'live.legend.post.gibbs', 'live.legend.mean', 'live.legend.interval', 'live.legend.truth',
+  'live.legend.band.exact', 'live.legend.band.gibbs', 'live.legend.now', 'live.learn.always', 'live.learn.fed',
+  'live.learn.pending', 'live.learn.unfed', 'live.learn.unfed.long', 'live.learn.rule', 'live.learn.scope.obs',
+  'live.learn.scope.play', 'live.play.title', 'live.play.lead', 'live.play.from', 'live.play.from.none',
+  'live.play.count', 'live.play.next', 'live.ev.title', 'live.ev.def', 'live.ev.after', 'live.ev.mean',
+  'live.ev.interval', 'live.ev.caption', 'live.ev.chart.alt', 'live.ev.play', 'live.restart', 'live.restart.warn',
+  'live.restart.confirm', 'live.restart.cancel', 'live.restart.done', 'live.gain.title', 'live.gain.lead',
+  'live.gain.you', 'live.gain.gap', 'live.gain.empty.title', 'live.gain.empty.body', 'live.gain.curve.alt',
+  'live.gain.table.caption', 'live.style.you', 'live.err.impossible', 'live.err.compute', 'live.status.hand',
+  'live.status.result', 'live.learn.counts', 'live.ev.const',
+] as const
+
+// D-13 : aucune phrase du module ne conseille une action ; l'egalite de deux actions n'est pas commentee. Insensible
+// a la casse, par sous-chaine, donc aussi aux accords (« meilleures », « recommandee »).
+const FORBIDDEN = [
+  'meilleur', 'recommandé', 'conseillé', 'conseil', 'optimal', 'indifférent',
+  'best', 'recommended', 'advised', 'advice', 'indifferent',
+] as const
+
+function forbiddenIn(text: string): string[] {
+  const lower = text.toLowerCase()
+  return FORBIDDEN.filter((term) => lower.includes(term))
+}
+
+describe('catalogue du module 3 (04-UI-SPEC)', () => {
+  const liveKeys = (Object.keys(fr) as (keyof typeof fr)[]).filter((key) => key.startsWith('live.'))
+
+  it('la liste de reference est complete et sans doublon', () => {
+    expect(LIVE_KEYS.length).toBe(150)
+    expect(new Set(LIVE_KEYS).size).toBe(LIVE_KEYS.length)
+    expect(LIVE_KEYS.every((key) => key.startsWith('live.') || key === 'nav.live' || key === 'nav.liveplay')).toBe(true)
+  })
+
+  it('chaque cle du catalogue existe en francais et en anglais', () => {
+    const missing = LIVE_KEYS.flatMap((key) => [
+      ...(key in fr ? [] : [`fr ${key}`]),
+      ...(key in en ? [] : [`en ${key}`]),
+    ])
+    expect(missing).toEqual([])
+  })
+
+  it('les dictionnaires ne portent aucune cle live. hors catalogue, et au moins 145 cles live.', () => {
+    expect(liveKeys.length).toBeGreaterThanOrEqual(145)
+    const listed = new Set<string>(LIVE_KEYS)
+    expect(liveKeys.filter((key) => !listed.has(key))).toEqual([])
+  })
+
+  it('les liens de navigation portent le texte du catalogue', () => {
+    expect(fr['nav.live']).toBe('Apprentissage')
+    expect(en['nav.live']).toBe('Learning')
+    expect(fr['nav.liveplay']).toBe('Jouer J2')
+    expect(en['nav.liveplay']).toBe('Play P2')
+  })
+
+  it('D-21 et D-20 : live.learn.counts et live.ev.const existent, avec leurs parametres', () => {
+    expect(params(fr['live.learn.counts'])).toEqual(['hidden', 'shown'])
+    expect(params(en['live.learn.counts'])).toEqual(['hidden', 'shown'])
+    expect(fr['live.learn.counts']).toBe('{shown} cartes montrées, {hidden} cachées')
+    expect(en['live.learn.counts']).toBe('{shown} cards shown, {hidden} hidden')
+    expect(fr['live.ev.const']).toBe('valeur fixe : elle ne dépend pas de la stratégie de J1')
+    expect(en['live.ev.const']).toBe('fixed value: it does not depend on P1’s strategy')
+  })
+
+  it('D-22 : la couverture vaut en moyenne sur les J1 tires de la loi de generation, pas pour chaque J1', () => {
+    expect(fr['live.reveal.expect.spec']).toContain('en moyenne sur les J1 tirés de la loi de génération')
+    expect(fr['live.reveal.expect.spec']).toContain('pas pour chaque J1')
+    expect(en['live.reveal.expect.spec']).toContain('on average over the P1s drawn from the generating law')
+    expect(en['live.reveal.expect.spec']).toContain('not for each P1')
+    expect(params(fr['live.reveal.expect.spec'])).toEqual(['level', 'miss'])
+    expect(params(en['live.reveal.expect.spec'])).toEqual(['level', 'miss'])
+    // L'autre phrase ne promet aucune couverture : elle dit que l'intervalle peut manquer plus souvent.
+    expect(fr['live.reveal.expect.other']).toContain('plus souvent')
+    expect(en['live.reveal.expect.other']).toContain('more often')
+  })
+
+  it('D-13 : aucun terme de conseil ni « indifferent » dans les textes live., en francais et en anglais', () => {
+    const hits: string[] = []
+    for (const key of liveKeys) {
+      for (const [lang, dict] of [['fr', fr], ['en', en]] as const) {
+        const found = forbiddenIn(dict[key])
+        if (found.length > 0) hits.push(`${lang} ${key} : ${found.join(', ')}`)
+      }
+    }
+    expect(hits).toEqual([])
+    // La garde est vivante : elle voit chaque terme, aux accords pres, et laisse passer « mise en avant ».
+    expect(forbiddenIn('La meilleure action')).toEqual(['meilleur'])
+    expect(forbiddenIn('Action RECOMMANDÉE')).toEqual(['recommandé'])
+    expect(forbiddenIn('Action recommandé')).toEqual(['recommandé'])
+    expect(forbiddenIn('the best action')).toEqual(['best'])
+    expect(forbiddenIn('ils sont indifférents')).toEqual(['indifférent'])
+    expect(forbiddenIn('Aucune action n’est mise en avant. No action is highlighted.')).toEqual([])
+  })
+
+  it('U+00A0 dans les guillemets « … » et devant le pourcentage, en francais', () => {
+    const ordinary = Object.entries(fr)
+      .filter(([key]) => key.startsWith('live.') || key === 'nav.live' || key === 'nav.liveplay')
+      .filter(([, value]) => /« | »|\d %/.test(value))
+      .map(([key]) => key)
+    expect(ordinary).toEqual([])
   })
 })
 
