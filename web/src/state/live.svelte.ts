@@ -16,7 +16,7 @@ import { untrack } from 'svelte'
 import { NASH_P2, type P1Cpd } from '../core/kuhn/network'
 import { PATTERN_SLOTS, countPatterns, type PatternCounts } from '../core/learn/patterns'
 import { toNumberCpd } from '../core/match/script'
-import { LIVE_OBS_MAX } from '../core/posterior/constants'
+import { DIAG_MAX, LIVE_OBS_MAX } from '../core/posterior/constants'
 import { PosteriorError } from '../core/posterior/error'
 import { learningStates, type LearnState } from '../core/posterior/learning'
 import { posteriorAt, type PosteriorResult } from '../core/posterior/posterior'
@@ -25,7 +25,7 @@ import { drawJ1, observe, stageOneScripts } from '../core/posterior/session'
 import { addCounts, toEstHand, type ObservedHand } from '../core/posterior/stats'
 import type { ParamName } from '../core/match/prepared'
 import { DEFAULT_SEED, SEED_MAX } from '../core/rng'
-import { formatCount } from '../ui/format'
+import { formatCount, formatFloat } from '../ui/format'
 import { BATCH_BUDGET_MS, browserBatchIo, runBatches, type BatchIo } from './batches'
 import { locale, t } from './locale.svelte'
 import { createPlayer } from './player.svelte'
@@ -148,12 +148,29 @@ export function posteriorAtPosition(k: number): PosteriorResult | null {
   return cache.get(k) ?? null
 }
 
+/** Premiere position calculee en Gibbs pour la situation courante ; `null` tant que tout est exact. Non reactive : lue par `switchPosition`. */
+let switchAt: number | null = null
+
 /** Calcule et range la position `k` ; sans effet si la situation (prior, graine) a change depuis le lancement du calcul. */
 function computeOne(k: number, gen: number): void {
   if (gen !== generation) return
   const result = engine(countsAt(k), live.prior, live.seed)
   cache.set(k, result)
+  // Les positions se calculent dans l'ordre : la premiere en Gibbs est la bascule (la methode ne depend que des comptes).
+  if (switchAt === null && result.method === 'gibbs') switchAt = k
   live.computed = k
+}
+
+/** Premiere position calculee en Gibbs (la bascule exact -> Gibbs), `null` tant qu'aucune n'a eu lieu dans les mains calculees. */
+export function switchPosition(): number | null {
+  void epoch
+  void live.computed
+  return switchAt
+}
+
+/** Seuil du diagnostic de Gibbs (`DIAG_MAX`) en texte, a deux decimales dans la langue : le composant ne formate aucun flottant. */
+export function diagThresholdText(lang: string): string {
+  return formatFloat(DIAG_MAX, 2, lang)
 }
 
 // ---- Calcul par lots ----
@@ -265,6 +282,7 @@ function restart(change: { seed?: number; prior?: PriorId }, message: string): v
   if (change.seed !== undefined) live.seed = change.seed
   if (change.prior !== undefined) live.prior = change.prior
   cache.clear()
+  switchAt = null
   epoch += 1
   live.computed = 0
   live.busy = false
@@ -322,6 +340,7 @@ export function resetLive(options: { engine?: PosteriorEngine; io?: BatchIoFacto
   ioFactory = options.io ?? ((isCancelled, onProgress) => browserBatchIo(isCancelled, onProgress))
   Object.assign(live, defaults())
   cache.clear()
+  switchAt = null
   seedData = null
   epoch += 1
   liveStatus.text = ''

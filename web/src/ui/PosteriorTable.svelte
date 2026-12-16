@@ -139,7 +139,6 @@
 
   <p class="note">{t('live.learn.scope.obs')}</p>
   <p class="note">{t('live.learn.rule')}</p>
-  <p class="note" data-testid="lv-kind-note">{t('live.kind.note')}</p>
   {#each unfed as row (row.id)}
     <p class="note" data-testid={`lv-unfed-${row.id}`}>
       {t('live.learn.unfed.long', {
