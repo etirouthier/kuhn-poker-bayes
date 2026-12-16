@@ -220,3 +220,71 @@ describe('garde NaN (Pitfall 9)', () => {
     expect(splitProb(0, 2)).toBe(0)
   })
 })
+
+// --- Bords, longues parties, cout ---------------------------------------------------------------------------
+
+/** J1 aux valeurs extremes de la loi Beta : theta_V = 0,005, phi_R = 0,995. */
+const EXTREME: P1Cpd<Rational> = {
+  bet: { V: r(1, 200), D: r(1, 2), R: r(3, 4) },
+  call: { V: r(1, 10), D: r(1, 2), R: r(199, 200) },
+}
+
+describe('pres des bords (100 mains, trois priors)', () => {
+  const cases: [string, P1Cpd<Rational>][] = [
+    ['J1 de Nash (theta_D = 0, phi_V = 0, phi_R = 1)', nashP1(Rational.of(1, 6))],
+    ['J1 extreme (theta_V = 0,005, phi_R = 0,995)', EXTREME],
+  ]
+  for (const [label, p1] of cases) {
+    for (const prior of PRIOR_IDS) {
+      it(`${label}, prior ${prior} : ecart a l'exact <= 0,03 sur les bornes, aucune chaine collee`, () => {
+        for (let k = 0; k < 3; k++) {
+          const stats = sufficientStats(profileHistory(p1, 100, 900 + k).counts)
+          expect(exactStateCount(stats), 'le jeu doit rester sous le budget pour avoir un exact').toBeLessThan(EXACT_BUDGET)
+          const exact = buildExact(stats, prior)
+          const g = gibbsPosterior(stats, prior, 40 + k)
+          for (const p of PARAM_IDS) {
+            for (const q of [0.025, 0.975]) {
+              const d = Math.abs(mixQuantile(g.marginal(p), q) - mixQuantile(exact.marginal(p), q))
+              expect(d, `${label} ${prior} jeu ${k} ${p} q=${q}`).toBeLessThanOrEqual(TOL_BOUND)
+            }
+          }
+          // Aucune chaine ne reste collee a un bord : pas toutes ses valeurs au-dessus de 1 - 1e-12 (phi_R)
+          // ni sous 1e-12 (theta_D).
+          for (const chain of g.chainDraws.phi_R) expect(chain.some((v) => v <= 1 - 1e-12), 'phi_R collee a 1').toBe(true)
+          for (const chain of g.chainDraws.theta_D) expect(chain.some((v) => v >= 1e-12), 'theta_D collee a 0').toBe(true)
+          for (const p of PARAM_IDS) for (const chain of g.chainDraws[p]) for (const v of chain) expect(Number.isFinite(v)).toBe(true)
+        }
+      }, 60_000)
+    }
+  }
+})
+
+/** Meilleur de trois mesures, en millisecondes (lecon de la phase 3 : une mesure isolee est instable sous charge). */
+function bestOfThree(fn: () => void): number {
+  let best = Number.POSITIVE_INFINITY
+  for (let i = 0; i < 3; i++) {
+    const t0 = performance.now()
+    fn()
+    best = Math.min(best, performance.now() - t0)
+  }
+  return best
+}
+
+describe('longues parties : le cout par main depend peu de la longueur', () => {
+  it('5 000 mains sous Nash : Gibbs se termine, meilleur de trois sous 1 000 ms', () => {
+    const counts = nashHistory(5000).counts
+    expect(posteriorAt(counts, 'flat', 2026).method).toBe('gibbs')
+    const ms = bestOfThree(() => posteriorAt(counts, 'flat', 2026))
+    expect(ms).toBeLessThan(1000)
+  }, 60_000) // timeout explicite : vitest tourne les fichiers en parallele
+
+  it('20 000 mains sous Nash : un appel sous 2 000 ms, moyenne de theta_V a 0,01 de 1/6', () => {
+    const counts = nashHistory(20000).counts
+    const ms = bestOfThree(() => posteriorAt(counts, 'flat', 2026))
+    expect(ms).toBeLessThan(2000)
+    const long = posteriorAt(counts, 'flat', 2026)
+    expect(long.method).toBe('gibbs')
+    expect(Math.abs(long.params.theta_V.mean - 1 / 6)).toBeLessThanOrEqual(0.01)
+    expect(maxRhat(long.diag!)).toBeLessThanOrEqual(1.05)
+  }, 60_000)
+})
