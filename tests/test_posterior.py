@@ -266,7 +266,7 @@ class ActionValueTests(unittest.TestCase):
                         self.assertEqual(value.ev, expected, (c2, a1, value.action))
 
     def test_sample_cpd_mean_matches_the_exact_mean(self):
-        components, _ = exact_posterior(simulated(40, 3), PRIORS["spec"])
+        components, _ = exact_posterior(hidden_hands((1, 1, 1), (1, 1, 1)), PRIORS["spec"])  # 64 components
         rng = random.Random(1)
         draws = [posterior.sample_cpd(components, rng) for _ in range(50_000)]
         self.assertIsInstance(draws[0], P1Strategy)
@@ -290,7 +290,10 @@ class ActionValueTests(unittest.TestCase):
     def test_posterior_action_value_of_a_constant_has_no_spread(self):
         components, _ = exact_posterior(simulated(40, 3), PRIORS["spec"])
         mean_, q025, q975, stderr = posterior.posterior_action_value(components, "V", "mise", "couche", 500, 0)
-        self.assertEqual((mean_, q025, q975, stderr), (-1, -1, -1, 0))
+        # floats: the posterior weights of the two candidates add up to 1 within rounding
+        for value in (mean_, q025, q975):
+            self.assertAlmostEqual(value, -1, delta=1e-12)
+        self.assertAlmostEqual(stderr, 0, delta=1e-12)
 
 
 if __name__ == "__main__":

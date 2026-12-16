@@ -1,4 +1,214 @@
 {
+ "action_values": {
+  "fixed": [
+   {
+    "cpd": {
+     "bet": {
+      "D": "0",
+      "R": "1/2",
+      "V": "1/6"
+     },
+     "call": {
+      "D": "1/2",
+      "R": "1",
+      "V": "0"
+     }
+    },
+    "name": "nash_1_6",
+    "values": [
+     {
+      "a1": "mise",
+      "a2": "suit",
+      "c2": "V",
+      "value": "-2"
+     },
+     {
+      "a1": "mise",
+      "a2": "couche",
+      "c2": "V",
+      "value": "-1"
+     },
+     {
+      "a1": "check",
+      "a2": "check",
+      "c2": "V",
+      "value": "-1"
+     },
+     {
+      "a1": "check",
+      "a2": "mise",
+      "c2": "V",
+      "value": "-1"
+     },
+     {
+      "a1": "mise",
+      "a2": "suit",
+      "c2": "D",
+      "value": "-1"
+     },
+     {
+      "a1": "mise",
+      "a2": "couche",
+      "c2": "D",
+      "value": "-1"
+     },
+     {
+      "a1": "check",
+      "a2": "check",
+      "c2": "D",
+      "value": "1/4"
+     },
+     {
+      "a1": "check",
+      "a2": "mise",
+      "c2": "D",
+      "value": "-1/8"
+     },
+     {
+      "a1": "mise",
+      "a2": "suit",
+      "c2": "R",
+      "value": "2"
+     },
+     {
+      "a1": "mise",
+      "a2": "couche",
+      "c2": "R",
+      "value": "-1"
+     },
+     {
+      "a1": "check",
+      "a2": "check",
+      "c2": "R",
+      "value": "1"
+     },
+     {
+      "a1": "check",
+      "a2": "mise",
+      "c2": "R",
+      "value": "14/11"
+     }
+    ]
+   },
+   {
+    "cpd": {
+     "bet": {
+      "D": "1/12",
+      "R": "7/12",
+      "V": "1/4"
+     },
+     "call": {
+      "D": "5/12",
+      "R": "11/12",
+      "V": "1/12"
+     }
+    },
+    "name": "douziemes",
+    "values": [
+     {
+      "a1": "mise",
+      "a2": "suit",
+      "c2": "V",
+      "value": "-2"
+     },
+     {
+      "a1": "mise",
+      "a2": "couche",
+      "c2": "V",
+      "value": "-1"
+     },
+     {
+      "a1": "check",
+      "a2": "check",
+      "c2": "V",
+      "value": "-1"
+     },
+     {
+      "a1": "check",
+      "a2": "mise",
+      "c2": "V",
+      "value": "-23/32"
+     },
+     {
+      "a1": "mise",
+      "a2": "suit",
+      "c2": "D",
+      "value": "-4/5"
+     },
+     {
+      "a1": "mise",
+      "a2": "couche",
+      "c2": "D",
+      "value": "-1"
+     },
+     {
+      "a1": "check",
+      "a2": "check",
+      "c2": "D",
+      "value": "2/7"
+     },
+     {
+      "a1": "check",
+      "a2": "mise",
+      "c2": "D",
+      "value": "1/14"
+     },
+     {
+      "a1": "mise",
+      "a2": "suit",
+      "c2": "R",
+      "value": "2"
+     },
+     {
+      "a1": "mise",
+      "a2": "couche",
+      "c2": "R",
+      "value": "-1"
+     },
+     {
+      "a1": "check",
+      "a2": "check",
+      "c2": "R",
+      "value": "1"
+     },
+     {
+      "a1": "check",
+      "a2": "mise",
+      "c2": "R",
+      "value": "19/15"
+     }
+    ]
+   }
+  ],
+  "posterior": [
+   {
+    "a1": "mise",
+    "a2": "suit",
+    "c2": "D",
+    "dataset": "nash_s3_n40",
+    "mean": -1.33920524337749,
+    "n": 100000,
+    "prior": "spec",
+    "q025": -1.8969441467871855,
+    "q975": -0.504747986213376,
+    "seed": 11,
+    "stderr": 0.0011700375212162705
+   },
+   {
+    "a1": "check",
+    "a2": "mise",
+    "c2": "V",
+    "dataset": "nash_s3_n40",
+    "mean": -0.5835895475995118,
+    "n": 100000,
+    "prior": "spec",
+    "q025": -1.2371392514330037,
+    "q975": 0.05486832857304097,
+    "seed": 12,
+    "stderr": 0.001047939528083993
+   }
+  ]
+ },
  "datasets": [
   {
    "hands": [

@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import Callable, Optional
 
 from kuhn_bayes.decision import (
+    SITUATIONS,
     PreparedStrategy,
     action_values,
     bayes_table,
@@ -59,7 +60,7 @@ from kuhn_bayes.model import (
     simulate,
 )
 from kuhn_bayes.outside import outside_view
-from kuhn_bayes.posterior import PARAM_ORDER, PRIORS, cdf, exact_posterior, mean, quantile
+from kuhn_bayes.posterior import PARAM_ORDER, PRIORS, cdf, exact_posterior, mean, posterior_action_value, quantile
 
 ROOT = Path(__file__).resolve().parent.parent
 FIXTURE_DIR = ROOT / "web" / "tests" / "fixtures"
@@ -1063,9 +1064,58 @@ def _posterior_record(name: str, hands: list[Hand], prior_name: str) -> dict:
     }
 
 
+# Action values (D-18). Two fixed rational CPDs give the twelve exact values of decision.action_values; the
+# posterior records draw CPDs from the exact mixture. 100 000 draws is the floor allowed by the plan: each draw
+# evaluates action_values (about 0.1 ms), so 400 000 draws would cost over a minute per --check.
+EV_DRAWS = 100_000
+FIXED_CPDS: tuple[tuple[str, P1Strategy], ...] = (
+    ("nash_1_6", nash_p1()),
+    (
+        "douziemes",
+        P1Strategy(
+            bet={"V": Fraction(3, 12), "D": Fraction(1, 12), "R": Fraction(7, 12)},
+            call={"V": Fraction(1, 12), "D": Fraction(5, 12), "R": Fraction(11, 12)},
+        ),
+    ),
+)
+# (dataset, prior, J2's card, J1's first action, J2's action, seed): two situations whose value is not constant.
+EV_POSTERIOR_CASES: tuple[tuple[str, str, str, str, str, int], ...] = (
+    ("nash_s3_n40", "spec", "D", "mise", "suit", 11),
+    ("nash_s3_n40", "spec", "V", "check", "mise", 12),
+)
+
+
+def _action_value_rows(p1: P1Strategy) -> list[dict]:
+    """The twelve exact values of J2's actions, in SITUATIONS order, for one rational CPD."""
+    rows = []
+    for c2, a1 in SITUATIONS:
+        values = action_values(p1, c2, a1)
+        if values is None:
+            raise SystemExit(f"valeurs d'action: situation ({c2}, {a1}) impossible pour une CPD fixe")
+        rows += [{"c2": c2, "a1": a1, "a2": v.action, "value": frac(v.ev)} for v in values]
+    if len(rows) != 12:
+        raise SystemExit(f"valeurs d'action: {len(rows)} valeurs au lieu de 12")
+    return rows
+
+
+def _posterior_action_value_record(case: tuple[str, str, str, str, str, int]) -> dict:
+    dataset, prior, c2, a1, a2, seed = case
+    hands = dict(_posterior_datasets())[dataset]
+    components, _ = exact_posterior(hands, PRIORS[prior])
+    m, lo, hi, stderr = posterior_action_value(components, c2, a1, a2, EV_DRAWS, seed)
+    where = f"posterior / valeur d'action / {dataset} {c2} {a1} {a2}"
+    _check_finite(where, m, lo, hi, stderr)
+    if stderr <= 0:
+        raise SystemExit(f"{where}: erreur type nulle, la valeur est constante et n'a rien a faire ici")
+    return {
+        "dataset": dataset, "prior": prior, "c2": c2, "a1": a1, "a2": a2,
+        "n": EV_DRAWS, "seed": seed, "mean": m, "q025": lo, "q975": hi, "stderr": stderr,
+    }
+
+
 @functools.cache  # pure and slow (seconds): tests/test_fixtures.py renders every fixture dozens of times
 def build_posterior() -> dict:
-    """Exact posterior (brute force over the hidden cards) of the datasets under the three priors of D-17."""
+    """Exact posterior (brute force over the hidden cards) of the datasets, and the value of J2's actions."""
     datasets = [
         {
             "name": name,
@@ -1080,6 +1130,13 @@ def build_posterior() -> dict:
         "params": list(PARAM_ORDER),
         "priors": {name: [list(pair) for pair in prior] for name, prior in PRIORS.items()},
         "datasets": datasets,
+        "action_values": {
+            "fixed": [
+                {"name": name, "cpd": {"bet": _cpd(p1.bet), "call": _cpd(p1.call)}, "values": _action_value_rows(p1)}
+                for name, p1 in FIXED_CPDS
+            ],
+            "posterior": [_posterior_action_value_record(case) for case in EV_POSTERIOR_CASES],
+        },
     }
 
 

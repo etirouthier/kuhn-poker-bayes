@@ -33,7 +33,7 @@ import random
 from bisect import bisect_left
 from fractions import Fraction
 from functools import lru_cache
-from typing import Iterable, Mapping, Optional, Sequence
+from typing import Iterable, Mapping, Sequence
 
 from .decision import PARAMETER_NAMES, action_values
 from .estimate import check_legal, summarize
@@ -232,3 +232,49 @@ def quantile(components: Mapping[Prior, Fraction], param: str, q: float) -> floa
         else:
             hi = mid
     return (lo + hi) / 2
+
+
+def _prepare(components: Mapping[Prior, Fraction]) -> tuple[list[Prior], list[float]]:
+    """Component keys and their cumulative float weights, built once for many draws."""
+    keys = list(components)
+    return keys, list(itertools.accumulate(float(components[k]) for k in keys))
+
+
+def _draw(prepared: tuple[list[Prior], list[float]], rng: random.Random) -> P1Strategy:
+    keys, cum = prepared
+    i = min(bisect_left(cum, rng.random() * cum[-1]), len(keys) - 1)
+    pairs = keys[i]
+    values = [rng.betavariate(a, b) for a, b in pairs]
+    return P1Strategy(bet=dict(zip(CARDS, values[:3])), call=dict(zip(CARDS, values[3:])))
+
+
+def sample_cpd(components: Mapping[Prior, Fraction], rng: random.Random) -> P1Strategy:
+    """One draw of J1's CPD (float): a component by its weight, then the six independent Betas.
+
+    `rng` is always passed in (never the global random module), so draws are reproducible by seed.
+    """
+    return _draw(_prepare(components), rng)
+
+
+def posterior_action_value(
+    components: Mapping[Prior, Fraction], c2: str, a1: str, a2: str, n: int, seed: int
+) -> tuple[float, float, float, float]:
+    """Mean, 2.5 % and 97.5 % quantiles and standard error of the value of J2's action a2 under the posterior.
+
+    The value of an action is `decision.action_values` at a CPD drawn from the posterior; n draws from
+    random.Random(seed). The three statistics come from the same draws (D-18); the standard error is the
+    standard deviation over sqrt(n), the error of the mean by Monte-Carlo.
+    """
+    if n < 2:
+        raise ValueError(f"n must be >= 2, got {n}")
+    prepared = _prepare(components)
+    rng = random.Random(seed)
+    values = []
+    for _ in range(n):
+        table = action_values(_draw(prepared, rng), c2, a1)
+        if table is None:  # the draw makes the observation impossible: a probability-zero event for Betas
+            raise ValueError(f"situation ({c2}, {a1}) is impossible under a drawn CPD")
+        values.append(next(v.ev for v in table if v.action == a2))
+    m, lo, hi = summarize(values, 0.95)
+    sd = math.sqrt(sum((v - m) ** 2 for v in values) / (n - 1))
+    return m, lo, hi, sd / math.sqrt(n)
