@@ -52,8 +52,8 @@ Requirements for initial release. Each maps to roadmap phases.
 
 ### Module 3 : apprentissage bayésien en ligne (LIVE)
 
-- [ ] **LIVE-01**: J1 est tiré au hasard depuis une loi de génération et reste caché ; sa CPD est révélée en fin de partie
-- [ ] **LIVE-02**: L'apprenant choisit son prior : la loi de génération, ou un prior mal spécifié pour en voir l'effet
+- [x] **LIVE-01**: J1 est tiré au hasard depuis une loi de génération et reste caché ; sa CPD est révélée en fin de partie
+- [x] **LIVE-02**: L'apprenant choisit son prior : la loi de génération, ou un prior mal spécifié pour en voir l'effet
 - [ ] **LIVE-03**: Première étape, sans exploration : J2 suit une stratégie fixe et l'apprenant regarde le posterior évoluer
 - [ ] **LIVE-04**: Le posterior sur les 6 paramètres se met à jour à chaque main, cartes cachées comprises (exact, ou approché par Gibbs et étiqueté comme tel), avec intervalle de crédibilité
 - [ ] **LIVE-05**: L'apprenant joue J2 main par main
@@ -136,8 +136,8 @@ Which phases cover which requirements. Updated during roadmap creation.
 | EST-06 | Phase 3 | Complete |
 | EST-07 | Phase 3 | Complete |
 | EST-08 | Phase 3 | Complete |
-| LIVE-01 | Phase 4 | Pending |
-| LIVE-02 | Phase 4 | Pending |
+| LIVE-01 | Phase 4 | Complete |
+| LIVE-02 | Phase 4 | Complete |
 | LIVE-03 | Phase 4 | Pending |
 | LIVE-04 | Phase 4 | Pending |
 | LIVE-05 | Phase 4 | Pending |
