@@ -104,50 +104,53 @@
     {/each}
   </svg>
 
-  <table data-testid="lv-ev-table">
-    <caption>
-      {t('live.ev.caption', { k: formatCount(hand, lang) })}
-      {#each methods as method (method)}
-        <MethodBadge {method} />
-      {/each}
-    </caption>
-    <thead>
-      <tr>
-        <th scope="col">{t('net.A2.step')}</th>
-        <th scope="col">{t('live.ev.mean')}</th>
-        <th scope="col">{t('live.col.lo')}</th>
-        <th scope="col">{t('live.col.hi')}</th>
-      </tr>
-    </thead>
-    <tbody>
-      {#each legal as action (action)}
-        {@const entry = entryOf(action)}
-        <tr data-testid="lv-ev-row-{action}">
-          <th scope="row">{t(`action.${action}`)}</th>
-          <td>
-            {#if entry === null}
-              <PosteriorNumber value={null} method="sampled" testid="lv-evt-{action}-mean" />
-            {:else if entry.kind === 'constant'}
-              <span data-testid="lv-evt-{action}-mean" data-kind="exact" data-value={entry.value.toString()}>
-                <Frac value={entry.value} signed />
-              </span>
-            {:else}
-              <PosteriorNumber value={entry.mean} method={entry.method} signed testid="lv-evt-{action}-mean" />
-            {/if}
-          </td>
-          {#if entry === null}
-            <td><PosteriorNumber value={null} method="sampled" testid="lv-evt-{action}-lo" /></td>
-            <td><PosteriorNumber value={null} method="sampled" testid="lv-evt-{action}-hi" /></td>
-          {:else if entry.kind === 'constant'}
-            <td colspan="2" class="const">{t('live.ev.const')}</td>
-          {:else}
-            <td><PosteriorNumber value={entry.lo} method={entry.method} signed testid="lv-evt-{action}-lo" /></td>
-            <td><PosteriorNumber value={entry.hi} method={entry.method} signed testid="lv-evt-{action}-hi" /></td>
-          {/if}
+  <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+  <div class="scroll" role="region" tabindex="0" aria-label={t('live.ev.caption', { k: formatCount(hand, lang) })}>
+    <table data-testid="lv-ev-table">
+      <caption>
+        {t('live.ev.caption', { k: formatCount(hand, lang) })}
+        {#each methods as method (method)}
+          <MethodBadge {method} />
+        {/each}
+      </caption>
+      <thead>
+        <tr>
+          <th scope="col">{t('net.A2.step')}</th>
+          <th scope="col">{t('live.ev.mean')}</th>
+          <th scope="col">{t('live.col.lo')}</th>
+          <th scope="col">{t('live.col.hi')}</th>
         </tr>
-      {/each}
-    </tbody>
-  </table>
+      </thead>
+      <tbody>
+        {#each legal as action (action)}
+          {@const entry = entryOf(action)}
+          <tr data-testid="lv-ev-row-{action}">
+            <th scope="row">{t(`action.${action}`)}</th>
+            <td>
+              {#if entry === null}
+                <PosteriorNumber value={null} method="sampled" testid="lv-evt-{action}-mean" />
+              {:else if entry.kind === 'constant'}
+                <span data-testid="lv-evt-{action}-mean" data-kind="exact" data-value={entry.value.toString()}>
+                  <Frac value={entry.value} signed />
+                </span>
+              {:else}
+                <PosteriorNumber value={entry.mean} method={entry.method} signed testid="lv-evt-{action}-mean" />
+              {/if}
+            </td>
+            {#if entry === null}
+              <td><PosteriorNumber value={null} method="sampled" testid="lv-evt-{action}-lo" /></td>
+              <td><PosteriorNumber value={null} method="sampled" testid="lv-evt-{action}-hi" /></td>
+            {:else if entry.kind === 'constant'}
+              <td colspan="2" class="const">{t('live.ev.const')}</td>
+            {:else}
+              <td><PosteriorNumber value={entry.lo} method={entry.method} signed testid="lv-evt-{action}-lo" /></td>
+              <td><PosteriorNumber value={entry.hi} method={entry.method} signed testid="lv-evt-{action}-hi" /></td>
+            {/if}
+          </tr>
+        {/each}
+      </tbody>
+    </table>
+  </div>
 </div>
 
 <style>
@@ -193,9 +196,16 @@
   .mean {
     fill: var(--text);
   }
+  /* `position: relative` : le texte masque des badges compacts (`.visually-hidden`, absolu) reste ancre dans la region qui defile,
+     jamais au bord droit de la table hors de l'ecran (la table est plus large que 390 px). */
+  .scroll {
+    position: relative;
+    max-width: 100%;
+    margin-top: var(--space-md);
+    overflow-x: auto;
+  }
   table {
     width: 100%;
-    margin-top: var(--space-md);
     border-collapse: collapse;
   }
   caption {

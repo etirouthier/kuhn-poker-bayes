@@ -1,9 +1,12 @@
-import { expect, test, type Locator } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
 import { fr } from '../src/i18n/fr'
 
 // Module 3, section #jouer-j2 (etape 2), plan 04-12 : graphique et table des valeurs d'action, courbe et table du gain cumule
 // contre Nash, redemarrage confirme en ligne. Les textes viennent du dictionnaire ; aucun nombre du jeu n'est ecrit en dur : les
 // gains se lisent dans les attributs data-value, la position du lecteur de l'etape 1 dans data-step.
+
+// 390 px : la largeur la plus etroite de WEB-01 ; le graphique, les tables et la confirmation tiennent sans defilement horizontal.
+test.use({ viewport: { width: 390, height: 844 } })
 
 const actionButtons = (section: Locator): Locator => section.locator('[data-testid^="lv-a2-"]')
 
@@ -34,6 +37,16 @@ async function playHands(section: Locator, n: number): Promise<number[]> {
     if (hand < n) await section.getByTestId('lv-next-hand').click()
   }
   return gains
+}
+
+/** La page ne defile pas horizontalement : un graphique ou une table trop large ferait defiler tout le document. */
+async function expectNoHorizontalScroll(page: Page, where: string): Promise<void> {
+  // Pas de global document/window : le projet de typage des e2e n'a pas la bibliotheque DOM.
+  const { scrollWidth, innerWidth } = await page.locator('html').evaluate((el) => ({
+    scrollWidth: el.scrollWidth,
+    innerWidth: el.ownerDocument.defaultView?.innerWidth ?? 0,
+  }))
+  expect(scrollWidth, `defilement horizontal ${where}`).toBeLessThanOrEqual(innerWidth)
 }
 
 const valueOf = async (locator: Locator): Promise<number> => Number(await locator.getAttribute('data-value'))
@@ -75,6 +88,7 @@ test('pendant une decision : le graphique des valeurs d\'action et sa table, une
     await expect(mean).toHaveAttribute('data-value', /^-?\d/)
     await expect(mean).toHaveAttribute('data-value', (await section.getByTestId(`lv-ev-${action}-mean`).getAttribute('data-value')) ?? '')
   }
+  await expectNoHorizontalScroll(page, 'avec le graphique et la table des valeurs')
   expect(await section.innerText()).not.toContain('NaN')
 })
 
@@ -113,6 +127,7 @@ test('cinq mains : la courbe de gain, le curseur a la main 3 met a jour l\'ecart
     return [view.getComputedStyle(el.querySelector('.gap-value')!).color, view.getComputedStyle(el.ownerDocument.body).color]
   })
   expect(colors[0]).toBe(colors[1])
+  await expectNoHorizontalScroll(page, 'avec la courbe de gain')
   expect(await section.innerText()).not.toContain('NaN')
 })
 
@@ -147,6 +162,7 @@ test('recommencer : Echap annule et rend le focus ; confirmer repart de la main 
   await expect(cancel).toHaveText(fr['live.restart.cancel'])
   await expect(cancel).toBeFocused()
   await expect(page.locator('dialog, [role="dialog"]')).toHaveCount(0)
+  await expectNoHorizontalScroll(page, 'avec la confirmation ouverte')
   await page.keyboard.press('Escape')
   await expect(confirm).toHaveCount(0)
   await expect(section.getByTestId('lv-restart')).toBeFocused()
