@@ -88,9 +88,11 @@ describe('learningStates : cas simples', () => {
     const hand: ObservedHand = { c2: 'D', a1: 'check', a2: 'mise', a3: 'suit', shown: true, c1: 'R' }
     const states = stats([hand])
     expect(states.phi_R.shown).toBe(1)
-    expect(states.phi_R.state).toBe('pending')
+    expect(states.phi_R.state).toBe('fed')
     expect(states.phi_V.state).toBe('fed')
     expect(states.phi_V.shown).toBe(0)
+    // J2 tient D : il n'y a aucune occasion d'apprendre phi_D dans cette main
+    expect(states.phi_D.state).toBe('pending')
   })
 })
 
