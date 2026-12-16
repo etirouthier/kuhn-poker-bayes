@@ -8,10 +8,13 @@
    * `--accent` de 3 px et un disque. A la main 0, la bande n'est qu'un point : un disque et une barre, pas une aire.
    * Aucun nombre n'est ecrit dans le SVG (graduations de constantes seulement) : la table repliable de la carte porte les
    * memes valeurs, chacune avec sa methode.
+   * Apres la revelation de J1 (plan 04-13), une ligne horizontale de 2 px en tirets a la vraie valeur et un losange a son
+   * extremite droite ; avant, rien : la verite vient de `revealedTruth` (null avant le clic). Aucun texte n'est ajoute.
    */
   import type { ParamName } from '../core/match/prepared'
   import { CREDIBLE_LEVEL, handAxisMax } from '../core/posterior/constants'
   import type { BandPoint } from '../state/live.svelte'
+  import { revealedTruth } from '../state/live.svelte'
   import { locale, t } from '../state/locale.svelte'
   import Marker from './charts/Marker.svelte'
   import { bandAreaPath, bandLinePath, bandSegments, switchX } from './charts/posterior'
@@ -24,12 +27,13 @@
     param,
     series,
     position,
+    truth,
   }: {
     param: ParamName
     series: readonly BandPoint[]
     /** Main affichee : la bande s'arrete la. */
     position: number
-    /** Vraie valeur apres la revelation (plan 04-13) : sans effet ici. */
+    /** Vraie valeur imposee par l'appelant ; sinon celle du store, `null` tant que J1 n'est pas revele. */
     truth?: number
   } = $props()
 
@@ -60,6 +64,7 @@
   const method = $derived(last?.method ?? 'exact')
   const id = $derived(`lv-band-${param}`)
   const hatch = $derived(`lv-hatch-${param}`)
+  const shownTruth = $derived(truth ?? revealedTruth(param))
 </script>
 
 <figure class="fig">
@@ -117,6 +122,13 @@
       <line x1={sx(last.k)} x2={sx(last.k)} y1={TOP} y2={BOTTOM} class="cursor" data-testid="{id}-now" data-k={last.k} />
       <Marker shape="disc" x={sx(last.k)} y={sy(last.mean)} size={SIZE} />
     {/if}
+
+    {#if shownTruth !== null}
+      <g data-testid="lv-truth-line-{param}" data-y={sy(shownTruth)}>
+        <line x1={LEFT} x2={RIGHT} y1={sy(shownTruth)} y2={sy(shownTruth)} class="truth" />
+        <Marker shape="diamond" x={RIGHT} y={sy(shownTruth)} size={SIZE} />
+      </g>
+    {/if}
   </svg>
   <ul class="legend">
     <li>
@@ -139,6 +151,14 @@
       <svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true" focusable="false"><line x1="6" x2="6" y1="0" y2="12" class="cursor" /></svg>
       <span>{t('live.legend.now')}</span>
     </li>
+    {#if shownTruth !== null}
+      <li>
+        <svg viewBox="0 0 32 12" width="32" height="12" aria-hidden="true" focusable="false">
+          <line x1="1" x2="27" y1="6" y2="6" class="truth" /><polygon points="27,1 31.5,6 27,11 22.5,6" class="diamond" />
+        </svg>
+        <span>{t('live.legend.truth')}</span>
+      </li>
+    {/if}
   </ul>
 </figure>
 
@@ -214,6 +234,15 @@
   .switch {
     stroke: var(--text);
     stroke-width: 2;
+  }
+  /* Vraie valeur : tirets longs, pour ne pas se confondre avec la moyenne (trait plein de meme epaisseur). */
+  .truth {
+    stroke: var(--text);
+    stroke-width: 2;
+    stroke-dasharray: 8 4;
+  }
+  .diamond {
+    fill: var(--text);
   }
   .cursor {
     stroke: var(--accent);

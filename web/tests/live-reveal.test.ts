@@ -180,11 +180,11 @@ function textOfTestid(markup: string, testid: string): string {
   return textOf(markup.slice(start, close < 0 ? undefined : close))
 }
 
-/** Balisage du rapport de revelation (une <section> sans autre <section> dedans). */
+/** Balisage du rapport de revelation (une <div> sans autre <div> dedans). */
 function reportOf(markup: string): string {
   const start = markup.indexOf('data-testid="lv-reveal-report"')
   if (start < 0) throw new Error('lv-reveal-report absent du rendu')
-  return markup.slice(start, markup.indexOf('</section>', start))
+  return markup.slice(start, markup.indexOf('</div>', start))
 }
 
 function svgOf(markup: string, testid: string): string {

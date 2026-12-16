@@ -5,7 +5,8 @@
    * jamais dans celui du calculateur, de l'estimation ni du match : changer un reglage ici ne bouge pas les modules 1 et 2.
    * Titre, texte d'introduction, navigation interne, reglages (#live-reglages : prior, table des lois a priori), lecteur des
    * mains, panneau de methode et bascule exact -> Gibbs, six cartes (densite a la main affichee, bande au fil des mains),
-   * table du posterior (avec la methode et l'etat d'apprentissage de chaque parametre). Aucun nombre n'est ecrit ici : tout vient du moteur et du store.
+   * table du posterior (avec la methode et l'etat d'apprentissage de chaque parametre) ; apres « Reveler J1 » (bouton du lecteur),
+   * le rapport de revelation sous la table. Aucun nombre n'est ecrit ici : tout vient du moteur et du store.
    * La zone de statut est unique pour le module : elle annonce les changements de prior et de graine et les calculs arretes.
    */
   import { announceLive, live, liveStatus, setLiveSeed } from '../state/live.svelte'
@@ -15,6 +16,7 @@
   import PosteriorBoard from './PosteriorBoard.svelte'
   import PosteriorTable from './PosteriorTable.svelte'
   import PriorPicker from './PriorPicker.svelte'
+  import RevealReport from './RevealReport.svelte'
   import SeedField from './SeedField.svelte'
 </script>
 
@@ -59,6 +61,7 @@
   </div>
   <PosteriorBoard />
   <PosteriorTable />
+  <RevealReport />
 
   <p class="status" role="status" data-testid="lv-status">{liveStatus.text}</p>
 </section>
