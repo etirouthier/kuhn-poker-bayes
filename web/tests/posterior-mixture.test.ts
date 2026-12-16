@@ -1,15 +1,17 @@
 import { describe, expect, it } from 'vitest'
-import { CARDS, type Card } from '../src/core/kuhn/network'
-import { countPatterns, type EstHand } from '../src/core/learn/patterns'
+import { CARDS, NASH_P2, nashP1, type Card } from '../src/core/kuhn/network'
+import { observedHand, simulateHistory } from '../src/core/learn/history'
+import { countPatterns, type EstHand, type PatternCounts } from '../src/core/learn/patterns'
 import type { ParamName } from '../src/core/match/prepared'
-import { mulberry32, type Rng } from '../src/core/rng'
-import { DENSITY_POINTS } from '../src/core/posterior/constants'
+import { Rational } from '../src/core/num/rational'
+import { drawRng, mulberry32, streamRng, type Rng } from '../src/core/rng'
+import { DENSITY_POINTS, EXACT_BUDGET } from '../src/core/posterior/constants'
 import { PosteriorError } from '../src/core/posterior/error'
-import { buildExact } from '../src/core/posterior/mixture'
+import { buildExact, exactStateCount } from '../src/core/posterior/mixture'
 import { posteriorAt, priorDensity, densityGrid } from '../src/core/posterior/posterior'
 import { PARAM_IDS, PRIORS, PRIOR_IDS, type PriorId } from '../src/core/posterior/priors'
-import { betaCdf, lBeta, mixQuantile } from '../src/core/posterior/special'
-import { sufficientStats } from '../src/core/posterior/stats'
+import { betaCdf, lBeta, mixCdf, mixMean, mixQuantile, type BetaMixture } from '../src/core/posterior/special'
+import { addCounts, sufficientStats } from '../src/core/posterior/stats'
 
 // --- Brute-force oracle written in the test, independent of the engine -------------------------------------
 // Enumerates every assignment of a candidate card to each hidden hand (2^H of them), weights it by the product
@@ -250,4 +252,160 @@ describe('posterior exact : jamais de valeur de remplacement (PosteriorError imp
       expect((e as PosteriorError).kind).toBe('impossible')
     }
   })
+})
+
+// --- Budget, monotonicity, i.i.d. sampling and cost (task 3) ------------------------------------------------
+
+describe('posterior exact : taille calculee avant toute construction (T-04-08)', () => {
+  it('exactStateCount egale le nombre d etats de buildExact sur 50 jeux aleatoires', () => {
+    const rng = mulberry32(31)
+    for (let k = 0; k < 50; k++) {
+      const hands = randomHands(rng, Math.floor(rng.next() * 40), Math.floor(rng.next() * 10))
+      const stats = sufficientStats(countPatterns(hands))
+      expect(exactStateCount(stats), `jeu ${k}`).toBe(buildExact(stats, PRIOR_IDS[k % 3]!).states)
+    }
+  })
+
+  it('ajouter une main cachee ne diminue jamais le nombre d etats (1 000 ajouts aleatoires)', () => {
+    const rng = mulberry32(77)
+    let counts: PatternCounts = countPatterns([])
+    let previous = exactStateCount(sufficientStats(counts))
+    let strictly = 0
+    for (let i = 0; i < 1000; i++) {
+      const c2 = CARDS[Math.floor(rng.next() * 3)]!
+      const path: Path = rng.next() < 0.5 ? 1 : 4
+      counts = addCounts(counts, countPatterns([handOf(path, c2, null)]))
+      const now = exactStateCount(sufficientStats(counts))
+      expect(now, `ajout ${i}`).toBeGreaterThanOrEqual(previous)
+      if (now > previous) strictly += 1
+      previous = now
+    }
+    expect(strictly).toBeGreaterThan(100)
+  }, 60_000)
+
+  it('sous Nash, la bascule vers Gibbs tombe entre la main 250 et la main 550 ; exact a k - 1, budget a k', () => {
+    const history = simulateHistory(nashP1(Rational.of(1, 6)), NASH_P2, 500, streamRng(2026, 'history'))
+    let counts: PatternCounts = countPatterns([])
+    let switchAt = -1
+    let before: PatternCounts = counts
+    let all: PatternCounts = counts
+    for (let k = 1; k <= history.hands.length; k++) {
+      const next = addCounts(counts, countPatterns([observedHand(history.hands[k - 1]!)]))
+      if (exactStateCount(sufficientStats(next)) >= EXACT_BUDGET) {
+        switchAt = k
+        before = counts
+        all = next
+        break
+      }
+      counts = next
+    }
+    expect(switchAt, 'aucune bascule en 500 mains').toBeGreaterThan(0)
+    expect(switchAt).toBeGreaterThanOrEqual(250)
+    expect(switchAt).toBeLessThanOrEqual(550)
+    // Main k - 1 : exacte. Main k : au-dela du budget.
+    expect(posteriorAt(before, 'spec', 0).method).toBe('exact')
+    try {
+      posteriorAt(all, 'spec', 0)
+      expect.unreachable('posteriorAt aurait du lever')
+    } catch (e) {
+      expect(e).toBeInstanceOf(PosteriorError)
+      expect((e as PosteriorError).kind).toBe('budget')
+    }
+  }, 60_000)
+})
+
+function mixVariance(m: BetaMixture, mean: number): number {
+  let second = 0
+  for (let i = 0; i < m.w.length; i++) {
+    const s = m.a[i]! + m.b[i]!
+    const mu = m.a[i]! / s
+    second += m.w[i]! * ((m.a[i]! * m.b[i]!) / (s * s * (s + 1)) + mu * mu)
+  }
+  return second - mean * mean
+}
+
+describe('posterior exact : echantillonnage i.i.d. de la mixture exacte (Pattern 3)', () => {
+  const N = 20_000
+  const hands = randomHands(mulberry32(2024), 10, 14)
+  const exact = buildExact(sufficientStats(countPatterns(hands)), 'spec')
+  // Drawn on first use, so that a failure of `sample` fails the sampling tests only.
+  let cache: Record<ParamName, Float64Array> | null = null
+  const drawsOf = (): Record<ParamName, Float64Array> => (cache ??= exact.sample(N, drawRng(2026, 8, 0)))
+
+  it('rend n tirages par parametre, tous dans ]0 ; 1[', () => {
+    const draws = drawsOf()
+    for (const p of PARAM_IDS) {
+      expect(draws[p].length).toBe(N)
+      expect(Array.from(draws[p]).every((x) => x > 0 && x < 1), p).toBe(true)
+    }
+  }, 30_000)
+
+  it('moyenne empirique a 4 erreurs types de la moyenne exacte', () => {
+    const draws = drawsOf()
+    for (const p of PARAM_IDS) {
+      const m = exact.marginal(p)
+      const mean = mixMean(m)
+      const se = Math.sqrt(mixVariance(m, mean) / N)
+      const empirical = draws[p].reduce((s, x) => s + x, 0) / N
+      expect(Math.abs(empirical - mean), `${p} : ${empirical} contre ${mean} (se ${se})`).toBeLessThanOrEqual(4 * se)
+    }
+  }, 30_000)
+
+  it('statistique de Kolmogorov-Smirnov contre la marginale exacte sous 1,95 / sqrt(n)', () => {
+    // KS is evaluated at every 50th order statistic (the sup over a subset never exceeds the full sup, and the
+    // threshold stays the 0.1 % one of the full test), to keep six mixture CDFs cheap.
+    const draws = drawsOf()
+    for (const p of PARAM_IDS) {
+      const m = exact.marginal(p)
+      const sorted = Float64Array.from(draws[p]).sort((x, y) => x - y)
+      let d = 0
+      for (let i = 49; i < N; i += 50) {
+        const f = mixCdf(m, sorted[i]!)
+        d = Math.max(d, Math.abs(f - (i + 1) / N), Math.abs(f - i / N))
+      }
+      expect(d, `${p} : D = ${d}`).toBeLessThan(1.95 / Math.sqrt(N))
+    }
+  }, 60_000)
+
+  it('les tirages sont melanges : la premiere et la seconde moitie ont la meme moyenne', () => {
+    const draws = drawsOf()
+    const half = N / 2
+    for (const p of PARAM_IDS) {
+      const m = exact.marginal(p)
+      const sd = Math.sqrt(mixVariance(m, mixMean(m)))
+      const first = draws[p].subarray(0, half).reduce((s, x) => s + x, 0) / half
+      const last = draws[p].subarray(half).reduce((s, x) => s + x, 0) / half
+      expect(Math.abs(first - last), p).toBeLessThanOrEqual(5 * sd * Math.sqrt(2 / half))
+    }
+  }, 30_000)
+
+  it('meme generateur, memes tirages ; une autre graine change les tirages', () => {
+    const again = exact.sample(200, drawRng(2026, 8, 0))
+    const other = exact.sample(200, drawRng(2027, 8, 0))
+    for (const p of PARAM_IDS) {
+      expect(Array.from(again[p]), p).toEqual(Array.from(exact.sample(200, drawRng(2026, 8, 0))[p]))
+      expect(Array.from(other[p]), p).not.toEqual(Array.from(again[p]))
+    }
+  }, 30_000)
+})
+
+describe('posterior exact : cout de la construction a environ 1e6 etats', () => {
+  it('le meilleur de trois constructions dure moins de 1 500 ms', () => {
+    const stats = {
+      ...sufficientStats(countPatterns([])),
+      n1: [20, 20, 20] as [number, number, number],
+      n4: [15, 15, 15] as [number, number, number],
+    }
+    const states = exactStateCount(stats)
+    expect(states).toBeGreaterThan(500_000)
+    expect(states).toBeLessThan(EXACT_BUDGET)
+    let best = Infinity
+    for (let i = 0; i < 3; i++) {
+      const t0 = performance.now()
+      const built = buildExact(stats, 'spec')
+      for (const p of PARAM_IDS) mixMean(built.marginal(p))
+      best = Math.min(best, performance.now() - t0)
+    }
+    expect(best, `meilleur temps ${best} ms`).toBeLessThan(1500)
+  }, 30_000)
 })
