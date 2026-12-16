@@ -195,7 +195,7 @@ describe('graine du J1 cache : instance lv de SeedField (LIVE-01, WEB-05)', () =
 
   it('SeedField ne tire la graine qu\'une fois, dans le gestionnaire de clic, et ne lit aucun store de module', () => {
     const source = readFileSync(fileURLToPath(new URL('../src/ui/SeedField.svelte', import.meta.url)), 'utf8')
-    const script = source.slice(0, source.indexOf('</script>'))
+    const script = source.slice(0, source.indexOf('</script>')).replace(/\/\*[\s\S]*?\*\//g, '')
     expect(script.match(/getRandomValues/g)?.length).toBe(1)
     const draw = /function draw\(\)[\s\S]*?\n  }\n/.exec(script)
     expect(draw).not.toBeNull()

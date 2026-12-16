@@ -21,6 +21,7 @@
     setEstJ1Cursor,
     setEstP2Cursor,
     setEstProfile,
+    setEstSeed,
     setEstSize,
   } from '../state/estimation.svelte'
   import { locale, t } from '../state/locale.svelte'
@@ -167,7 +168,16 @@
         </div>
       </fieldset>
 
-      <SeedField />
+      <SeedField
+        seed={est.seed}
+        onSeed={setEstSeed}
+        testidPrefix="est"
+        idPrefix="est-seed"
+        hintKey="est.seed.hint"
+        newKey="est.seed.new"
+        changedKey="est.seed.changed"
+        announce={announceEst}
+      />
 
       {#if noData.length > 0}
         <p class="nodata" data-testid="est-nodata-warn" data-params={noData.join(',')}>
