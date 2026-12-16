@@ -7,12 +7,11 @@
    * Le calcul est lance depuis un `$effect` (jamais pendant un rendu) ; la premiere execution n'annonce rien.
    */
   import { untrack } from 'svelte'
-  import { Rational } from '../core/num/rational'
   import { live } from '../state/live.svelte'
   import { cumulativeGains, syncPlay } from '../state/liveplay.svelte'
   import { locale, t } from '../state/locale.svelte'
   import { formatCount } from './format'
-  import Frac from './Frac.svelte'
+  import LiveGainCurve from './LiveGainCurve.svelte'
   import LiveHand from './LiveHand.svelte'
 
   let first = true
@@ -26,7 +25,6 @@
 
   const lang = $derived(locale.lang)
   const totals = $derived(cumulativeGains())
-  const gap = $derived(totals.you - totals.nash)
 </script>
 
 <section id="jouer-j2" aria-labelledby="liveplay-title">
@@ -54,28 +52,7 @@
       </div>
     {:else}
       <p class="gain-lead">{t('live.gain.lead')}</p>
-      <dl class="totals">
-        <div class="total">
-          <dt>{t('live.gain.you')}</dt>
-          <dd>
-            <span data-testid="lv-gain-cum-you" data-kind="exact" data-value={String(totals.you)}>
-              <Frac value={Rational.of(totals.you)} signed />
-            </span>
-          </dd>
-        </div>
-        <div class="total">
-          <dt>{t('mt.s.nash')}</dt>
-          <dd>
-            <span data-testid="lv-gain-cum-nash" data-kind="exact" data-value={String(totals.nash)}>
-              <Frac value={Rational.of(totals.nash)} signed />
-            </span>
-          </dd>
-        </div>
-      </dl>
-      <div class="gap" role="status" aria-live="polite" data-testid="lv-gap" data-kind="exact" data-value={String(gap)}>
-        <span class="gap-label">{t('live.gain.gap')}</span>
-        <span class="gap-value"><Frac value={Rational.of(gap)} signed /></span>
-      </div>
+      <LiveGainCurve />
     {/if}
   </section>
 </section>
@@ -142,45 +119,6 @@
   }
   .gain-lead {
     margin: 0 0 var(--space-md);
-  }
-  .totals {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-lg);
-    margin: 0 0 var(--space-md);
-  }
-  .total {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-xs);
-  }
-  dt {
-    font-size: var(--size-label);
-    line-height: var(--lh-label);
-    color: var(--text-muted);
-  }
-  dd {
-    margin: 0;
-    font-size: var(--size-heading);
-    font-weight: var(--weight-semibold);
-    line-height: var(--lh-heading);
-  }
-  .gap {
-    display: inline-flex;
-    flex-direction: column;
-    gap: var(--space-xs);
-    padding: var(--space-md);
-    border-radius: var(--radius-card);
-    background: var(--panel);
-  }
-  .gap-label {
-    font-size: var(--size-label);
-    line-height: var(--lh-label);
-  }
-  .gap-value {
-    font-size: var(--size-display);
-    font-weight: var(--weight-semibold);
-    line-height: var(--lh-heading);
   }
   @media (min-width: 640px) {
     #jouer-j2 {

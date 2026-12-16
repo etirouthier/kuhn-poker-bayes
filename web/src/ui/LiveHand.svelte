@@ -11,8 +11,9 @@
   import { Rational } from '../core/num/rational'
   import type { A2 } from '../core/kuhn/payoff'
   import { CREDIBLE_LEVEL } from '../core/posterior/constants'
-  import { currentValues, decide, nextHand, play, postHands } from '../state/liveplay.svelte'
+  import { cumulativeGains, currentValues, decide, nextHand, play, postHands, restartGame } from '../state/liveplay.svelte'
   import { locale, t } from '../state/locale.svelte'
+  import ActionIntervals from './ActionIntervals.svelte'
   import ActionValueCard from './ActionValueCard.svelte'
   import { formatCount, formatLevel } from './format'
   import Frac from './Frac.svelte'
@@ -46,7 +47,46 @@
     await tick()
     root?.querySelector<HTMLElement>('[data-testid^="lv-a2-"]')?.focus()
   }
+
+  // ---- Recommencer la partie : confirmation en ligne, sans boite modale (D-19, T-04-26) ----
+  /** Nombre de mains terminees : « Recommencer » n'existe que si une partie est a perdre. */
+  const played = $derived(cumulativeGains().hands)
+  let confirming = $state(false)
+
+  const focusOf = async (testid: string): Promise<void> => {
+    await tick()
+    root?.querySelector<HTMLElement>(`[data-testid="${testid}"]`)?.focus()
+  }
+
+  /** Ouvre la confirmation : le focus passe sur « Garder la partie », le choix sans danger, pour que Echap agisse tout de suite. */
+  async function askRestart(): Promise<void> {
+    confirming = true
+    await focusOf('lv-restart-cancel')
+  }
+
+  /** Annule : la partie est intacte et le focus revient sur « Recommencer la partie ». */
+  async function cancelRestart(): Promise<void> {
+    confirming = false
+    await focusOf('lv-restart')
+  }
+
+  /** Confirme : l'etape 2 repart de la main 1 (`restartGame` annonce `live.restart.done`) ; le focus va au premier bouton d'action. */
+  async function confirmRestart(): Promise<void> {
+    confirming = false
+    restartGame()
+    await tick()
+    root?.querySelector<HTMLElement>('[data-testid^="lv-a2-"]')?.focus()
+  }
+
+  function onWindowKey(event: KeyboardEvent): void {
+    if (confirming && event.key === 'Escape') {
+      event.preventDefault()
+      void cancelRestart()
+    }
+  }
 </script>
+
+<svelte:window onkeydown={onWindowKey} />
 
 <div class="hand" data-testid="lv-hand" data-phase={play.phase} data-hand={play.hand} bind:this={root}>
   {#if current !== null}
@@ -127,6 +167,10 @@
       {/each}
     </div>
 
+    {#if deciding}
+      <ActionIntervals legal={current.legal} entries={values} hand={play.hand} />
+    {/if}
+
     {#if play.error !== null}
       <p class="error" role="alert" data-testid="lv-play-error">{t('live.err.compute', { k: formatCount(play.error.hand, lang) })}</p>
     {/if}
@@ -150,6 +194,27 @@
       <div class="row">
         <button type="button" class="btn primary" data-testid="lv-next-hand" onclick={again}>{t('live.play.next')}</button>
       </div>
+    {/if}
+
+    {#if played > 0}
+      {#if confirming}
+        <div class="restart" role="group" aria-labelledby="lv-restart-warn" data-testid="lv-restart-box">
+          <p class="warn" id="lv-restart-warn">{t('live.restart.warn')}</p>
+          <div class="row">
+            <button type="button" class="btn destructive" data-testid="lv-restart-confirm" onclick={confirmRestart}>
+              <svg class="cross" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                <path d="M6 6l12 12M18 6L6 18" />
+              </svg>
+              {t('live.restart.confirm', { k: formatCount(played, lang) })}
+            </button>
+            <button type="button" class="btn" data-testid="lv-restart-cancel" onclick={cancelRestart}>{t('live.restart.cancel')}</button>
+          </div>
+        </div>
+      {:else}
+        <div class="restart">
+          <button type="button" class="btn" data-testid="lv-restart" onclick={askRestart}>{t('live.restart')}</button>
+        </div>
+      {/if}
     {/if}
   {/if}
 </div>
@@ -322,6 +387,21 @@
     font: inherit;
     text-align: center;
     cursor: pointer;
+  }
+  /* Seul usage du jeton --destructive de la page : la confirmation d'un redemarrage qui perd la partie. */
+  .btn.destructive {
+    gap: var(--space-sm);
+    border-color: var(--destructive);
+    color: var(--destructive);
+  }
+  .cross {
+    flex: none;
+  }
+  .restart {
+    margin-top: var(--space-lg);
+  }
+  .warn {
+    margin: 0;
   }
   .btn.primary {
     border-color: var(--accent);
