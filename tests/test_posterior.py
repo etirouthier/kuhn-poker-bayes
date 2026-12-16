@@ -8,8 +8,9 @@ import unittest
 from fractions import Fraction
 
 from kuhn_bayes import posterior
+from kuhn_bayes.decision import SITUATIONS, action_values
 from kuhn_bayes.estimate import gibbs
-from kuhn_bayes.model import CARDS, NASH_P2, Hand, nash_p1, simulate, simulate_hand
+from kuhn_bayes.model import CARDS, NASH_P2, Hand, P1Strategy, nash_p1, simulate, simulate_hand
 from kuhn_bayes.posterior import PARAM_ORDER, PRIORS, assignments, exact_posterior, mean, sufficient
 
 
@@ -234,6 +235,62 @@ class CdfQuantileTests(unittest.TestCase):
         for q in (0.025, 0.975):
             x = posterior.quantile(components, "theta_R", q)
             self.assertAlmostEqual(float(posterior.cdf(components, "theta_R", Fraction(x))), q, delta=1e-9)
+
+
+# Pitfall 3: seven of the twelve action values do not depend on J1's CPD at all.
+CONSTANT_VALUES = {
+    ("V", "mise", "suit"): -2,
+    ("V", "mise", "couche"): -1,
+    ("D", "mise", "couche"): -1,
+    ("R", "mise", "suit"): 2,
+    ("R", "mise", "couche"): -1,
+    ("V", "check", "check"): -1,
+    ("R", "check", "check"): 1,
+}
+
+
+def twelfths(bet: tuple[int, int, int], call: tuple[int, int, int]) -> P1Strategy:
+    return P1Strategy(
+        bet={c: Fraction(k, 12) for c, k in zip(CARDS, bet)}, call={c: Fraction(k, 12) for c, k in zip(CARDS, call)}
+    )
+
+
+class ActionValueTests(unittest.TestCase):
+    def test_seven_values_are_constant_whatever_the_cpd(self):
+        cpds = [nash_p1(), twelfths((3, 1, 7), (1, 5, 11)), twelfths((6, 6, 6), (6, 6, 6)), twelfths((1, 11, 2), (12, 0, 5))]
+        for cpd in cpds:
+            for c2, a1 in SITUATIONS:
+                for value in action_values(cpd, c2, a1):
+                    expected = CONSTANT_VALUES.get((c2, a1, value.action))
+                    if expected is not None:
+                        self.assertEqual(value.ev, expected, (c2, a1, value.action))
+
+    def test_sample_cpd_mean_matches_the_exact_mean(self):
+        components, _ = exact_posterior(simulated(40, 3), PRIORS["spec"])
+        rng = random.Random(1)
+        draws = [posterior.sample_cpd(components, rng) for _ in range(50_000)]
+        self.assertIsInstance(draws[0], P1Strategy)
+        values = [d.bet["D"] for d in draws]
+        m = sum(values) / len(values)
+        sd = (sum((v - m) ** 2 for v in values) / (len(values) - 1)) ** 0.5
+        self.assertAlmostEqual(m, float(mean(components, "theta_D")), delta=4 * sd / len(values) ** 0.5)
+
+    def test_posterior_action_value_is_deterministic_for_a_seed(self):
+        components, _ = exact_posterior(simulated(40, 3), PRIORS["spec"])
+        first = posterior.posterior_action_value(components, "D", "mise", "suit", 2000, 7)
+        again = posterior.posterior_action_value(components, "D", "mise", "suit", 2000, 7)
+        other = posterior.posterior_action_value(components, "D", "mise", "suit", 2000, 8)
+        self.assertEqual(first, again)
+        self.assertNotEqual(first, other)
+        mean_, q025, q975, stderr = first
+        self.assertTrue(q025 < mean_ < q975)
+        self.assertGreater(stderr, 0)
+        self.assertTrue(-2 <= q025 and q975 <= 2)
+
+    def test_posterior_action_value_of_a_constant_has_no_spread(self):
+        components, _ = exact_posterior(simulated(40, 3), PRIORS["spec"])
+        mean_, q025, q975, stderr = posterior.posterior_action_value(components, "V", "mise", "couche", 500, 0)
+        self.assertEqual((mean_, q025, q975, stderr), (-1, -1, -1, 0))
 
 
 if __name__ == "__main__":
