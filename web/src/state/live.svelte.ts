@@ -26,12 +26,15 @@ import { addCounts, toEstHand, type ObservedHand } from '../core/posterior/stats
 import type { ParamName } from '../core/match/prepared'
 import { DEFAULT_SEED, SEED_MAX } from '../core/rng'
 import { formatCount } from '../ui/format'
-import { BATCH_BUDGET_MS, browserBatchIo, runBatches } from './batches'
+import { BATCH_BUDGET_MS, browserBatchIo, runBatches, type BatchIo } from './batches'
 import { locale, t } from './locale.svelte'
 import { createPlayer } from './player.svelte'
 
 /** Moteur du posterior : injectable pour le test, `posteriorAt` en production. */
 export type PosteriorEngine = (counts: PatternCounts, prior: PriorId, seed: number) => PosteriorResult
+
+/** Fabrique de l'executeur par lots : le navigateur par defaut, un executeur de test commande a la main sinon. */
+export type BatchIoFactory = (isCancelled: () => boolean, onProgress: (done: number, total: number) => void) => BatchIo
 
 export type LiveError = { k: number; kind: 'impossible' | 'bug' }
 
@@ -48,8 +51,16 @@ const defaults = () => ({
   revealed: false,
 })
 
-/** Lecteur de l'etape 1 : une etape par main, de 0 (le prior seul) a LIVE_OBS_MAX. Au niveau du module : la langue ne le recree pas. */
-export const livePlayer = createPlayer(() => LIVE_OBS_MAX + 1)
+/**
+ * Lecteur de l'etape 1 : une etape par main, de 0 (le prior seul) a LIVE_OBS_MAX. Au niveau du module : la langue ne le
+ * recree pas. Sa porte est branchee sur le cache : une position n'est prete que si le calcul l'a produite pour le prior et
+ * la graine courants ; la demander lance (ou prolonge) le calcul ; la partie verrouillee fige le lecteur.
+ */
+export const livePlayer = createPlayer(() => LIVE_OBS_MAX + 1, undefined, {
+  ready: (k) => k <= live.computed,
+  request: (k) => void requestPosition(k),
+  frozen: () => live.locked,
+})
 
 /**
  * Etat du module. `position` est celle du lecteur (une seule source) : un acces en lecture, jamais ecrit ici.
@@ -125,6 +136,7 @@ const cache = new Map<number, PosteriorResult>()
 let epoch = $state(0)
 
 let engine: PosteriorEngine = posteriorAt
+let ioFactory: BatchIoFactory = (isCancelled, onProgress) => browserBatchIo(isCancelled, onProgress)
 
 /** Posterior a la position `k` s'il est calcule pour le prior et la graine courants ; `null` sinon (jamais un autre). */
 export function posteriorAtPosition(k: number): PosteriorResult | null {
@@ -134,7 +146,9 @@ export function posteriorAtPosition(k: number): PosteriorResult | null {
   return cache.get(k) ?? null
 }
 
-function computeOne(k: number): void {
+/** Calcule et range la position `k` ; sans effet si la situation (prior, graine) a change depuis le lancement du calcul. */
+function computeOne(k: number, gen: number): void {
+  if (gen !== generation) return
   const result = engine(countsAt(k), live.prior, live.seed)
   cache.set(k, result)
   live.computed = k
@@ -142,6 +156,12 @@ function computeOne(k: number): void {
 
 // ---- Calcul par lots ----
 
+/**
+ * Jeton de situation : augmente a chaque changement de graine ou de prior et a chaque remise a zero. Un calcul garde celui de
+ * son lancement et ne range ni n'annonce rien si le jeton a change (T-04-18) : aucun lot d'un autre prior ou d'une autre
+ * graine n'entre jamais dans le cache.
+ */
+let generation = 0
 let cancelRequested = false
 let runTarget = 0
 let runBase = 0
@@ -164,31 +184,39 @@ function fail(error: unknown): void {
 }
 
 async function drive(): Promise<void> {
+  const gen = generation
+  const stale = (): boolean => gen !== generation
   live.busy = true
   live.stopped = false
   live.error = null
   cancelRequested = false
   runBase = live.computed
-  const io = browserBatchIo(
-    () => cancelRequested,
+  const io = ioFactory(
+    () => stale() || cancelRequested,
     () => {
-      live.progress = { done: live.computed - runBase, total: runTarget - runBase }
+      if (!stale()) live.progress = { done: live.computed - runBase, total: runTarget - runBase }
     },
   )
   let cancelled = false
+  let failure: { error: unknown } | null = null
   try {
-    while (!cancelled && live.computed < runTarget) {
+    while (!cancelled && !stale() && live.computed < runTarget) {
       const from = live.computed + 1
-      const result = await runBatches(runTarget - live.computed, (i) => computeOne(from + i), io, BATCH_BUDGET_MS)
+      const result = await runBatches(runTarget - live.computed, (i) => computeOne(from + i, gen), io, BATCH_BUDGET_MS)
       cancelled = result.cancelled
     }
   } catch (error) {
-    fail(error)
+    failure = { error }
   }
+  // Un autre prior ou une autre graine a pris la main : l'etat appartient au nouveau calcul, celui-ci se tait.
+  if (stale()) return
   live.progress = { done: live.computed - runBase, total: runTarget - runBase }
   live.busy = false
   running = null
-  if (cancelled) {
+  // Le lecteur se place sur la derniere main calculee (calcul termine, arrete ou en erreur), puis on annonce.
+  livePlayer.settle()
+  if (failure !== null) fail(failure.error)
+  else if (cancelled) {
     live.stopped = true
     announceLive(t('live.obs.stopped', { k: formatCount(keptPosition(), locale.lang) }))
   }
@@ -219,7 +247,8 @@ function situationKey(): string {
 
 /** Vide le cache, revient a la main 0 et calcule le prior seul (immediat). */
 function restart(change: { seed?: number; prior?: PriorId }, message: string): void {
-  cancelRequested = true
+  generation += 1
+  cancelRequested = false
   running = null
   runTarget = 0
   if (change.seed !== undefined) live.seed = change.seed
@@ -231,7 +260,7 @@ function restart(change: { seed?: number; prior?: PriorId }, message: string): v
   live.stopped = false
   live.error = null
   live.progress = { done: 0, total: 0 }
-  computeOne(0)
+  computeOne(0, generation)
   livePlayer.syncSituation(situationKey())
   announceLive(message)
 }
@@ -258,30 +287,38 @@ export function setLiveSeed(seed: number): boolean {
   return true
 }
 
-/** Fige le lecteur et les reglages (D-19) : pose par la premiere decision de l'etape 2. */
+/** Fige le lecteur et les reglages (D-19) : pose par la premiere decision de l'etape 2. Coupe une lecture en cours. */
 export function lockLive(): void {
   live.locked = true
+  livePlayer.pause()
 }
 
 export function unlockLive(): void {
   live.locked = false
 }
 
-/** Remet le module a son etat d'ouverture (tests). Un calcul en cours est abandonne. */
-export function resetLive(): void {
-  cancelRequested = true
+/**
+ * Remet le module a son etat d'ouverture (tests). Un calcul en cours est abandonne. `engine` et `io` remplacent le moteur et
+ * l'executeur par lots jusqu'au prochain appel : sans option, le moteur et l'executeur du navigateur reviennent.
+ */
+export function resetLive(options: { engine?: PosteriorEngine; io?: BatchIoFactory } = {}): void {
+  generation += 1
+  cancelRequested = false
   running = null
   runTarget = 0
+  engine = options.engine ?? posteriorAt
+  ioFactory = options.io ?? ((isCancelled, onProgress) => browserBatchIo(isCancelled, onProgress))
   Object.assign(live, defaults())
   cache.clear()
   seedData = null
   epoch += 1
   liveStatus.text = ''
   livePlayer.reset()
-  computeOne(0)
+  livePlayer.setSpeed('normal')
+  computeOne(0, generation)
   livePlayer.syncSituation(situationKey())
 }
 
 // Position 0 : le prior seul, calcule a l'ouverture (aucune main, aucun cout).
-computeOne(0)
+computeOne(0, generation)
 livePlayer.syncSituation(situationKey())

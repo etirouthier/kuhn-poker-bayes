@@ -208,7 +208,7 @@ describe('changer de prior ou de graine pendant un calcul (T-04-18, LIVE-02)', (
     resetLive({
       engine: spyEngine(calls),
       io: testIo((batch) => {
-        if (batch === 1) {
+        if (batch === 2) {
           switched = calls.length
           setLivePrior('flat')
         }

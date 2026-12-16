@@ -5,9 +5,8 @@
    * Le lecteur vient du store (`livePlayer`) ; la position affichee est celle du lecteur. Aucun nombre n'est ecrit ici :
    * tout vient du store et des constantes du moteur. La main courante n'a jamais la carte de J1 quand elle est cachee.
    */
-  import { untrack } from 'svelte'
   import { LIVE_OBS_MAX } from '../core/posterior/constants'
-  import { live, livePlayer, observedAt, requestPosition } from '../state/live.svelte'
+  import { live, livePlayer, observedAt } from '../state/live.svelte'
   import { locale, t } from '../state/locale.svelte'
   import { formatCount } from './format'
   import ObservedHandCard from './ObservedHandCard.svelte'
@@ -20,12 +19,6 @@
       ? t('live.obs.pos.zero')
       : t('live.obs.pos', { k: formatCount(k, locale.lang), n: formatCount(LIVE_OBS_MAX, locale.lang) }),
   )
-
-  // Le lecteur d'ici n'a pas encore de porte : la position affichee demande son calcul (ecriture hors suivi).
-  $effect(() => {
-    const target = livePlayer.step
-    untrack(() => void requestPosition(target))
-  })
 </script>
 
 <section id="live-observation" class="sub" aria-labelledby="live-obs-title" aria-busy={live.busy ? 'true' : 'false'}>
