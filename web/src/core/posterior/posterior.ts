@@ -8,11 +8,11 @@
  */
 import type { ParamName } from '../match/prepared'
 import type { PatternCounts } from '../learn/patterns'
-import { EXACT_BUDGET, type Method } from './constants'
+import { DENSITY_POINTS, EXACT_BUDGET, type Method } from './constants'
 import { PosteriorError } from './error'
 import { buildExact, exactStateCount } from './mixture'
-import { PARAM_IDS, type PriorId } from './priors'
-import { mixMean, mixQuantile } from './special'
+import { PARAM_IDS, PRIORS, type PriorId } from './priors'
+import { betaPdf, mixMean, mixPdf, mixQuantile } from './special'
 import { sufficientStats } from './stats'
 
 export { PosteriorError }
@@ -20,6 +20,24 @@ export { PosteriorError }
 /** Equal tails of the 95 % interval (D-09): 2.5 % and 97.5 %. */
 const TAIL_LO = 0.025
 const TAIL_HI = 0.975
+
+/**
+ * Abscissae of every density of the figure: 0, i/102 for i = 1..DENSITY_POINTS, then 1. The ends are computed
+ * with the limits of the density (Pitfall 6), so a Beta(1, b) does not fall to 0 at the left border.
+ */
+export function densityGrid(): Float64Array {
+  const xs = new Float64Array(DENSITY_POINTS + 2)
+  for (let i = 1; i <= DENSITY_POINTS; i++) xs[i] = i / (DENSITY_POINTS + 1)
+  xs[DENSITY_POINTS + 1] = 1
+  return xs
+}
+
+/** Density of the prior of a parameter on the same grid as the posterior density (D-08). */
+export function priorDensity(prior: PriorId, param: ParamName): { xs: Float64Array; ys: Float64Array } {
+  const { a, b } = PRIORS[prior][param]
+  const xs = densityGrid()
+  return { xs, ys: Float64Array.from(xs, (x) => betaPdf(x, a, b)) }
+}
 
 export type ParamPosterior = {
   mean: number
@@ -56,12 +74,13 @@ export function posteriorAt(counts: PatternCounts, prior: PriorId, _seed: number
     const m = exact.marginal(p)
     const lo = mixQuantile(m, TAIL_LO)
     const hi = mixQuantile(m, TAIL_HI)
+    const xs = densityGrid()
     params[p] = {
       mean: mixMean(m),
       lo,
       hi,
       width: hi - lo,
-      density: { xs: new Float64Array(0), ys: new Float64Array(0), steps: false },
+      density: { xs, ys: Float64Array.from(xs, (x) => mixPdf(m, x)), steps: false },
     }
   }
   return { method: 'exact', hands: stats.hands, components: exact.states, chains: null, iters: null, burn: null, diag: null, params }
