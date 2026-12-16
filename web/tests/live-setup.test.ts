@@ -1,11 +1,12 @@
-import { readFileSync } from 'node:fs'
+import { readFileSync, readdirSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { render } from 'svelte/server'
 import { PARAM_IDS, PRIORS, PRIOR_IDS, priorMean, priorStrength } from '../src/core/posterior/priors'
 import { fr } from '../src/i18n/fr'
 import { en } from '../src/i18n/en'
-import { live, resetLive, setLivePrior } from '../src/state/live.svelte'
+import { DEFAULT_SEED } from '../src/core/rng'
+import { live, lockLive, resetLive, setLivePrior, setLiveSeed, unlockLive } from '../src/state/live.svelte'
 import { setLocale } from '../src/state/locale.svelte'
 import Live from '../src/ui/Live.svelte'
 
@@ -146,5 +147,95 @@ describe('table des lois a priori : lue du moteur (D-17)', () => {
       // « J1 » et « P1 » nomment le joueur : aucun autre chiffre (aucun a, b ni force) n'est ecrit.
       for (const d of [fr, en]) expect(d[key].replace(/[JP]1/g, ''), key).not.toMatch(/\d/)
     }
+  })
+})
+
+describe('graine du J1 cache : instance lv de SeedField (LIVE-01, WEB-05)', () => {
+  it('rend lv-seed (texte, numerique, graine par defaut), son aide, lv-seed-new « Nouveau J1 » et aucune erreur', () => {
+    const out = html()
+    const tag = tagOf(out, 'lv-seed')
+    expect(tag).toContain('type="text"')
+    expect(tag).toContain('inputmode="numeric"')
+    expect(tag).toContain('autocomplete="off"')
+    expect(tag).toContain('spellcheck="false"')
+    expect(tag).toContain(`value="${DEFAULT_SEED}"`)
+    expect(tag).toContain('id="lv-seed"')
+    expect(tag).toContain('aria-invalid="false"')
+    expect(tag).toContain('aria-describedby="lv-seed-hint"')
+    expect(attr(tag, 'aria-disabled')).toBeNull()
+    expect(out).toContain('id="lv-seed-hint"')
+    expect(out).toContain(fr['live.seed.hint'])
+    expect(out).toContain(fr['live.seed.new'])
+    expect(tagOf(out, 'lv-seed-new')).toContain('<button')
+    expect(out).not.toContain('lv-seed-error')
+    expect(out).toContain('for="lv-seed"')
+  })
+
+  it('le champ affiche la graine active du module et pas celle du module 2', () => {
+    setLiveSeed(777)
+    const tag = tagOf(html(), 'lv-seed')
+    expect(tag).toContain('value="777"')
+  })
+
+  it('aucun fichier de web/src/core ne tire le hasard du navigateur (crypto.)', () => {
+    const core = fileURLToPath(new URL('../src/core', import.meta.url))
+    const files: string[] = []
+    const walk = (dir: string): void => {
+      for (const entry of readdirSync(dir, { withFileTypes: true })) {
+        const path = `${dir}/${entry.name}`
+        if (entry.isDirectory()) walk(path)
+        else if (entry.name.endsWith('.ts')) files.push(path)
+      }
+    }
+    walk(core)
+    expect(files.length).toBeGreaterThan(0)
+    const needle = 'crypto' + '.'
+    expect(files.filter((f) => readFileSync(f, 'utf8').includes(needle))).toEqual([])
+  })
+
+  it('SeedField ne tire la graine qu\'une fois, dans le gestionnaire de clic, et ne lit aucun store de module', () => {
+    const source = readFileSync(fileURLToPath(new URL('../src/ui/SeedField.svelte', import.meta.url)), 'utf8')
+    const script = source.slice(0, source.indexOf('</script>'))
+    expect(script.match(/getRandomValues/g)?.length).toBe(1)
+    const draw = /function draw\(\)[\s\S]*?\n  }\n/.exec(script)
+    expect(draw).not.toBeNull()
+    expect(draw![0]).toContain('getRandomValues')
+    expect(script).not.toMatch(/setEstSeed|announceEst|state\/estimation/)
+  })
+})
+
+describe('partie verrouillee : reglages figes (D-19, T-04-20)', () => {
+  it('deverrouille : rien n\'est desactive et le message de verrou est absent', () => {
+    const out = html()
+    for (const id of PRIOR_IDS) expect(attr(tagOf(out, `lv-prior-${id}`), 'aria-disabled')).toBeNull()
+    expect(attr(tagOf(out, 'lv-seed'), 'aria-disabled')).toBeNull()
+    expect(attr(tagOf(out, 'lv-seed-new'), 'aria-disabled')).toBeNull()
+    expect(out).not.toContain('data-testid="lv-setup-locked"')
+  })
+
+  it('verrouille : les trois pastilles, le champ et « Nouveau J1 » ont aria-disabled, live.locked est rendu avec son icone', () => {
+    lockLive()
+    const out = html()
+    for (const id of PRIOR_IDS) expect(attr(tagOf(out, `lv-prior-${id}`), 'aria-disabled'), id).toBe('true')
+    expect(attr(tagOf(out, 'lv-seed'), 'aria-disabled')).toBe('true')
+    expect(attr(tagOf(out, 'lv-seed-new'), 'aria-disabled')).toBe('true')
+    const note = /<p[^>]*data-testid="lv-setup-locked"[^>]*>[\s\S]*?<\/p>/.exec(out)
+    expect(note).not.toBeNull()
+    expect(note![0]).toContain(fr['live.locked'])
+    expect(note![0]).toContain('<svg')
+    expect(note![0]).toContain('aria-hidden="true"')
+    unlockLive()
+    expect(html()).not.toContain('data-testid="lv-setup-locked"')
+  })
+
+  it('verrouille : les setters refusent et rien ne change (prior, graine)', () => {
+    lockLive()
+    expect(setLivePrior('wrong')).toBe(false)
+    expect(setLiveSeed(5)).toBe(false)
+    expect(live.prior).toBe('spec')
+    expect(live.seed).toBe(DEFAULT_SEED)
+    const out = html()
+    expect(tagOf(out, 'lv-prior-spec')).toContain('checked')
+    expect(tagOf(out, 'lv-seed')).toContain(`value="${DEFAULT_SEED}"`)
   })
 })

@@ -237,6 +237,18 @@ describe('SetupPanel : bloc J2, nombre de donnes, graine, avertissement (EST-01,
     expect(out).not.toContain('est-seed-error')
   })
 
+  it('l\'instance du module 2 de SeedField garde ses identifiants : id, aide, etiquette, bouton (refactor du plan 04-09)', () => {
+    const out = panel()
+    expect(tagOf(out, 'est-seed')).toContain('id="est-seed"')
+    expect(out).toContain('id="est-seed-hint"')
+    expect(out).toContain('for="est-seed"')
+    expect(out).toContain(fr['est.seed.label'])
+    expect(tagOf(out, 'est-seed-new')).toContain('class="draw')
+    // L'instance du module 3 n'apparait pas dans le panneau du module 2, et le champ n'y est pas verrouille.
+    expect(out).not.toContain('lv-seed')
+    expect(tagOf(out, 'est-seed')).not.toContain('aria-disabled')
+  })
+
   it('le champ de graine affiche la graine active du store', () => {
     setEstSeed(12345)
     expect(tagOf(panel(), 'est-seed')).toContain('value="12345"')
