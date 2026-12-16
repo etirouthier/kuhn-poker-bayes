@@ -232,14 +232,28 @@ function svelteFiles(dir: string): string[] {
 
 /** Chemins relatifs (a `root`) des composants qui rendent un flottant du module 3 sans passer par les trois composants. */
 function bareFloatRenderers(root: string): string[] {
-  void root
-  return []
+  const importsPosterior = /from\s+['"][^'"]*(?:core\/posterior|state\/live)/
+  const rendersFloat = /<Flt(?:Interval)?\b/
+  return svelteFiles(root)
+    .filter((file) => {
+      const source = readFileSync(file, 'utf8')
+      return importsPosterior.test(source) && rendersFloat.test(source)
+    })
+    .map((file) => relative(root, file))
+    .filter((name) => !EXEMPT.has(name))
 }
 
-/** Chemins relatifs des composants qui injectent un texte du catalogue par `{@html`. */
+/**
+ * Chemins relatifs des composants qui injectent un texte du catalogue par `{@html` (T-04-06) : une expression `{@html ...}`
+ * qui appelle `t(` ou nomme une cle `live.`. Le catalogue s'interpole toujours en texte, jamais en HTML.
+ */
 function htmlInjectors(root: string): string[] {
-  void root
-  return []
+  return svelteFiles(root)
+    .filter((file) => {
+      const source = readFileSync(file, 'utf8')
+      return [...source.matchAll(/\{@html\s+([^}]*)\}/g)].some(([, expression]) => /\bt\(|live\./.test(expression ?? ''))
+    })
+    .map((file) => relative(root, file))
 }
 
 describe('garde statique : un nombre du posterior ne se rend que par PosteriorNumber, PosteriorInterval, TruthNumber', () => {
