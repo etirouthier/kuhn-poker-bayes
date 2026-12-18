@@ -71,7 +71,8 @@ jeu vaut **1/18 pour J2 (−1/18 pour J1) quel que soit α** dans la famille de 
 ## Fixtures pour le simulateur web
 
 Le simulateur web vérifie son moteur TypeScript contre des fixtures JSON exportées par cette
-référence (probabilités, gains, calculateur de J2, E-step, jeux de données, naïf et EM avec trace).
+référence (probabilités, gains, calculateur de J2, E-step, jeux de données, naïf et EM avec trace, posterior
+bayésien du module 3).
 
 ```bash
 python3 -m scripts.export_fixtures          # écrit web/tests/fixtures/*.json
@@ -212,6 +213,80 @@ Ce que les fixtures ne prouvent pas :
 
 ```bash
 python3 -m scripts.export_fixtures --check  # échoue si em_stop.json, best_response.json ou match.json sont périmées
+```
+
+## Module 3 du simulateur : posterior en ligne et partie humaine
+
+Où le trouver : sections `#apprentissage` (étape 1) et `#jouer-j2` (étape 2) du simulateur (liens
+« Apprentissage » et « Jouer J2 » de la navigation), après le match. Les ancres sont stables. Les deux
+sections partagent un état propre au module, séparé de celui du calculateur et des modules 1 et 2.
+
+La question : J1 est un joueur qu'on ne connaît pas. Ses six probabilités (θ_V, θ_D, θ_R : miser avec
+chaque carte ; φ_V, φ_D, φ_R : suivre une mise après un check) sont tirées au hasard et cachées. Que
+sait-on de lui après n mains, et que vaut chaque action de J2 compte tenu de ce qu'on sait ?
+
+- **J1 caché et prior.** J1 est tiré de la loi de génération : une Bêta par paramètre (Bêta(1, 3),
+  Bêta(2, 2) et Bêta(3, 1) pour le Valet, la Dame et le Roi, pour θ comme pour φ). Trois priors au choix,
+  tous des Bêta à paramètres entiers ≥ 1, donc aucune main n'est impossible : la loi de génération (le prior
+  « bien spécifié »), l'uniforme et un prior « trop confiant et décalé » (vingt mains imaginaires par
+  paramètre). Les valeurs sont dans `web/src/core/posterior/priors.ts` et dans la référence Python, que
+  la fixture compare. La graine est un champ visible : même graine, même J1, mêmes mains.
+- **Étape 1 : observer** (`#apprentissage`). J2 joue Nash contre J1 ; on observe jusqu'à 500 mains avec un
+  lecteur (pas à pas, sauts de 10 et de 100, calcul interruptible). À chaque main, le posterior des six
+  paramètres est mis à jour, cartes cachées comprises : la carte de J1 n'est vue que si la main va à
+  l'abattage, et une main cachée entre dans le posterior par ses seules actions. « Révéler J1 » montre la
+  vraie CPD sur les graphiques et dit, paramètre par paramètre, si sa vraie valeur est dans l'intervalle.
+- **Étape 2 : jouer J2** (`#jouer-j2`). On joue J2 contre le même J1, à partir du posterior de la
+  position du lecteur. Pour chaque action : sa valeur moyenne et un intervalle à 95 % sous le posterior
+  (aucune action n'est mise en avant), puis le gain de la main (un entier), le gain cumulé et celui de Nash
+  sur les mêmes donnes. Un indicateur d'apprentissage dit si un paramètre φ a eu l'occasion d'être appris
+  et si votre stratégie l'a nourri. Le posterior garde ce que l'étape 1 a appris.
+
+**Exact puis Gibbs.** Le posterior est un mélange de produits de Bêta, à poids rationnels exacts : tant que
+le mélange tient dans `EXACT_BUDGET` états agrégés (`web/src/core/posterior/constants.ts`), moyennes et
+bornes sont exactes (badge « exact »). Au-delà, le moteur bascule vers un échantillonneur de Gibbs
+(badge « approché (Gibbs) », diagnostic R-hat affiché), et chaque nombre porte la marque de sa méthode.
+À la main 400 de la graine par défaut, le badge dit « approché (Gibbs) » (`web/e2e/live-long.spec.ts`).
+Les valeurs d'action qui dépendent de J1 sont des moyennes sur des tirages de CPD pris dans le posterior
+(marque « par tirages ») ; une action dont la valeur ne dépend pas de J1 affiche une valeur fixe.
+
+Ce que la référence Python prouve :
+
+- `kuhn_bayes/posterior.py` : le posterior exact par force brute (toutes les complétions des mains
+  cachées, poids en `Fraction`), ses moyennes, sa fonction de répartition et ses quantiles ; c'est
+  l'oracle indépendant du moteur TypeScript, qui calcule la même chose par convolution de deux tables ;
+- la fixture `web/tests/fixtures/posterior.json`, régénérée par `python3 -m scripts.export_fixtures` et
+  vérifiée en CI par `python3 -m scripts.export_fixtures --check` : le moteur en relit les composantes, les
+  moyennes exactes, les fonctions de répartition et les quantiles (`web/tests/golden.posterior.test.ts`) et
+  les valeurs d'action (`web/tests/golden.actionvalue.test.ts`) ;
+- Gibbs est comparé à l'exact sur les jeux de la fixture, avec une tolérance de 0,02 sur les moyennes et de
+  0,03 sur les bornes (`web/tests/posterior-gibbs.test.ts`).
+
+**Ce qu'un intervalle à 95 % promet.** C'est un intervalle à queues égales (2,5 % et 97,5 %). Quand J1
+est tiré de la loi de génération et que le prior choisi est cette loi, la vraie valeur est dans
+l'intervalle 95 fois sur 100 en moyenne sur les J1 tirés, pas pour chaque J1 pris un à un. Le test
+`web/tests/posterior-calibration.test.ts` mesure cette couverture par simulation et la garde dans des
+bandes étroites autour de 0,95. Sa dernière mesure (plan 04-07) : 0,949 avec le posterior exact à 30
+mains (1 000 J1), 0,947 avec l'exact à 100 mains (400 J1) et 0,948 avec Gibbs forcé à 100 mains (300 J1).
+Ce que cela ne promet pas :
+
+- une vraie valeur très proche d'un bord (par exemple φ_R > 0,98) sort bien plus souvent de l'intervalle :
+  il la manque 0,433 des fois à 30 mains dans la mesure, et le test exige au moins 0,25 ;
+- avec le prior « trop confiant et décalé », la couverture mesurée à 30 mains est de 0,363, et le test
+  exige au plus 0,80 : l'intervalle y est trompeur ;
+- avec le prior uniforme, aucune couverture n'est mesurée, donc rien n'est promis ;
+- un intervalle qui exclut 0 ou 1 n'est pas un bogue : tout prior du module est une Bêta à paramètres
+  ≥ 1, de support ]0 ; 1[.
+
+Ce que ni la référence ni les fixtures ne prouvent : les mains tirées par le navigateur ne sont pas celles
+de Python (générateurs différents) ; les valeurs d'action sous le posterior sont des moyennes sur
+tirages dans les deux langages, comparées à quatre erreurs types et non bit à bit ; ce que le navigateur
+dessine (disposition à 390 px, lisibilité, clavier, mouvement réduit) est vérifié par des tests e2e
+(`web/e2e/mobile.spec.ts`, `web/e2e/live-a11y.spec.ts`, `web/e2e/live-long.spec.ts`) et par une relecture
+à la main, pas par la référence.
+
+```bash
+python3 -m scripts.export_fixtures --check  # échoue si posterior.json est périmée, absente ou en trop
 ```
 
 ## Lancer
