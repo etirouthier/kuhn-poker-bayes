@@ -8,7 +8,7 @@ import { actionValuesAt } from '../src/core/posterior/actionValue'
 import { stageTwoScripts } from '../src/core/posterior/session'
 import { en } from '../src/i18n/en'
 import { fr } from '../src/i18n/fr'
-import { live, livePlayer, liveTrueJ1, requestPosition, resetLive } from '../src/state/live.svelte'
+import { live, livePlayer, liveTrueJ1, requestPosition, resetLive, revealLive } from '../src/state/live.svelte'
 import { decide, nextHand, play, playReady, resetLivePlay } from '../src/state/liveplay.svelte'
 import { setLocale } from '../src/state/locale.svelte'
 import App from '../src/App.svelte'
@@ -162,6 +162,7 @@ describe('apres la decision : resultat, gain entier, carte de J1 seulement a l\'
 
   it('affiche le resultat, le gain net entier et « Main suivante » ; le cumul est celui de la main', async () => {
     await playFirst()
+    revealLive() // Nash n'est montre qu'apres la revelation (WR-B02)
     const out = html()
     const result = tagOf(out, 'lv-hand-result')
     const gain = Number(attr(result, 'data-j2'))

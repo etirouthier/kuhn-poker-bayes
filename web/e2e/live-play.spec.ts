@@ -148,6 +148,7 @@ test('une partie de plusieurs mains : compteur, gains entiers, ecart = vous - Na
   let cumulative = 0
   let sawHiddenFold = false
   let switched = false
+  let revealed = false
   for (let hand = 1; hand <= 40 && (hand <= 12 || !sawHiddenFold); hand++) {
     await valuesReady(section)
     await expect(section.getByTestId('lv-hand-count')).toHaveText(count(fr, hand))
@@ -161,10 +162,23 @@ test('une partie de plusieurs mains : compteur, gains entiers, ecart = vous - Na
     expect(Number.isInteger(gain)).toBe(true)
     cumulative += gain
     await expect(section.getByTestId('lv-gain-cum-you')).toHaveAttribute('data-value', String(cumulative))
-    const you = await gainOf(section.getByTestId('lv-gain-cum-you'))
-    const nash = await gainOf(section.getByTestId('lv-gain-cum-nash'))
-    expect(Number.isInteger(nash)).toBe(true)
-    expect(await gainOf(section.getByTestId('lv-gap'))).toBe(you - nash)
+    if (!revealed) {
+      // WR-B02 : avant « Reveler J1 », aucun nombre de Nash dans la section (ni cumul, ni ecart, ni serie).
+      await expect(section.getByTestId('lv-gain-cum-nash')).toHaveCount(0)
+      await expect(section.getByTestId('lv-gap')).toHaveCount(0)
+      await expect(section.locator('[data-series="nash"]')).toHaveCount(0)
+      await expect(section.getByTestId('lv-gain-hidden')).toBeVisible()
+    }
+    if (hand === 3 && !revealed) {
+      await section.getByTestId('lv-reveal-play').click()
+      revealed = true
+    }
+    if (revealed) {
+      const you = await gainOf(section.getByTestId('lv-gain-cum-you'))
+      const nash = await gainOf(section.getByTestId('lv-gain-cum-nash'))
+      expect(Number.isInteger(nash)).toBe(true)
+      expect(await gainOf(section.getByTestId('lv-gap'))).toBe(you - nash)
+    }
     if (folding) {
       sawHiddenFold = true
       await expect(section.getByTestId('lv-hand-c1')).toHaveAttribute('data-face', 'hidden')

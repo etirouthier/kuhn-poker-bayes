@@ -43,7 +43,7 @@ const SCRIPT_BLOCK = 100
 const defaultScheduler: Scheduler = (task) => void globalThis.setTimeout(task, 0)
 
 export type PlayCurrent = { c2: Card; a1: A1; legal: readonly A2[] }
-export type PlayLast = { a2: A2; a3: 'suit' | 'couche' | null; j2: number; nashJ2: number; shownC1: Card | null }
+export type PlayLast = { a2: A2; a3: 'suit' | 'couche' | null; j2: number; shownC1: Card | null }
 
 const defaults = () => ({
   /** Numero de la main en cours, a partir de 1. */
@@ -128,16 +128,6 @@ export function playLearning(): Record<ParamName, LearnState> {
  */
 export function playBandPoints(param: ParamName): readonly BandPoint[] {
   return bands[param]
-}
-
-/** Gains entiers de l'apprenant, une valeur par main terminee, dans l'ordre. */
-export function learnerGains(): readonly number[] {
-  return gains.you
-}
-
-/** Gains entiers de Nash sur les memes donnes, alignes sur ceux de l'apprenant. */
-export function nashGains(): readonly number[] {
-  return gains.nash
 }
 
 /** Gains cumules entiers de l'apprenant et de Nash, et nombre de mains terminees. */
@@ -399,7 +389,6 @@ export function decide(a2: A2): void {
     a2,
     a3: resolved.played.a3,
     j2: resolved.played.j2,
-    nashJ2: resolved.nash.j2,
     shownC1: resolved.observed.shown ? resolved.observed.c1 : null,
   }
   play.phase = 'done'

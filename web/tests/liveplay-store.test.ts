@@ -26,8 +26,7 @@ import {
   posteriorFailed,
   cumulativeGains,
   decide,
-  learnerGains,
-  nashGains,
+  gainSeries,
   nextHand,
   play,
   playCounts,
@@ -56,6 +55,10 @@ afterEach(() => {
 
 const NASH_NUM = toNumberCpd(NASH_P2)
 const total = (xs: readonly number[]): number => xs.reduce((a, b) => a + b, 0)
+/** Gains d'une main, retrouves par differences du cumul de `gainSeries` (le store n'expose plus de gain d'une main de Nash, WR-B02). */
+const perHand = (cum: readonly number[]): number[] => cum.map((v, i) => v - (cum[i - 1] ?? 0))
+const learnerGains = (): number[] => perHand(gainSeries().you)
+const nashGains = (): number[] => perHand(gainSeries().nash)
 
 /** Joue `n` mains avec la premiere action legale (ou la seconde si `second`), sans attendre les valeurs. */
 function playHands(n: number, second = false): void {

@@ -288,7 +288,7 @@ const LIVE_KEYS = [
   'live.ev.interval', 'live.ev.caption', 'live.ev.chart.alt', 'live.ev.play', 'live.restart', 'live.restart.warn',
   'live.restart.confirm', 'live.restart.cancel', 'live.restart.done', 'live.gain.title', 'live.gain.lead',
   'live.gain.you', 'live.gain.gap', 'live.gain.empty.title', 'live.gain.empty.body', 'live.gain.curve.alt',
-  'live.gain.table.caption', 'live.style.you', 'live.err.impossible', 'live.err.compute', 'live.status.hand',
+  'live.gain.table.caption', 'live.gain.nash.hidden', 'live.gain.curve.alt.you', 'live.gain.table.caption.you', 'live.style.you', 'live.err.impossible', 'live.err.compute', 'live.status.hand',
   'live.status.result', 'live.learn.counts', 'live.ev.const',
 ] as const
 
@@ -308,7 +308,7 @@ describe('catalogue du module 3 (04-UI-SPEC)', () => {
   const liveKeys = (Object.keys(fr) as (keyof typeof fr)[]).filter((key) => key.startsWith('live.'))
 
   it('la liste de reference est complete et sans doublon', () => {
-    expect(LIVE_KEYS.length).toBe(150)
+    expect(LIVE_KEYS.length).toBe(153)
     expect(new Set(LIVE_KEYS).size).toBe(LIVE_KEYS.length)
     expect(LIVE_KEYS.every((key) => key.startsWith('live.') || key === 'nav.live' || key === 'nav.liveplay')).toBe(true)
   })

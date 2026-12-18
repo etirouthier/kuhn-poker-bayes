@@ -108,6 +108,25 @@ test('cinq mains : la courbe de gain, le curseur a la main 3 met a jour l\'ecart
   await expect(scrub).toHaveAttribute('max', '5')
   await expect(scrub).toHaveValue('5')
   await expect(section.getByTestId('lv-gain-cum-you')).toHaveAttribute('data-value', String(sum(gains)))
+  // WR-B02 (decision de l'utilisateur 2026-12-18) : avant « Reveler J1 », rien de Nash dans #jouer-j2, a aucune main du curseur.
+  const nashTraces = section.locator('[data-testid*="nash" i], [data-series="nash"], [data-shape="triangle"], [data-testid="lv-gap"]')
+  for (const hand of ['5', '3', '1', '5']) {
+    await scrub.fill(hand)
+    await expect(section.getByTestId('lv-gain-at')).toHaveAttribute('data-hand', hand)
+    await expect(nashTraces).toHaveCount(0)
+    await expect(section.locator('polyline')).toHaveCount(1)
+    await expect(section.getByTestId('lv-gain-hidden')).toHaveText(fr['live.gain.nash.hidden'])
+    await expect(section.getByTestId('lv-gain-cum-you')).toBeVisible()
+  }
+  const hiddenHtml = (await section.innerHTML()).toLowerCase()
+  expect(hiddenHtml).not.toContain('data-series="nash"')
+  expect(hiddenHtml).not.toContain('lv-gap')
+  // Reveler J1 : la courbe de Nash apparait, avec son nombre, son trait, sa ligne de table et l'ecart.
+  await section.getByTestId('lv-reveal-play').click()
+  await expect(section.getByTestId('lv-gain-hidden')).toHaveCount(0)
+  await expect(section.getByTestId('lv-gain-line-nash')).toHaveCount(1)
+  await expect(section.locator('polyline')).toHaveCount(2)
+  await expect(section.getByTestId('lv-gain-row-nash')).toBeVisible()
   // Curseur a la main 3 : le cumul de « Vous » est la somme des trois premieres mains, l'ecart est vous - Nash.
   await scrub.fill('3')
   await expect(section.getByTestId('lv-gain-at')).toHaveAttribute('data-hand', '3')

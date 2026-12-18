@@ -902,6 +902,11 @@ export const fr = {
   'live.gain.curve.alt':
     'Courbes : gain cumulé de vous et de Nash sur {n} mains. Les valeurs à la main choisie sont dans le tableau.',
   'live.gain.table.caption': 'Gain cumulé de vous et de Nash à la main choisie',
+  'live.gain.nash.hidden':
+    'La courbe de Nash, son gain cumulé et l’écart avec vous apparaissent après « Révéler J1 » : avant, ils laisseraient deviner la carte cachée de J1.',
+  'live.gain.curve.alt.you':
+    'Courbe : gain cumulé de vous sur {n} mains. Les valeurs à la main choisie sont dans le tableau.',
+  'live.gain.table.caption.you': 'Gain cumulé de vous à la main choisie',
   'live.style.you': 'trait plein épais, disques',
 
   // États, erreurs, annonces

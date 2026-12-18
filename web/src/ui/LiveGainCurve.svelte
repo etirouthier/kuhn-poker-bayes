@@ -6,12 +6,18 @@
    * choisie, legende HTML et table equivalente toujours visible. Le curseur (`lv-gain-scrub`, de 1 au nombre de mains terminees)
    * choisit la main de `lv-gap` et de la table ; il n'y a pas de lecture automatique.
    *
-   * Aucun gain n'est ecrit dans le SVG (seulement des mots traduits et des graduations produites par `charts/scale.ts`). Seul le
-   * cumul de Nash est montre, jamais son gain d'une main ni un gain espere sous la vraie CPD de J1 : ils trahiraient la carte cachee
-   * (Pitfall 8, T-04-27). L'ecart « vous moins Nash » est un entier, jamais colore : le signe et le chiffre portent le sens.
+   * Aucun gain n'est ecrit dans le SVG (seulement des mots traduits et des graduations produites par `charts/scale.ts`).
+   * Nash avant la revelation (WR-B02, decision de l'utilisateur 2026-12-18) : le cumul de Nash, pas a pas, donne le gain exact de
+   * Nash a chaque main (cumul[k] - cumul[k-1]), et ce gain, face au meme script que l'apprenant, ordonne la carte cachee de J1
+   * contre celle de J2. Tant que `live.revealed` est faux, la serie, le trait, les marques, l'etiquette, la legende, la ligne
+   * de la table, l'ecart « vous moins Nash » et tout attribut qui porterait un nombre de Nash sont ABSENTS du DOM (une ligne
+   * `live.gain.nash.hidden` les remplace) ; la courbe de l'apprenant reste visible main par main. Apres « Reveler J1 », la carte
+   * n'est plus un secret : la courbe de Nash apparait. Aucun gain d'une main de Nash n'est jamais montre ni garde dans le store,
+   * ni un gain espere sous la vraie CPD de J1 (Pitfall 8, T-04-27). L'ecart « vous moins Nash » est un entier, jamais colore.
    * Au-dela de 2 000 mains, `envelope` borne le trace sans perdre les extremes. Les nombres viennent du store.
    */
   import { Rational } from '../core/num/rational'
+  import { live } from '../state/live.svelte'
   import { gainSeries, play, setGainCursor } from '../state/liveplay.svelte'
   import { locale, t } from '../state/locale.svelte'
   import Marker from './charts/Marker.svelte'
@@ -20,16 +26,23 @@
   import Frac from './Frac.svelte'
 
   type Id = 'you' | 'nash'
-  const IDS: readonly Id[] = ['you', 'nash']
+  const ALL: readonly Id[] = ['you', 'nash']
   /** Forme de la marque de chaque serie : la meme grammaire que sur toute la page. */
   const SHAPE: Record<Id, 'disc' | 'triangle'> = { you: 'disc', nash: 'triangle' }
-  /** Ordre de trace : Nash d'abord, la serie d'emphase (trait le plus epais) au-dessus. */
-  const DRAW_ORDER: readonly Id[] = ['nash', 'you']
   /** Au-dela de ce nombre de mains, le trace est borne par `envelope`. */
   const ENVELOPE_FROM = 2000
 
   const lang = $derived(locale.lang)
-  const series = $derived(gainSeries())
+  /** Vrai apres « Reveler J1 » : seul moment ou la serie de Nash existe dans ce composant (WR-B02). */
+  const revealed = $derived(live.revealed)
+  /** Les series montrees : celle de Nash seulement apres la revelation. */
+  const ids = $derived<readonly Id[]>(revealed ? ALL : ['you'])
+  /** Ordre de trace : Nash d'abord, la serie d'emphase (trait le plus epais) au-dessus. */
+  const drawOrder = $derived<readonly Id[]>(revealed ? ['nash', 'you'] : ['you'])
+  const series = $derived.by((): Record<Id, number[]> => {
+    const all = gainSeries()
+    return { you: all.you, nash: revealed ? all.nash : [] }
+  })
   const total = $derived(series.you.length)
   const chosen = $derived(Math.min(Math.max(play.gainCursor, 1), Math.max(total, 1)))
   const youAt = $derived(series.you[chosen - 1] ?? 0)
@@ -48,7 +61,7 @@
     // La ligne de zero est toujours dans le cadre.
     let lo = 0
     let hi = 0
-    for (const id of IDS) {
+    for (const id of ids) {
       for (const v of series[id]) {
         if (v < lo) lo = v
         if (v > hi) hi = v
@@ -64,8 +77,8 @@
 
   /** Points du trait : la serie entiere, ou son enveloppe au-dela de `ENVELOPE_FROM` mains. Une main seule n'a pas de trait. */
   const polylines = $derived.by(() => {
-    const out = {} as Record<Id, string>
-    for (const id of IDS) {
+    const out = { you: '', nash: '' } as Record<Id, string>
+    for (const id of ids) {
       const points =
         total > ENVELOPE_FROM ? envelope(series[id], COLUMNS) : series[id].map((v, i) => ({ i, v }))
       out[id] = total < 2 ? '' : points.map((p) => `${r1(sx(p.i + 1))},${r1(sy(p.v))}`).join(' ')
@@ -75,25 +88,26 @@
   const every = $derived(Math.max(1, Math.round(total / 10)))
   /** Une marque toutes les N/10 mains et a la derniere ; une seule main donne une seule marque (D-15). */
   const marks = $derived.by(() => {
-    const out = {} as Record<Id, { k: number; x: number; y: number }[]>
+    const out = { you: [], nash: [] } as Record<Id, { k: number; x: number; y: number }[]>
     const hands = markerPoints(total, every).filter((k) => k >= 1)
-    for (const id of IDS) out[id] = hands.map((k) => ({ k, x: sx(k), y: sy(series[id][k - 1]!) }))
+    for (const id of ids) out[id] = hands.map((k) => ({ k, x: sx(k), y: sy(series[id][k - 1]!) }))
     return out
   })
   // Etiquettes directes a l'extremite droite, ecartees pour ne jamais se chevaucher.
   const labelY = $derived.by(() => {
     const ys = spreadLabels(
-      IDS.map((id) => sy(series[id][total - 1] ?? 0)),
+      ids.map((id) => sy(series[id][total - 1] ?? 0)),
       LABEL_GAP,
       [TOP, BOTTOM],
     )
-    return { you: ys[0]!, nash: ys[1]! } satisfies Record<Id, number>
+    return { you: ys[ids.indexOf('you')]!, nash: ys[ids.indexOf('nash')] ?? 0 } satisfies Record<Id, number>
   })
   const curX = $derived(sx(chosen))
   const curAnchor = $derived(curX > (LEFT + RIGHT) / 2 ? 'end' : 'start')
 
   const atText = $derived(t('mt.curve.at', { k: formatCount(chosen, lang), n: formatCount(total, lang) }))
-  const altText = $derived(t('live.gain.curve.alt', { n: formatCount(total, lang) }))
+  const altText = $derived(t(revealed ? 'live.gain.curve.alt' : 'live.gain.curve.alt.you', { n: formatCount(total, lang) }))
+  const captionText = $derived(t(revealed ? 'live.gain.table.caption' : 'live.gain.table.caption.you'))
   const nameOf = (id: Id): string => (id === 'you' ? t('live.gain.you') : t('mt.s.nash'))
   const styleOf = (id: Id): string => (id === 'you' ? t('live.style.you') : t('mt.style.nash'))
   const cumAt = (id: Id): number => (id === 'you' ? youAt : nashAt)
@@ -104,10 +118,14 @@
 </script>
 
 <div class="curve" data-testid="lv-gain-block">
-  <div class="gap" role="status" aria-live="polite" data-testid="lv-gap" data-kind="exact" data-value={String(gap)}>
-    <span class="gap-label">{t('live.gain.gap')}</span>
-    <span class="gap-value"><Frac value={Rational.of(gap)} signed /></span>
-  </div>
+  {#if revealed}
+    <div class="gap" role="status" aria-live="polite" data-testid="lv-gap" data-kind="exact" data-value={String(gap)}>
+      <span class="gap-label">{t('live.gain.gap')}</span>
+      <span class="gap-value"><Frac value={Rational.of(gap)} signed /></span>
+    </div>
+  {:else}
+    <p class="hidden-nash" data-testid="lv-gain-hidden">{t('live.gain.nash.hidden')}</p>
+  {/if}
 
   <div class="layout">
     <div class="left">
@@ -131,14 +149,14 @@
         <line x1={LEFT} x2={LEFT} y1={TOP} y2={BOTTOM} class="axis" />
         <line x1={LEFT} x2={RIGHT} y1={sy(0)} y2={sy(0)} class="zero" data-testid="lv-gain-zero" />
 
-        {#each DRAW_ORDER as id (id)}
+        {#each drawOrder as id (id)}
           <polyline points={polylines[id]} class="line" data-series={id} data-testid="lv-gain-line-{id}" />
           {#each marks[id] as m (m.k)}
             <Marker shape={SHAPE[id]} x={m.x} y={m.y} />
           {/each}
         {/each}
 
-        {#each IDS as id (id)}
+        {#each ids as id (id)}
           <text x={RIGHT + 12} y={labelY[id] + 5} class="label" text-anchor="start" data-testid="lv-gain-label-{id}">{nameOf(id)}</text>
         {/each}
 
@@ -164,7 +182,7 @@
 
     <div class="right">
       <ul class="legend" data-testid="lv-gain-legend">
-        {#each IDS as id (id)}
+        {#each ids as id (id)}
           <li data-testid="lv-gain-legend-{id}">
             <svg class="pict" viewBox="0 0 32 16" aria-hidden="true" focusable="false">
               <line x1="1" x2="31" y1="8" y2="8" class="line" data-series={id} />
@@ -177,11 +195,11 @@
       </ul>
 
       <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-      <div class="scroll" role="region" tabindex="0" aria-label={t('live.gain.table.caption')}>
+      <div class="scroll" role="region" tabindex="0" aria-label={captionText}>
         <table data-testid="lv-gain-table">
-          <caption>{t('live.gain.table.caption')}</caption>
+          <caption>{captionText}</caption>
           <tbody>
-            {#each IDS as id (id)}
+            {#each ids as id (id)}
               <tr data-testid="lv-gain-row-{id}">
                 <th scope="row">{nameOf(id)}</th>
                 <td>
@@ -205,6 +223,12 @@
     gap: var(--space-xs);
     margin-bottom: var(--space-md);
     padding: var(--space-md);
+    border-radius: var(--radius-card);
+    background: var(--panel);
+  }
+  .hidden-nash {
+    margin: 0 0 var(--space-md);
+    padding: var(--space-sm) var(--space-md);
     border-radius: var(--radius-card);
     background: var(--panel);
   }

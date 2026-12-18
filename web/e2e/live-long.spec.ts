@@ -94,6 +94,9 @@ test('partie longue : 400 mains observees (Gibbs), 60 mains jouees sans gel, bas
   // « Main suivante » puis la bascule de langue dans la meme tache : le calcul des valeurs de la nouvelle main est differe
   // (setTimeout 0), donc la bascule tombe pendant ce calcul, a coup sur, sans dependre de la vitesse de la machine. L'etat
   // occupe et la main en cours sont relus entre les deux clics, apres le rendu de Svelte (une micro-tache).
+  // Nash n'est montre qu'apres « Reveler J1 » (WR-B02) : la revelation tient pendant la bascule de langue.
+  await play.getByTestId('lv-reveal-play').click({ noWaitAfter: true })
+  await expect(play.getByTestId('lv-gain-cum-nash')).toBeVisible()
   const before = {
     you: await play.getByTestId('lv-gain-cum-you').getAttribute('data-value'),
     nash: await play.getByTestId('lv-gain-cum-nash').getAttribute('data-value'),

@@ -878,6 +878,11 @@ export const en = {
   'live.gain.curve.alt':
     'Curves: cumulative gain of you and Nash over {n} hands. The values at the chosen hand are in the table.',
   'live.gain.table.caption': 'Cumulative gain of you and Nash at the chosen hand',
+  'live.gain.nash.hidden':
+    'Nash’s curve, its cumulative gain and the gap with you appear after “Reveal P1”: before, they would give away P1’s hidden card.',
+  'live.gain.curve.alt.you':
+    'Curve: cumulative gain of you over {n} hands. The values at the chosen hand are in the table.',
+  'live.gain.table.caption.you': 'Cumulative gain of you at the chosen hand',
   'live.style.you': 'thick solid line, discs',
 
   // States, errors, announcements

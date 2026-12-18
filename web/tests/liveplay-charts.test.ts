@@ -9,12 +9,10 @@ import { actionValuesAt, type ActionValueEntry } from '../src/core/posterior/act
 import { CREDIBLE_LEVEL } from '../src/core/posterior/constants'
 import { en } from '../src/i18n/en'
 import { fr } from '../src/i18n/fr'
-import { live, resetLive } from '../src/state/live.svelte'
+import { live, resetLive, revealLive } from '../src/state/live.svelte'
 import {
   decide,
   gainSeries,
-  learnerGains,
-  nashGains,
   nextHand,
   play,
   playReady,
@@ -22,6 +20,7 @@ import {
   restartGame,
   setGainCursor,
 } from '../src/state/liveplay.svelte'
+import * as liveplayStore from '../src/state/liveplay.svelte'
 import { setLocale } from '../src/state/locale.svelte'
 import { payoffBounds } from '../src/ui/charts/actionAxis'
 import { integerTicks, niceTicks, tickLabel } from '../src/ui/charts/scale'
@@ -76,6 +75,11 @@ const attr = (tag: string, name: string): string | null => new RegExp(`\\s${name
 
 /** Le sous-bloc #live-gain du rendu (c'est le dernier de la section). */
 const gainBlock = (markup: string): string => markup.slice(markup.indexOf('id="live-gain"'))
+
+/** Gains d'une main retrouves par differences du cumul : le store n'expose plus de gain d'une main de Nash (WR-B02). */
+const perHand = (cum: readonly number[]): number[] => cum.map((v, i) => v - (cum[i - 1] ?? 0))
+const learnerGains = (): number[] => perHand(gainSeries().you)
+const nashGains = (): number[] => perHand(gainSeries().nash)
 
 /** Joue `n` mains, en prenant la premiere action legale ou la seconde selon la parite : les deux cas se rencontrent. */
 function playHands(n: number): void {
@@ -137,7 +141,10 @@ describe('gainSeries et curseur du gain : cumuls entiers de l\'apprenant et de N
   })
 })
 
-describe('LiveGainCurve dans #live-gain (D-15, LIVE-05)', () => {
+describe('LiveGainCurve dans #live-gain apres « Reveler J1 » (D-15, LIVE-05)', () => {
+  // Nash n'est montre qu'apres la revelation (WR-B02) : ces tests lisent la courbe complete.
+  beforeEach(() => revealLive())
+
   it('sans main terminee : le bloc vide est rendu et aucun <svg> n\'est dessine dans #live-gain', () => {
     const out = gainBlock(html())
     expect(out).toContain(fr['live.gain.empty.title'])
@@ -303,6 +310,65 @@ const shapeOf = (markup: string): string =>
     .replace(/<!--[\s\S]*?-->/g, '')
     .replace(/\s(?:data-[\w-]+|aria-[\w-]+|id|x|y|cx|cy|x1|x2|y1|y2|r|text-anchor)="[^"]*"/g, '')
     .replace(/>[^<]+</g, '><')
+
+describe('WR-B02 : avant « Reveler J1 », rien de Nash dans le DOM (decision de l\'utilisateur 2026-12-18)', () => {
+  const NASH_TESTIDS = ['lv-gain-cum-nash', 'lv-gain-line-nash', 'lv-gain-label-nash', 'lv-gain-legend-nash', 'lv-gain-row-nash', 'lv-gap']
+
+  it('la courbe de l\'apprenant est la, main par main ; ni serie, ni nombre, ni marque, ni ecart de Nash ; une ligne la remplace', () => {
+    finishHands(12)
+    for (const k of [12, 5, 1]) {
+      setGainCursor(k)
+      const block = gainBlock(html())
+      expect(attr(tagOf(block, 'lv-gain-cum-you'), 'data-value')).toBe(String(gainSeries().you[k - 1]))
+      expect((attr(tagOf(block, 'lv-gain-line-you'), 'points') ?? '').length > 0 || k === 1).toBe(true)
+      for (const id of NASH_TESTIDS) expect(block, id).not.toContain(`data-testid="${id}"`)
+      expect(block).not.toContain('data-series="nash"')
+      expect(block).not.toContain('data-shape="triangle"')
+      expect(block).not.toContain(fr['mt.style.nash'])
+      expect(block).not.toContain(fr['live.gain.gap'])
+      expect(block).not.toContain(fr['live.gain.curve.alt'].replace('{n}', '12'))
+      expect(block).toContain(fr['live.gain.curve.alt.you'].replace('{n}', '12'))
+      expect(block).toContain(fr['live.gain.table.caption.you'])
+      expect(block).toContain(fr['live.gain.nash.hidden'])
+      expect(block).toContain('data-testid="lv-gain-hidden"')
+      // Seules des valeurs « vous » portent un data-value dans le bloc.
+      const values = [...block.matchAll(/data-value="(-?\d+)"/g)].map((m) => m[1])
+      expect([...new Set(values)]).toEqual([String(gainSeries().you[k - 1])])
+    }
+  })
+
+  it('le trait de l\'apprenant est identique avec ou sans Nash, et le trait de Nash n\'a aucun point avant la revelation', () => {
+    finishHands(12)
+    const before = html()
+    const youPoints = attr(tagOf(before, 'lv-gain-line-you'), 'points') ?? ''
+    expect(before).not.toContain('lv-gain-line-nash')
+    revealLive()
+    const after = html()
+    expect((attr(tagOf(after, 'lv-gain-line-nash'), 'points') ?? '').length).toBeGreaterThan(0)
+    expect(attr(tagOf(after, 'lv-gain-cum-nash'), 'data-value')).toBe(String(gainSeries().nash[11]))
+    expect(attr(tagOf(after, 'lv-gap'), 'data-value')).toBe(String(gainSeries().you[11]! - gainSeries().nash[11]!))
+    expect(after).not.toContain(fr['live.gain.nash.hidden'])
+    // L'echelle verticale suit la serie de Nash apres la revelation : le trait de l'apprenant peut changer d'echelle, pas avant.
+    expect(youPoints.length).toBeGreaterThan(0)
+  })
+
+  it('le texte de remplacement existe en anglais, et la bascule de langue ne montre rien de Nash', () => {
+    setLocale('en')
+    finishHands(4)
+    const block = gainBlock(html())
+    expect(en['live.gain.nash.hidden']).toContain('appear after')
+    expect(block).toContain('appear after')
+    for (const id of NASH_TESTIDS) expect(block, id).not.toContain(`data-testid="${id}"`)
+  })
+
+  it('le store n\'expose plus de gain d\'une main de Nash : ni accesseur, ni champ dans la derniere main (IN-B01)', () => {
+    finishHands(3)
+    expect(Object.keys(liveplayStore)).not.toContain('nashGains')
+    expect(Object.keys(liveplayStore)).not.toContain('learnerGains')
+    expect(Object.keys(play.last!)).not.toContain('nashJ2')
+    expect(JSON.stringify(play)).not.toMatch(/nash/i)
+  })
+})
 
 describe('payoffBounds : les bornes de l\'axe viennent du moteur de paiement (D-13)', () => {
   it('le gain net de J2 va de -2 a +2 sur les feuilles du jeu', () => {
