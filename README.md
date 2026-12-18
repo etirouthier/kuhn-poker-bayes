@@ -238,8 +238,8 @@ sait-on de lui après n mains, et que vaut chaque action de J2 compte tenu de ce
   vraie CPD sur les graphiques et dit, paramètre par paramètre, si sa vraie valeur est dans l'intervalle.
 - **Étape 2 : jouer J2** (`#jouer-j2`). On joue J2 contre le même J1, à partir du posterior de la
   position du lecteur. Pour chaque action : sa valeur moyenne et un intervalle à 95 % sous le posterior
-  (aucune action n'est mise en avant), puis le gain de la main (un entier), le gain cumulé et celui de Nash
-  sur les mêmes donnes. Un indicateur d'apprentissage dit si un paramètre φ a eu l'occasion d'être appris
+  (aucune action n'est mise en avant), puis le gain de la main (un entier) et votre gain cumulé. Le gain cumulé de Nash sur les mêmes
+  donnes n'apparaît qu'après « Révéler J1 » : main par main, il trahirait la carte cachée de J1. Un indicateur d'apprentissage dit si un paramètre φ a eu l'occasion d'être appris
   et si votre stratégie l'a nourri. Le posterior garde ce que l'étape 1 a appris.
 
 **Exact puis Gibbs.** Le posterior est un mélange de produits de Bêta, à poids rationnels exacts : tant que

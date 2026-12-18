@@ -76,6 +76,8 @@ guidées (phase 5).
   « révéler J1 » quand il le souhaite. Il peut continuer après la révélation, sur la même graine.
 - **D-15 :** On montre le **gain cumulé de l'apprenant et celui de Nash** sur les mêmes donnes (nombres
   aléatoires communs, comme le match du module 2).
+  *Amendement 2026-12-18 (revue WR-B02, décision d'Étienne) :* le gain cumulé de Nash n'est affiché
+  qu'après « Révéler J1 », car ses différences main par main trahissent la carte cachée de J1.
 - **D-16 :** L'indicateur LIVE-10 suit la stratégie **effectivement jouée** : à l'étape 2, si l'apprenant
   ne mise jamais après un check avec une carte donnée, le φ correspondant est signalé comme non appris
   avec la stratégie courante.
