@@ -113,13 +113,23 @@ describe('apres la revelation : la vraie valeur et le verdict de chaque parametr
     expect(out).not.toContain('NaN')
   })
 
-  it('le bouton cede la place au texte live.reveal.done en role="status", sous le meme data-testid', () => {
+  it('le bouton cede la place au texte live.reveal.done, sous le meme data-testid, sans role="status" (WR-B03)', () => {
     revealLive()
-    const tag = tagOf(html(), 'lv-reveal-obs')
-    expect(tag).toContain('role="status"')
+    const out = html()
+    const tag = tagOf(out, 'lv-reveal-obs')
+    expect(tag).not.toContain('role="status"')
     expect(tag).not.toContain('<button')
-    expect(html()).toContain(fr['live.reveal.done'])
+    expect(out).toContain(fr['live.reveal.done'])
     expect(liveStatus.text).toBe(fr['live.reveal.done'])
+  })
+
+  it('WR-B03 : la revelation n\'est annoncee qu\'une fois : une seule zone role="status" porte le texte', () => {
+    revealLive()
+    const out = html()
+    const statusRegions = out.match(/<[a-z]+[^>]*role="status"[^>]*>[^<]*/g) ?? []
+    const announcing = statusRegions.filter((region) => region.includes(fr['live.reveal.done']))
+    expect(announcing).toHaveLength(1)
+    expect(announcing[0]).toContain('data-testid="lv-status"')
   })
 
   it('revealLive est a sens unique : un second appel ne change rien', () => {

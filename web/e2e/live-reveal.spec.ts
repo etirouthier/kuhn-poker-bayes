@@ -76,9 +76,12 @@ test('reveler a la main 0 : rapport, marques sur les six graphiques, table a deu
   // Le bouton cede la place au texte, sous le meme identifiant, a l'etape 1 comme a l'etape 2.
   const done = section.getByTestId('lv-reveal-obs')
   await expect(done).toHaveText(fr['live.reveal.done'])
-  await expect(done).toHaveAttribute('role', 'status')
+  await expect(done).not.toHaveAttribute('role', 'status')
   await expect(page.locator('#live-main').getByTestId('lv-reveal-play')).toHaveText(fr['live.reveal.done'])
-  await expect(page.locator('#live-main').getByTestId('lv-reveal-play')).toHaveAttribute('role', 'status')
+  await expect(page.locator('#live-main').getByTestId('lv-reveal-play')).not.toHaveAttribute('role', 'status')
+  // WR-B03 : la revelation est annoncee une seule fois, par la zone de statut du module.
+  await expect(page.locator('[role="status"]').filter({ hasText: fr['live.reveal.done'] })).toHaveCount(1)
+  await expect(section.getByTestId('lv-status')).toHaveText(fr['live.reveal.done'])
 
   const report = section.getByTestId('lv-reveal-report')
   await expect(report).toBeVisible()

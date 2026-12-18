@@ -2,8 +2,9 @@
   /**
    * « Reveler J1 » (D-03, D-14, LIVE-01) : un bouton neutre, deux emplacements (`lv-reveal-obs` dans #live-observation,
    * `lv-reveal-play` dans #live-main), un seul etat (`live.revealed`). Aucune confirmation : l'apprenant clique quand il
-   * veut. Une fois J1 revele, le bouton cede la place au texte `live.reveal.done` (`role="status"`), sous le meme
-   * `data-testid` ; la revelation reste jusqu'a une nouvelle graine. Le bouton est separe des controles voisins de 24 px
+   * veut. Une fois J1 revele, le bouton cede la place au texte `live.reveal.done`, sous le meme `data-testid` ; la
+   * revelation reste jusqu'a une nouvelle graine. Le texte n'est PAS un `role="status"` : les deux emplacements le montrent a la
+   * fois et la zone de statut du module (`revealLive` l'y annonce) le dit deja, une seule fois (WR-B03). Le bouton est separe des controles voisins de 24 px
    * au moins (un clic accidentel gacherait le jeu) : la marge est portee par la boite, pas par les voisins.
    * Le bouton disparait a la revelation : le focus passe sur le texte qui prend sa place (`tabindex="-1"`, jamais un arret de
    * tabulation), pour qu'un apprenant au clavier ne reparte pas du haut de la page.
@@ -24,7 +25,7 @@
 
 <div class="reveal">
   {#if live.revealed}
-    <p class="done" role="status" tabindex="-1" bind:this={done} data-testid={testid}>{t('live.reveal.done')}</p>
+    <p class="done" tabindex="-1" bind:this={done} data-testid={testid}>{t('live.reveal.done')}</p>
   {:else}
     <button type="button" class="btn" data-testid={testid} onclick={() => void reveal()}>
       <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
