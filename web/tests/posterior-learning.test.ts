@@ -27,13 +27,15 @@ function reference(hands: readonly ObservedHand[]): Record<ParamName, LearnState
       hidden: withC.filter((h) => !h.shown).length,
       occasions: withC.length,
     }
-    // phi_c : occasion = J1 a checke et la carte de J2 n'est pas c ; nourrie si J2 a mise apres ce check
-    const occasions = withC.filter((h) => h.a1 === 'check')
-    const fed = occasions.filter((h) => h.a2 === 'mise').length
+    // phi_c : occasion = J1 a checke et peut tenir c (carte montree c, ou carte cachee avec c2 != c) ; nourrie seulement si un
+    // check a donne une reponse de J1 qui concerne c : reponse montree de c, ou main cachee qui peut etre c (IN-A02)
+    const occasions = hands.filter((h) => h.a1 === 'check' && (h.shown ? h.c1 === c : h.c2 !== c))
+    const shown = hands.filter((h) => h.shown && h.a1 === 'check' && h.a2 === 'mise' && h.c1 === c).length
+    const hidden = occasions.filter((h) => !h.shown).length
     out[`phi_${c}`] = {
-      state: occasions.length === 0 ? 'pending' : fed > 0 ? 'fed' : 'unfed',
-      shown: hands.filter((h) => h.shown && h.a1 === 'check' && h.a2 === 'mise' && h.c1 === c).length,
-      hidden: occasions.filter((h) => !h.shown).length,
+      state: occasions.length === 0 ? 'pending' : shown + hidden > 0 ? 'fed' : 'unfed',
+      shown,
+      hidden,
       occasions: occasions.length,
     }
   }
@@ -74,14 +76,35 @@ describe('learningStates : cas simples', () => {
     expect(states.theta_D).toEqual({ state: 'always', shown: 0, hidden: 1, occasions: 1 })
   })
 
-  it('un check de J1 sans mise de J2 est une occasion non nourrie : unfed', () => {
+  it('un check de J1 sans mise de J2 est une occasion non nourrie pour la seule carte montree : unfed, les autres pending', () => {
     const hand: ObservedHand = { c2: 'R', a1: 'check', a2: 'check', a3: null, shown: true, c1: 'V' }
     const states = stats([hand])
     expect(states.phi_R.state).toBe('pending')
     expect(states.phi_V.state).toBe('unfed')
-    expect(states.phi_D.state).toBe('unfed')
+    // J1 tenait V (montre) : cette main n'est pas une occasion d'apprendre phi_D
+    expect(states.phi_D.state).toBe('pending')
+    expect(states.phi_D.occasions).toBe(0)
     expect(states.phi_V.occasions).toBe(1)
     expect(states.theta_V.shown).toBe(1)
+  })
+
+  it('IN-A02 : une main montree d\'une autre carte ne nourrit pas phi_c : pas d\'occasion, jamais « alimente »', () => {
+    // J1 tient D (montre) et suit la mise de J2 (c2 = V) : phi_D est nourri, phi_R et phi_V n'ont rien recu.
+    const hand: ObservedHand = { c2: 'V', a1: 'check', a2: 'mise', a3: 'suit', shown: true, c1: 'D' }
+    const states = stats([hand])
+    expect(states.phi_D).toEqual({ state: 'fed', shown: 1, hidden: 0, occasions: 1 })
+    expect(states.phi_R).toEqual({ state: 'pending', shown: 0, hidden: 0, occasions: 0 })
+    expect(states.phi_V).toEqual({ state: 'pending', shown: 0, hidden: 0, occasions: 0 })
+  })
+
+  it('IN-A02 : « alimente » exige shown + hidden > 0, sur tout jeu de mains', () => {
+    for (const seed of [0, 3, 11, 2026]) {
+      const states = stats(stageOneHands(seed, 40))
+      for (const c of CARDS) {
+        const s = states[`phi_${c}`]
+        expect(s.state === 'fed', `${seed} phi_${c}`).toBe(s.shown + s.hidden > 0)
+      }
+    }
   })
 
   it('une main montree qui nourrit phi compte dans shown de la carte de J1', () => {
@@ -89,7 +112,7 @@ describe('learningStates : cas simples', () => {
     const states = stats([hand])
     expect(states.phi_R.shown).toBe(1)
     expect(states.phi_R.state).toBe('fed')
-    expect(states.phi_V.state).toBe('fed')
+    expect(states.phi_V.state).toBe('pending')
     expect(states.phi_V.shown).toBe(0)
     // J2 tient D : il n'y a aucune occasion d'apprendre phi_D dans cette main
     expect(states.phi_D.state).toBe('pending')
