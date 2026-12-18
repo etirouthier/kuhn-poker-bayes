@@ -204,7 +204,7 @@ Plans:
   3. Sur de petits jeux de données, le posterior affiché concorde avec le posterior exact de la référence Python (mélange de produits de Bêta), exporté en fixture et vérifié en CI ; une approximation n'est jamais présentée comme exacte.
   4. L'apprenant joue J2 main par main et voit, pour chaque action, l'espérance de gain avec un intervalle de crédibilité tiré du posterior.
   5. Un indicateur signale un paramètre qui ne peut pas être appris avec la stratégie courante (ex. φ quand J2 ne mise jamais après un check).
-**Plans:** 14/15 plans executed
+**Plans:** 15/15 plans executed
 
 Plans:
 **Wave 1**
@@ -238,7 +238,7 @@ Plans:
 - [x] 04-14-PLAN.md — Posterior compact de l'étape 2, indicateur LIVE-10 sur les mains jouées, bandes prolongées (vague 8)
 
 **Wave 9** *(blocked on Wave 8 completion)*
-- [ ] 04-15-PLAN.md — Clôture : 390 px, clavier, mouvement réduit, partie longue, README Module 3 (vague 9)
+- [x] 04-15-PLAN.md — Clôture : 390 px, clavier, mouvement réduit, partie longue, README Module 3 (vague 9)
 **UI hint**: yes
 **Research flag**: Spike obligatoire (posterior) avant l'interface : taille du mélange (produit des n_t + 1 selon les mains cachées), agrégation par paires (u, v), budget de composantes (seuil ~1e5 à mesurer), comportement de Gibbs près des bords (φ_R = 1, θ_D = 0), plusieurs chaînes et R-hat, choix énumération ou Gibbs. Calibrer les intervalles par simulation (vérité tirée du prior) : un intervalle qui exclut 0 ou 1 n'est pas un bogue. Interface et moteur ne lisent jamais la carte cachée (MAR, test métamorphique).
 
@@ -267,5 +267,5 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5
 | 1. Socle vérifié et calculateur de J2 | 18/18 | In Progress | - |
 | 2. Module 1, inférence visualisée | 18/18 | In Progress | - |
 | 3. Module 2, estimation et match | 17/17 | In Progress | - |
-| 4. Module 3, posterior en ligne et partie humaine | 14/15 | In Progress | - |
+| 4. Module 3, posterior en ligne et partie humaine | 15/15 | In Progress | - |
 | 5. Agents, comparaison et visites guidées | 0/TBD | Not started | - |

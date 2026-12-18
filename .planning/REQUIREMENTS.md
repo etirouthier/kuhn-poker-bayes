@@ -12,7 +12,7 @@ Requirements for initial release. Each maps to roadmap phases.
 - [x] **REF-01**: Les bugs connus de la référence sont corrigés : α hors de [0, 1/3] refusé, Gibbs refuse burn-in ≥ itérations et prior non positif, l'estimateur naïf signale « pas de donnée » au lieu de NaN
 - [x] **REF-02**: La référence calcule les gains de chaque feuille, l'espérance de gain de chaque action de J2 et la meilleure réponse de J2, avec les invariants vérifiés (somme nulle, valeur −1/18 pour J1 à l'équilibre quel que soit α)
 - [x] **REF-03**: L'EM de la référence calcule la log-vraisemblance observée à chaque itération et s'arrête selon une tolérance
-- [ ] **REF-04**: La référence fournit un posterior exact (mélange de produits de Bêta) sur de petits jeux de données, qui sert d'oracle au posterior en ligne
+- [x] **REF-04**: La référence fournit un posterior exact (mélange de produits de Bêta) sur de petits jeux de données, qui sert d'oracle au posterior en ligne
 - [x] **REF-05**: Un script exporte des fixtures JSON (probabilités exactes, E-step, naïf, EM, EV, meilleure réponse, posterior) ; elles sont versionnées et la CI échoue si elles ne sont plus à jour
 
 ### Socle web (WEB)
@@ -54,9 +54,9 @@ Requirements for initial release. Each maps to roadmap phases.
 
 - [x] **LIVE-01**: J1 est tiré au hasard depuis une loi de génération et reste caché ; sa CPD est révélée en fin de partie
 - [x] **LIVE-02**: L'apprenant choisit son prior : la loi de génération, ou un prior mal spécifié pour en voir l'effet
-- [ ] **LIVE-03**: Première étape, sans exploration : J2 suit une stratégie fixe et l'apprenant regarde le posterior évoluer
-- [ ] **LIVE-04**: Le posterior sur les 6 paramètres se met à jour à chaque main, cartes cachées comprises (exact, ou approché par Gibbs et étiqueté comme tel), avec intervalle de crédibilité
-- [ ] **LIVE-05**: L'apprenant joue J2 main par main
+- [x] **LIVE-03**: Première étape, sans exploration : J2 suit une stratégie fixe et l'apprenant regarde le posterior évoluer
+- [x] **LIVE-04**: Le posterior sur les 6 paramètres se met à jour à chaque main, cartes cachées comprises (exact, ou approché par Gibbs et étiqueté comme tel), avec intervalle de crédibilité
+- [x] **LIVE-05**: L'apprenant joue J2 main par main
 - [x] **LIVE-06**: Pour chaque action de J2, l'apprenant voit l'espérance de gain avec un intervalle de crédibilité tiré du posterior
 - [ ] **LIVE-07**: Des agents jouent avec cinq stratégies : glouton plug-in, glouton bayésien (prédictif), ε-glouton, Thompson, valeur de l'information avec horizon explicite
 - [ ] **LIVE-08**: Un panneau explique pourquoi chaque agent a choisi son action à la main courante
@@ -108,7 +108,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | REF-01 | Phase 1 | Complete |
 | REF-02 | Phase 1 | Complete |
 | REF-03 | Phase 1 | Complete |
-| REF-04 | Phase 4 | Pending |
+| REF-04 | Phase 4 | Complete |
 | REF-05 | Phase 1 | Complete |
 | WEB-01 | Phase 1 | Complete |
 | WEB-02 | Phase 1 | Complete |
@@ -138,9 +138,9 @@ Which phases cover which requirements. Updated during roadmap creation.
 | EST-08 | Phase 3 | Complete |
 | LIVE-01 | Phase 4 | Complete |
 | LIVE-02 | Phase 4 | Complete |
-| LIVE-03 | Phase 4 | Pending |
-| LIVE-04 | Phase 4 | Pending |
-| LIVE-05 | Phase 4 | Pending |
+| LIVE-03 | Phase 4 | Complete |
+| LIVE-04 | Phase 4 | Complete |
+| LIVE-05 | Phase 4 | Complete |
 | LIVE-06 | Phase 4 | Complete |
 | LIVE-07 | Phase 5 | Pending |
 | LIVE-08 | Phase 5 | Pending |
