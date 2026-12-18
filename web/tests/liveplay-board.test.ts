@@ -11,11 +11,13 @@ import {
   decide,
   nextHand,
   play,
+  playBandPoints,
   playCounts,
   playLearning,
   playReady,
   postHands,
   resetLivePlay,
+  restartGame,
 } from '../src/state/liveplay.svelte'
 import { setLocale } from '../src/state/locale.svelte'
 import App from '../src/App.svelte'
@@ -307,5 +309,70 @@ describe('indicateur LIVE-10 de l\'etape 2 : les seules mains de la partie (D-16
       nextHand()
     }
     expect(playLearning().theta_V.occasions).toBeGreaterThan(0)
+  })
+})
+
+// ---- Bandes prolongees par la partie (D-08) ----
+
+describe('playBandPoints : les bandes de l\'etape 1 prolongees par les mains de la partie (D-08)', () => {
+  it('un point par main terminee, k = position gelee + numero de la main, avec la methode et les nombres du moteur', async () => {
+    await requestPosition(6)
+    livePlayer.goto(6)
+    await playReady()
+    expect(playBandPoints('theta_V')).toEqual([])
+    const played: (readonly number[])[] = []
+    for (let i = 0; i < 4; i++) {
+      neverBetAfterCheck()
+      played.push(playCounts())
+      await playReady()
+      nextHand()
+    }
+    await playReady()
+    for (const param of PARAM_IDS) {
+      const points = playBandPoints(param)
+      expect(points.map((p) => p.k), param).toEqual([7, 8, 9, 10])
+      points.forEach((p, i) => {
+        const direct = posteriorAt(addCounts(countsAt(6), played[i]!), live.prior, live.seed)
+        expect(p.method).toBe(direct.method)
+        expect(p.mean).toBe(direct.params[param].mean)
+        expect(p.lo).toBe(direct.params[param].lo)
+        expect(p.hi).toBe(direct.params[param].hi)
+        expect(p.width).toBe(direct.params[param].width)
+      })
+    }
+  })
+
+  it('des mains jouees sans attendre le calcul ne laissent aucun trou : le point de chaque main est celui de son posterior', async () => {
+    await requestPosition(4)
+    livePlayer.goto(4)
+    await playReady()
+    for (let i = 0; i < 5; i++) {
+      neverBetAfterCheck()
+      nextHand()
+    }
+    await playReady()
+    expect(playBandPoints('phi_R').map((p) => p.k)).toEqual([5, 6, 7, 8, 9])
+    // Le dernier point est le posterior courant.
+    const last = playBandPoints('phi_R').at(-1)!
+    expect(last.mean).toBe(currentPosterior()!.params.phi_R.mean)
+  })
+
+  it('un redemarrage vide les points ; la partie suivante repart de la position gelee', async () => {
+    await requestPosition(3)
+    livePlayer.goto(3)
+    await playReady()
+    for (let i = 0; i < 3; i++) {
+      neverBetAfterCheck()
+      nextHand()
+    }
+    await playReady()
+    expect(playBandPoints('theta_D')).toHaveLength(3)
+    restartGame()
+    expect(playBandPoints('theta_D')).toEqual([])
+    await playReady()
+    neverBetAfterCheck()
+    nextHand()
+    await playReady()
+    expect(playBandPoints('theta_D').map((p) => p.k)).toEqual([4])
   })
 })

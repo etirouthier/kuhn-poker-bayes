@@ -27,10 +27,11 @@ import { cumulative } from '../core/match/stats'
 import { actionValuesAt, type ActionValueEntry } from '../core/posterior/actionValue'
 import { learningStates, type LearnState } from '../core/posterior/learning'
 import { posteriorAt, type PosteriorResult } from '../core/posterior/posterior'
+import { PARAM_IDS, type PriorId } from '../core/posterior/priors'
 import { openStageTwo, resolveStageTwo, stageTwoScripts } from '../core/posterior/session'
 import { addCounts, toEstHand } from '../core/posterior/stats'
 import { formatCount } from '../ui/format'
-import { announceLive, countsAt, live, liveStatus, liveTrueJ1, lockLive, unlockLive } from './live.svelte'
+import { announceLive, countsAt, live, liveStatus, liveTrueJ1, lockLive, unlockLive, type BandPoint } from './live.svelte'
 import { locale, t } from './locale.svelte'
 
 /** Planificateur d'une tache differee : le minuteur du navigateur par defaut, un appel immediat ou une file pour le test. */
@@ -85,6 +86,17 @@ let posteriorKey = $state.raw<string | null>(null)
 /** Augmente a chaque main terminee et a chaque remise a zero : les comptes de l'etape 2 ont change. */
 let statsVersion = $state.raw(0)
 
+const emptyBands = (): Record<ParamName, BandPoint[]> =>
+  Object.fromEntries(PARAM_IDS.map((p) => [p, [] as BandPoint[]])) as Record<ParamName, BandPoint[]>
+
+/**
+ * Prolongement des bandes de l'etape 1 par la partie : un resume (moyenne, bornes, largeur, methode) du posterior apres chaque main
+ * terminee, `k` = position gelee du lecteur + numero de la main jouee. Seuls des resumes sont gardes, jamais une densite.
+ */
+let bands = $state.raw<Record<ParamName, BandPoint[]>>(emptyBands())
+/** Comptes de l'etape 2 apres chaque main terminee (`history[j - 1]` apres `j` mains) : de quoi calculer un point manquant. */
+let history: PatternCounts[] = []
+
 let scheduler: Scheduler = defaultScheduler
 /** Jeton de calcul : augmente a chaque nouveau calcul et a chaque remise a zero ; un calcul garde le sien et se tait s'il change. */
 let gen = 0
@@ -105,6 +117,15 @@ export function playCounts(): PatternCounts {
  */
 export function playLearning(): Record<ParamName, LearnState> {
   return learningStates(counts)
+}
+
+/**
+ * Points de la bande d'un parametre pour les mains de l'etape 2, a la suite de `bandSeries(param, position)` : un point par main
+ * terminee (`k` = position gelee + `j`, `j` de 1 a `mains terminees`), avec la methode propre au calcul de chaque point. Vide
+ * apres un redemarrage. Un point manque seulement tant que son posterior n'est pas calcule (jamais celui d'une autre main).
+ */
+export function playBandPoints(param: ParamName): readonly BandPoint[] {
+  return bands[param]
 }
 
 /** Gains entiers de l'apprenant, une valeur par main terminee, dans l'ordre. */
@@ -202,6 +223,29 @@ function posteriorKeyNow(): string {
   return `${live.seed}|${live.prior}|${live.position}|${statsVersion}`
 }
 
+/**
+ * Range le resume du posterior calcule apres `playedHands` mains, et ceux des mains terminees avant lui dont aucun calcul n'est
+ * alle au bout (une main jouee avant la fin du calcul de la precedente) : chaque point est celui du posterior de SA main.
+ * Les reglages sont figes des la premiere decision, donc un point rangé reste valable jusqu'au redemarrage.
+ */
+function recordBands(
+  latest: PosteriorResult,
+  input: { playedHands: number; startK: number; base: PatternCounts; prior: PriorId; seed: number },
+): void {
+  const have = bands.theta_V.length
+  if (input.playedHands <= have) return
+  const next = Object.fromEntries(PARAM_IDS.map((p) => [p, [...bands[p]]])) as Record<ParamName, BandPoint[]>
+  for (let j = have + 1; j <= input.playedHands; j++) {
+    const result =
+      j === input.playedHands ? latest : posteriorAt(addCounts(input.base, history[j - 1]!), input.prior, input.seed)
+    for (const p of PARAM_IDS) {
+      const q = result.params[p]
+      next[p].push({ k: input.startK + j, method: result.method, mean: q.mean, lo: q.lo, hi: q.hi, width: q.width })
+    }
+  }
+  bands = next
+}
+
 function fail(): void {
   play.error = { hand: play.hand }
   announceLive(t('live.err.compute', { k: formatCount(play.hand, locale.lang) }))
@@ -224,8 +268,10 @@ function startCompute(vKey: string, pKey: string, needValues: boolean, needPoste
   play.error = null
   const prior = live.prior
   const seed = live.seed
-  const base = countsAt(live.position)
+  const startK = live.position
+  const base = countsAt(startK)
   const played = counts
+  const playedHands = history.length
   const current = play.current
 
   const finish = (): void => {
@@ -243,6 +289,7 @@ function startCompute(vKey: string, pKey: string, needValues: boolean, needPoste
     if (needPosterior) {
       try {
         posterior = posteriorAt(addCounts(base, played), prior, seed)
+        recordBands(posterior, { playedHands, startK, base, prior, seed })
       } catch {
         posterior = null
         fail()
@@ -316,6 +363,7 @@ export function decide(a2: A2): void {
   }
   const resolved = resolveStageTwo(liveTrueJ1(), scriptAt(play.hand - 1, dealtSeed), a2)
   counts = addCounts(counts, countPatterns([toEstHand(resolved.observed)]))
+  history.push(counts)
   gains.you.push(resolved.played.j2)
   gains.nash.push(resolved.nash.j2)
   gains = { you: gains.you, nash: gains.nash }
@@ -351,6 +399,8 @@ export function restartGame(): void {
   gen += 1
   running = null
   counts = zeros()
+  history = []
+  bands = emptyBands()
   gains = { you: [], nash: [] }
   statsVersion += 1
   values = null
@@ -374,6 +424,8 @@ export function resetLivePlay(options: { schedule?: Scheduler } = {}): void {
   scripts = []
   scriptsSeed = null
   counts = zeros()
+  history = []
+  bands = emptyBands()
   gains = { you: [], nash: [] }
   values = null
   valuesKey = null

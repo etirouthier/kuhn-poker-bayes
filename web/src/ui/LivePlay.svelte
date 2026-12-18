@@ -9,8 +9,18 @@
    * compacte (`testidPrefix="lv-s2"` : aucun `id` ni `data-testid` en double), mis a jour a la fin de chaque main.
    */
   import { untrack } from 'svelte'
-  import { live } from '../state/live.svelte'
-  import { currentPosterior, cumulativeGains, play, playLearning, postHands, syncPlay } from '../state/liveplay.svelte'
+  import type { ParamName } from '../core/match/prepared'
+  import { PARAM_IDS } from '../core/posterior/priors'
+  import { live, type BandPoint } from '../state/live.svelte'
+  import {
+    currentPosterior,
+    cumulativeGains,
+    play,
+    playBandPoints,
+    playLearning,
+    postHands,
+    syncPlay,
+  } from '../state/liveplay.svelte'
   import { locale, t } from '../state/locale.svelte'
   import { formatCount } from './format'
   import LiveGainCurve from './LiveGainCurve.svelte'
@@ -35,6 +45,10 @@
   const hands = $derived(postHands())
   /** Indicateur d'apprentissage calcule sur les seules mains jouees par l'apprenant (LIVE-10). */
   const learn = $derived(playLearning())
+  /** Points des six bandes pour les mains de la partie, a la suite de ceux de l'etape 1 ; un resume par main terminee. */
+  const extra = $derived(
+    Object.fromEntries(PARAM_IDS.map((param) => [param, playBandPoints(param)])) as Partial<Record<ParamName, readonly BandPoint[]>>,
+  )
 </script>
 
 <section id="jouer-j2" aria-labelledby="liveplay-title">
@@ -56,7 +70,15 @@
 
   <section id="live-posterior" class="sub" aria-labelledby="lv-s2-board-title" data-testid="lv-posterior">
     <MethodPanel testidPrefix="lv-s2" result={posterior} {hands} />
-    <PosteriorBoard compact testidPrefix="lv-s2" result={posterior} {hands} busy={play.busy} />
+    <PosteriorBoard
+      compact
+      testidPrefix="lv-s2"
+      result={posterior}
+      {hands}
+      busy={play.busy}
+      extraSeries={extra}
+      stageStart={live.position}
+    />
     <PosteriorTable testidPrefix="lv-s2" scope="play" {learn} result={posterior} {hands} />
   </section>
 
