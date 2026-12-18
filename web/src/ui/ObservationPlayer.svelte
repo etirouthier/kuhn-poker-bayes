@@ -13,6 +13,7 @@
   import { JUMPS, LIVE_OBS_MAX } from '../core/posterior/constants'
   import { announceLive, cancelLiveCompute, live, livePlayer, observedAt } from '../state/live.svelte'
   import { locale, t } from '../state/locale.svelte'
+  import { motionMode } from '../state/motion.svelte'
   import { formatCount } from './format'
   import ImpossibleBlock from './ImpossibleBlock.svelte'
   import ObservedHandCard from './ObservedHandCard.svelte'
@@ -29,14 +30,22 @@
   const atEnd = $derived(livePlayer.atEnd)
   const lang = $derived(locale.lang)
 
-  /** Un saut de `n` mains : jamais au-dela de LIVE_OBS_MAX ; a la fin, il l'annonce sans rien faire. */
-  function jump(n: number): void {
+  /**
+   * Un saut de `n` mains : jamais au-dela de LIVE_OBS_MAX ; a la fin, il l'annonce sans rien faire. Un saut lance un calcul
+   * long : le focus passe sur « Arreter le calcul » (UI-SPEC « Clavier ») et revient au bouton du saut a la fin. Les pas d'une
+   * main (Suivant, curseur) gardent leur focus : un calcul d'une main ne doit pas interrompre une frappe repetee.
+   */
+  async function jump(n: number): Promise<void> {
     if (live.locked) return
     if (atEnd) {
       announceLive(t('live.obs.end', { max: formatCount(LIVE_OBS_MAX, lang) }))
       return
     }
     livePlayer.goto(Math.min(livePlayer.step + n, LIVE_OBS_MAX))
+    if (live.busy) {
+      await tick()
+      cancelButton?.focus()
+    }
   }
 
   // Le controle qui a lance le calcul : le focus lui revient quand le calcul s'arrete ou echoue.
@@ -44,6 +53,8 @@
   let cancelButton: HTMLButtonElement | undefined = $state()
 
   function remember(event: Event): void {
+    // Tab ne lance rien : le focus qui passe de controle en controle ne change pas celui qui a lance le calcul.
+    if (event instanceof KeyboardEvent && event.key === 'Tab') return
     const control = (event.target as HTMLElement | null)?.closest<HTMLElement>('button, input')
     if (control !== null && control !== undefined && control !== cancelButton) lastControl = control
   }
@@ -83,7 +94,7 @@
 
   <!-- Le lecteur et les sauts sont des commandes du meme geste : on retient la derniere pour lui rendre le focus. -->
   <div class="bar" role="presentation" onclickcapture={remember} onkeydowncapture={remember}>
-    <PlayerControls player={livePlayer} prefix="lv" total={LIVE_OBS_MAX + 1} {positionLabel} frozen={live.locked} />
+    <PlayerControls player={livePlayer} prefix="lv" total={LIVE_OBS_MAX + 1} {positionLabel} frozen={live.locked} motion={motionMode()} />
     <div class="jumps">
       {#each JUMPS as n (n)}
         <button
@@ -92,7 +103,7 @@
           data-testid="lv-jump-{n}"
           aria-label={t('live.obs.jump.aria', { n: formatCount(n, lang) })}
           aria-disabled={atEnd || live.locked ? 'true' : undefined}
-          onclick={() => jump(n)}
+          onclick={() => void jump(n)}
         >
           <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false">
             <path d="M5 6l6 6-6 6M12 6l6 6-6 6" />

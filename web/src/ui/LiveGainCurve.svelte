@@ -176,21 +176,24 @@
         {/each}
       </ul>
 
-      <table data-testid="lv-gain-table">
-        <caption>{t('live.gain.table.caption')}</caption>
-        <tbody>
-          {#each IDS as id (id)}
-            <tr data-testid="lv-gain-row-{id}">
-              <th scope="row">{nameOf(id)}</th>
-              <td>
-                <span data-testid="lv-gain-cum-{id}" data-kind="exact" data-value={String(cumAt(id))}>
-                  <Frac value={Rational.of(cumAt(id))} signed />
-                </span>
-              </td>
-            </tr>
-          {/each}
-        </tbody>
-      </table>
+      <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+      <div class="scroll" role="region" tabindex="0" aria-label={t('live.gain.table.caption')}>
+        <table data-testid="lv-gain-table">
+          <caption>{t('live.gain.table.caption')}</caption>
+          <tbody>
+            {#each IDS as id (id)}
+              <tr data-testid="lv-gain-row-{id}">
+                <th scope="row">{nameOf(id)}</th>
+                <td>
+                  <span data-testid="lv-gain-cum-{id}" data-kind="exact" data-value={String(cumAt(id))}>
+                    <Frac value={Rational.of(cumAt(id))} signed />
+                  </span>
+                </td>
+              </tr>
+            {/each}
+          </tbody>
+        </table>
+      </div>
     </div>
   </div>
 </div>
@@ -323,6 +326,12 @@
   .style {
     color: var(--text-muted);
   }
+  /* Region defilante focalisable de la table equivalente ; `position: relative` ancre le texte masque a la region. */
+  .scroll {
+    position: relative;
+    max-width: 100%;
+    overflow-x: auto;
+  }
   table {
     width: 100%;
     border-collapse: collapse;
@@ -341,6 +350,9 @@
     text-align: left;
   }
   tbody th {
+    position: sticky;
+    left: 0;
+    background: var(--surface);
     font-weight: var(--weight-semibold);
   }
   .visually-hidden {

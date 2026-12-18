@@ -6,7 +6,17 @@ import { slowCpu } from './slow-cpu'
 // dans la situation qui affiche le tableau d'esperance le plus large (Collant, Roi, check).
 test.use({ viewport: { width: 390, height: 844 } })
 
-const ANCHORS = ['regles', 'main-jouable', 'reseau', 'calculateur', 'inference', 'estimation', 'match'] as const
+const ANCHORS = [
+  'regles',
+  'main-jouable',
+  'reseau',
+  'calculateur',
+  'inference',
+  'estimation',
+  'match',
+  'apprentissage',
+  'jouer-j2',
+] as const
 
 async function overflow(page: Page): Promise<{ scrollWidth: number; innerWidth: number }> {
   // Pas de global document/window : le projet de typage des e2e n'a pas la bibliotheque DOM.
@@ -51,6 +61,8 @@ test('390 px : aucun defilement horizontal a l ouverture ni apres chaque ancre',
     fr['nav.inference'],
     fr['nav.estimation'],
     fr['nav.match'],
+    fr['nav.live'],
+    fr['nav.liveplay'],
   ]) {
     await nav.getByRole('link', { name, exact: true }).click()
     await expectNoHorizontalScroll(page, `apres le lien « ${name} »`)
@@ -536,4 +548,83 @@ test('390 px : aucun bouton, lien ni libelle du module 2 ne coupe son texte, en 
     return out
   })
   expect(cut, 'textes coupes').toEqual([])
+})
+
+// ---- Module 3, sections #apprentissage et #jouer-j2 (WEB-01, LIVE-03, LIVE-04, LIVE-05, phase 4) ----
+// Meme principe que pour les modules 1 et 2 : on mesure le defilement de la page, les boites englobantes et les cibles
+// tactiles ; la qualite visuelle des tables, la lisibilite des six cartes (douze graphiques) et l'usage au doigt restent
+// controles a la main (human-check du plan 04-15).
+
+const LIVE_SUBSECTIONS = ['apprentissage', 'live-reglages', 'live-observation', 'jouer-j2', 'live-main', 'live-posterior', 'live-gain'] as const
+
+/** Chaque ancre du module 3 : page sans defilement horizontal, regions de table dans la fenetre. */
+async function expectModule3Fits(page: Page, where: string) {
+  for (const id of LIVE_SUBSECTIONS) {
+    await page.locator(`#${id}`).scrollIntoViewIfNeeded()
+    await expectNoHorizontalScroll(page, `${where}, a #${id}`)
+  }
+  const { innerWidth } = await overflow(page)
+  const regions = page.locator('#apprentissage [role="region"], #jouer-j2 [role="region"]')
+  const count = await regions.count()
+  expect(count, 'regions de table du module 3').toBeGreaterThan(0)
+  for (let i = 0; i < count; i += 1) {
+    const region = regions.nth(i)
+    if (!(await region.isVisible())) continue
+    const box = await boxOf(region, `region ${i}`)
+    expect(box.x, `${where} : region ${i} a gauche`).toBeGreaterThanOrEqual(-1)
+    expect(box.x + box.width, `${where} : region ${i} dans la fenetre`).toBeLessThanOrEqual(innerWidth + 1)
+  }
+}
+
+/** Les boutons d'action de la main en cours deviennent actifs quand les valeurs sont calculees (calcul asynchrone). */
+async function actionsReady(page: Page): Promise<void> {
+  const buttons = page.locator('#jouer-j2 [data-testid^="lv-a2-"]')
+  await expect(buttons).toHaveCount(2, { timeout: 60_000 })
+  for (const button of await buttons.all()) await expect(button).not.toHaveAttribute('aria-disabled', 'true', { timeout: 60_000 })
+}
+
+test('390 px : le module 3 tient dans la largeur a l ouverture, apres un saut de 100, pendant une main et apres la revelation', async ({
+  page,
+}) => {
+  test.setTimeout(300_000)
+  const problems = watch(page)
+  await page.goto('./')
+  const apprentissage = page.locator('#apprentissage')
+  const play = page.locator('#jouer-j2')
+  await expectModule3Fits(page, 'a l\'ouverture')
+
+  // Cibles tactiles de l'etape 1 : boutons de saut (qui passent a la ligne), « Arreter le calcul » pendant un calcul.
+  await expectTouchTargets(page, ['lv-jump-10', 'lv-jump-100'], 'boutons de saut')
+  await apprentissage.getByTestId('lv-jump-100').click()
+  await expect(apprentissage.getByTestId('lv-controls')).toHaveAttribute('data-step', '100', { timeout: 120_000 })
+  await expect(apprentissage.getByTestId('lv-busy')).toHaveCount(0)
+  await expectModule3Fits(page, 'apres un saut de 100 mains')
+
+  // Etape 2 : deux cartes d'action empilees, boutons de 44 px, puis une decision.
+  await actionsReady(page)
+  const cards = play.locator('[data-testid^="lv-ev-"][data-action]')
+  expect(await cards.count()).toBe(2)
+  const first = await boxOf(cards.nth(0), 'premiere carte d\'action')
+  const second = await boxOf(cards.nth(1), 'deuxieme carte d\'action')
+  expect(second.y, 'les deux cartes d\'action sont empilees : la seconde commence sous la premiere').toBeGreaterThanOrEqual(first.y + first.height - 1)
+  const actionIds = await play.locator('[data-testid^="lv-a2-"]').evaluateAll((els) => els.map((el) => el.getAttribute('data-testid') ?? ''))
+  expect(actionIds).toHaveLength(2)
+  await expectTouchTargets(page, actionIds, 'boutons d\'action de J2')
+  await expectNoHorizontalScroll(page, 'pendant une main de l\'etape 2')
+
+  await page.getByTestId(actionIds[0]!).click()
+  await expect(play.getByTestId('lv-hand-result')).toBeVisible()
+  await expectTouchTargets(page, ['lv-next-hand'], 'main suivante')
+  await expectModule3Fits(page, 'apres une decision')
+
+  // Revelation : le rapport se lit dans la meme largeur.
+  await play.getByTestId('lv-reveal-play').click()
+  await expect(apprentissage.getByTestId('lv-reveal-report')).toBeVisible()
+  await expectModule3Fits(page, 'apres la revelation')
+
+  // Meme parcours en anglais : textes plus longs, memes bornes.
+  await page.getByTestId('lang-toggle').click()
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en')
+  await expectModule3Fits(page, 'en anglais')
+  expect(problems).toEqual([])
 })

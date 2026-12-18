@@ -5,18 +5,28 @@
    * veut. Une fois J1 revele, le bouton cede la place au texte `live.reveal.done` (`role="status"`), sous le meme
    * `data-testid` ; la revelation reste jusqu'a une nouvelle graine. Le bouton est separe des controles voisins de 24 px
    * au moins (un clic accidentel gacherait le jeu) : la marge est portee par la boite, pas par les voisins.
+   * Le bouton disparait a la revelation : le focus passe sur le texte qui prend sa place (`tabindex="-1"`, jamais un arret de
+   * tabulation), pour qu'un apprenant au clavier ne reparte pas du haut de la page.
    */
+  import { tick } from 'svelte'
   import { live, revealLive } from '../state/live.svelte'
   import { t } from '../state/locale.svelte'
 
   let { testid }: { testid: 'lv-reveal-obs' | 'lv-reveal-play' } = $props()
+  let done: HTMLElement | undefined = $state()
+
+  async function reveal(): Promise<void> {
+    revealLive()
+    await tick()
+    done?.focus()
+  }
 </script>
 
 <div class="reveal">
   {#if live.revealed}
-    <p class="done" role="status" data-testid={testid}>{t('live.reveal.done')}</p>
+    <p class="done" role="status" tabindex="-1" bind:this={done} data-testid={testid}>{t('live.reveal.done')}</p>
   {:else}
-    <button type="button" class="btn" data-testid={testid} onclick={revealLive}>
+    <button type="button" class="btn" data-testid={testid} onclick={() => void reveal()}>
       <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
         <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" />
         <circle cx="12" cy="12" r="3" />
