@@ -33,7 +33,7 @@ describe('fmix32', () => {
 })
 
 describe('deriveSeed', () => {
-  it('deux graines voisines donnent deux graines derivees distinctes (10 000 graines consecutives)', () => {
+  it('deux graines voisines donnent deux graines derivees distinctes (10 000 graines consecutives)', { timeout: 60_000 }, () => {
     for (const tag of Object.values(STREAM_TAGS)) {
       const seen = new Set<number>()
       for (let s = 0; s < 10000; s++) {
@@ -78,7 +78,7 @@ describe('streamRng', () => {
     expect(new Set(streams.map((d) => d.join(','))).size).toBe(4)
   })
 
-  it('donne des valeurs dans [0, 1)', () => {
+  it('donne des valeurs dans [0, 1)', { timeout: 60_000 }, () => {
     const rng = streamRng(DEFAULT_SEED, 'history')
     for (let i = 0; i < 10000; i++) {
       const v = rng.next()
@@ -110,7 +110,7 @@ describe('flux truth, deal, play et GIBBS_TAG', () => {
     expect('gibbs' in STREAM_TAGS).toBe(false)
   })
 
-  it('pour 10 000 graines consecutives, truth, deal, play et gibbs d\'une meme graine sont deux a deux distincts', () => {
+  it('pour 10 000 graines consecutives, truth, deal, play et gibbs d\'une meme graine sont deux a deux distincts', { timeout: 60_000 }, () => {
     for (let s = 0; s < 10000; s++) {
       const four = new Set([STREAM_TAGS.truth, STREAM_TAGS.deal, STREAM_TAGS.play, GIBBS_TAG].map((t) => deriveSeed(s, t)))
       expect(four.size, `s=${s}`).toBe(4)

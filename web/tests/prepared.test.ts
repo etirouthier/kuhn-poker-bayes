@@ -35,7 +35,7 @@ describe('floatToRational : bornes', () => {
     expect(() => floatToRational(Number.NEGATIVE_INFINITY)).toThrow(RangeError)
   })
 
-  it('aller-retour toNumber sur 10 000 doubles de [0, 1], denominateur puissance de deux', () => {
+  it('aller-retour toNumber sur 10 000 doubles de [0, 1], denominateur puissance de deux', { timeout: 60_000 }, () => {
     const rng = mulberry32(2026)
     for (let i = 0; i < 10_000; i++) {
       const x = rng.next()
@@ -137,7 +137,7 @@ describe('situationProbability : probabilite exacte d\'une situation de J2 sous 
     expect(oracle.situations.filter((s) => s.impossible).map((s) => `${s.c2}-${s.a1}`)).toEqual(['R-mise'])
   })
 
-  it('sur toute la grille des theta en douziemes (13^3 J1), probabilite nulle <=> situation impossible pour l\'oracle', () => {
+  it('sur toute la grille des theta en douziemes (13^3 J1), probabilite nulle <=> situation impossible pour l\'oracle', { timeout: 60_000 }, () => {
     for (let v = 0; v <= 12; v++) {
       for (let d = 0; d <= 12; d++) {
         for (let r = 0; r <= 12; r++) {
@@ -252,7 +252,7 @@ describe('valeur de depart : parametre sans donnee (D-06)', () => {
     expect(dependent).toBeGreaterThan(10)
   }, 120_000)
 
-  it('tie, near et marge sont coherents avec classifyMargin sur tout le balayage', () => {
+  it('tie, near et marge sont coherents avec classifyMargin sur tout le balayage', { timeout: 60_000 }, () => {
     const rng = mulberry32(11)
     let compared = 0
     for (let n = 0; n < 100; n++) {

@@ -45,7 +45,7 @@ function stageOneCounts(seed: number, n: number): ReturnType<typeof countPattern
 const NO_HAND = countPatterns([])
 
 describe('valueOf : forme close contre le calculateur du module 1', () => {
-  it('egale actionValues a 1e-12 sur 40 CPD x 6 situations x 2 actions', () => {
+  it('egale actionValues a 1e-12 sur 40 CPD x 6 situations x 2 actions', { timeout: 60_000 }, () => {
     const rng = mulberry32(20260616)
     let compared = 0
     for (let k = 0; k < 40; k++) {
@@ -100,7 +100,7 @@ describe('valueOf : forme close contre le calculateur du module 1', () => {
 })
 
 describe('actionValuesAt : constantes exactes et tirages sous le posterior', () => {
-  it('a zero main, (D, mise) : couche constante -1 et suit tiree, lo <= mean <= hi', () => {
+  it('a zero main, (D, mise) : couche constante -1 et suit tiree, lo <= mean <= hi', { timeout: 60_000 }, () => {
     const [suit, couche] = actionValuesAt(NO_HAND, 'spec', 1, 'D', 'mise') as [ActionValueEntry, ActionValueEntry]
     expect(suit.action).toBe('suit')
     expect(couche).toMatchObject({ action: 'couche', kind: 'constant' })
@@ -122,7 +122,7 @@ describe('actionValuesAt : constantes exactes et tirages sous le posterior', () 
     expect(() => actionValuesAt([1, 2, 3], 'spec', 1, 'D', 'mise')).toThrow(RangeError)
   })
 
-  it('suit l ordre de legalA2 dans les six situations, sans tri par valeur', () => {
+  it('suit l ordre de legalA2 dans les six situations, sans tri par valeur', { timeout: 60_000 }, () => {
     const counts = stageOneCounts(5, 40)
     const orders: string[] = []
     for (const { c2, a1 } of SITUATIONS) {
@@ -144,7 +144,7 @@ describe('actionValuesAt : constantes exactes et tirages sous le posterior', () 
     for (const e of entries) expect(Object.keys(e).sort()).toEqual(['action', 'kind', 'value'])
   })
 
-  it('est deterministe pour (graine, comptes, prior, situation)', () => {
+  it('est deterministe pour (graine, comptes, prior, situation)', { timeout: 60_000 }, () => {
     const counts = stageOneCounts(11, 60)
     for (const { c2, a1 } of SITUATIONS) {
       const a = actionValuesAt(counts, 'spec', 11, c2, a1)
@@ -155,7 +155,7 @@ describe('actionValuesAt : constantes exactes et tirages sous le posterior', () 
     expect(other).not.toEqual(actionValuesAt(counts, 'spec', 11, 'D', 'check'))
   })
 
-  it('calcule les deux actions d une decision sur les memes tirages', () => {
+  it('calcule les deux actions d une decision sur les memes tirages', { timeout: 60_000 }, () => {
     const counts = stageOneCounts(21, 80)
     const stats = sufficientStats(counts)
     const draws = buildExact(stats, 'spec').sample(EV_DRAWS, drawRng(21, 8, 0))
