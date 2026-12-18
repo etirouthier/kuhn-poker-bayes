@@ -60,6 +60,8 @@ export const HAND_AXIS_STEPS = [25, 50, 100, 200, 500] as const
  * the steps follow the 1-2-5 pattern without end: 1 000, 2 000, 5 000, 10 000, 20 000, ...
  */
 export function handAxisMax(position: number): number {
+  // NaN makes every comparison below false and the decade loop never exits; Infinity would have no finite answer.
+  if (!Number.isFinite(position)) throw new RangeError(`handAxisMax: position finie attendue, recu ${position}`)
   const target = Math.max(position, 1)
   for (const step of HAND_AXIS_STEPS) if (step >= target) return step
   for (let decade = 1000; ; decade *= 10) {

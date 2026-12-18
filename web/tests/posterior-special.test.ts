@@ -119,6 +119,14 @@ describe('constantes', () => {
     expect(handAxisMax(10001)).toBe(20000)
     expect(handAxisMax(50001)).toBe(100000)
   })
+
+  it('WR-A01 : une position non finie leve une RangeError au lieu de boucler sans fin', () => {
+    expect(() => handAxisMax(Number.NaN)).toThrow(RangeError)
+    expect(() => handAxisMax(Number.POSITIVE_INFINITY)).toThrow(RangeError)
+    expect(() => handAxisMax(Number.NEGATIVE_INFINITY)).toThrow(RangeError)
+    expect(() => handAxisMax(undefined as unknown as number)).toThrow(RangeError)
+    expect(handAxisMax(-3)).toBe(25)
+  })
 })
 
 describe('lf et lBeta', () => {
