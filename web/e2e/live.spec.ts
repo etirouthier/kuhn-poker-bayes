@@ -195,7 +195,8 @@ test('arreter un saut de 100 sous processeur ralenti : la position reste a une m
   await expect(section.locator('#live-observation')).toHaveAttribute('aria-busy', 'true')
   expect(Number(await progress.getAttribute('max'))).toBeGreaterThan(0)
   // L'attente n'est pas un gel : la page repond et le bouton d'arret est la.
-  await section.getByTestId('lv-cancel').click({ timeout: 60_000 })
+  // noWaitAfter : sous 20x, le fil principal sature retarde l'attente de navigation qui suit le clic (mobile).
+  await section.getByTestId('lv-cancel').click({ timeout: 60_000, noWaitAfter: true })
   await expect(section.getByTestId('lv-cancel')).toHaveCount(0, { timeout: 60_000 })
   const step = Number(await section.getByTestId('lv-controls').getAttribute('data-step'))
   expect(step).toBeGreaterThanOrEqual(300)
