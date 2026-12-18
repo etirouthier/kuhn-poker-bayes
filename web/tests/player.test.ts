@@ -421,6 +421,29 @@ describe('lecteur avec porte : une position non prete n\'est jamais affichee', (
     expect(player.waiting).toBe(false)
   })
 
+  it('CR-B01 : une cible en attente puis le verrou : settle ne deplace plus le lecteur et abandonTarget l\'efface', () => {
+    const { player, state } = makeGated(12, 3)
+    player.goto(9)
+    expect(player.waiting).toBe(true)
+    state.frozen = true
+    state.upTo = 9
+    player.settle()
+    expect(player.step).toBe(0)
+    expect(player.waiting).toBe(false)
+    state.frozen = false
+    player.goto(9)
+    expect(player.waiting).toBe(false)
+    player.reset()
+    state.upTo = 3
+    player.goto(11)
+    expect(player.waiting).toBe(true)
+    player.abandonTarget()
+    expect(player.waiting).toBe(false)
+    state.upTo = 11
+    player.settle()
+    expect(player.step).toBe(0)
+  })
+
   it('verrou : suivant, precedent, goto, remise a zero et lecture sont refuses, la pause reste possible', () => {
     const { player, state, clock } = makeGated(12, 8)
     player.goto(5)

@@ -22,7 +22,15 @@
     entry,
     disabled,
     onplay,
-  }: { action: A2; entry: ActionValueEntry | null; disabled: boolean; onplay: (action: A2) => void } = $props()
+    onrefuse,
+  }: {
+    action: A2
+    entry: ActionValueEntry | null
+    disabled: boolean
+    onplay: (action: A2) => void
+    /** Appele quand le bouton est presse alors qu'il est refuse (`aria-disabled`) : le parent dit pourquoi. */
+    onrefuse?: () => void
+  } = $props()
 
   const level = $derived(formatLevel(CREDIBLE_LEVEL, locale.lang))
   const word = $derived(t(`action.${action}`))
@@ -69,6 +77,7 @@
     aria-disabled={disabled ? 'true' : undefined}
     onclick={() => {
       if (!disabled) onplay(action)
+      else onrefuse?.()
     }}
   >
     {t('live.ev.play', { action: word })}

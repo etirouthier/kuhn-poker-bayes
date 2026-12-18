@@ -364,6 +364,37 @@ describe('verrou de la partie (D-19)', () => {
     expect(livePlayer.step).toBe(0)
   })
 
+  it('CR-B01 : verrouiller pendant un saut annule le calcul et abandonne la cible, le lecteur ne bouge plus', async () => {
+    resetLive({ engine: fastEngine(), io: testIo((batch) => (batch === 2 ? lockLive() : undefined)) })
+    await requestPosition(10)
+    livePlayer.goto(6)
+    expect(livePlayer.step).toBe(6)
+    livePlayer.goto(200)
+    expect(livePlayer.waiting).toBe(true)
+    await requestPosition(200)
+    expect(live.locked).toBe(true)
+    expect(live.busy).toBe(false)
+    expect(live.computed).toBeLessThan(200)
+    // Le lecteur reste a la position figee par la premiere decision, et n'attend plus rien.
+    expect(livePlayer.step).toBe(6)
+    expect(livePlayer.waiting).toBe(false)
+    // Un calcul arrete par le verrou n'est pas un « calcul arrete » par l'apprenant.
+    expect(live.stopped).toBe(false)
+  }, 60_000)
+
+  it('CR-B01 : un verrou pose juste apres la demande d\'un pas efface la cible : le pas demande n\'est jamais affiche', async () => {
+    resetLive({ engine: fastEngine(), io: testIo() })
+    await requestPosition(3)
+    livePlayer.goto(3)
+    livePlayer.next()
+    expect(livePlayer.waiting).toBe(true)
+    lockLive()
+    expect(livePlayer.waiting).toBe(false)
+    await requestPosition(4)
+    expect(livePlayer.step).toBe(3)
+    expect(livePlayer.waiting).toBe(false)
+  })
+
   it('verrouiller coupe une lecture en cours', async () => {
     resetLive({ io: testIo() })
     await requestPosition(5)

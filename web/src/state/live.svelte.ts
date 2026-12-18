@@ -297,11 +297,12 @@ async function drive(): Promise<void> {
   // La cible est consommee : un calcul arrete ne reprend pas tout seul au prochain pas.
   runTarget = 0
   running = null
-  // Le lecteur se place sur la derniere main calculee (calcul termine, arrete ou en erreur), puis on annonce.
-  livePlayer.settle()
+  // Le lecteur se place sur la derniere main calculee (calcul termine, arrete ou en erreur), puis on annonce. Une partie
+  // commencee (verrou) fige la position : le lecteur ne bouge pas, le calcul abandonne a la premiere decision se tait.
+  if (!live.locked) livePlayer.settle()
   if (failure === null) noteShownPosition(livePlayer.step)
   if (failure !== null) fail(failure.error)
-  else if (cancelled) {
+  else if (cancelled && !live.locked) {
     live.stopped = true
     announceLive(t('live.obs.stopped', { k: formatCount(keptPosition(), locale.lang) }))
   }
@@ -383,10 +384,15 @@ export function setLiveSeed(seed: number): boolean {
   return true
 }
 
-/** Fige le lecteur et les reglages (D-19) : pose par la premiere decision de l'etape 2. Coupe une lecture en cours. */
+/**
+ * Fige le lecteur et les reglages (D-19) : pose par la premiere decision de l'etape 2. Coupe une lecture en cours, annule le
+ * calcul de l'etape 1 encore en attente et abandonne la cible du lecteur : le posterior de depart de la partie ne bouge plus.
+ */
 export function lockLive(): void {
   live.locked = true
+  cancelLiveCompute()
   livePlayer.pause()
+  livePlayer.abandonTarget()
 }
 
 export function unlockLive(): void {

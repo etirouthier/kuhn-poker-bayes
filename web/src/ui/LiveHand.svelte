@@ -12,6 +12,7 @@
   import { Rational } from '../core/num/rational'
   import type { A2 } from '../core/kuhn/payoff'
   import { CREDIBLE_LEVEL } from '../core/posterior/constants'
+  import { announceLive, live } from '../state/live.svelte'
   import { cumulativeGains, currentValues, decide, nextHand, play, postHands, restartGame } from '../state/liveplay.svelte'
   import { locale, t } from '../state/locale.svelte'
   import ActionIntervals from './ActionIntervals.svelte'
@@ -29,6 +30,16 @@
   /** Un calcul en erreur n'empeche pas de jouer : la decision ne depend pas des valeurs. */
   const ready = $derived(values !== null || play.error !== null)
   const deciding = $derived(play.phase === 'deciding')
+  /**
+   * Un calcul de l'etape 1 (saut du lecteur) encore en cours refuse la decision : la premiere decision fige le posterior de
+   * depart, qui doit etre celui de la position affichee et non celui d'un calcul a moitie fait (CR-B01).
+   */
+  const blocked = $derived(live.busy)
+
+  /** Le bouton refuse est presse : on dit pourquoi, avec le texte du calcul en cours (`live.busy`). */
+  function refuse(): void {
+    if (blocked) announceLive(t('live.busy', { k: formatCount(live.target, lang) }))
+  }
 
   const resultKey = $derived.by(() => {
     if (last === null || current === null) return null
@@ -163,8 +174,9 @@
         <ActionValueCard
           {action}
           entry={values?.find((entry) => entry.action === action) ?? null}
-          disabled={!deciding || !ready}
+          disabled={!deciding || !ready || blocked}
           onplay={choose}
+          onrefuse={refuse}
         />
       {/each}
     </div>

@@ -1,6 +1,7 @@
 import { expect, test, type Locator } from '@playwright/test'
 import { en } from '../src/i18n/en'
 import { fr } from '../src/i18n/fr'
+import { slowCpu } from './slow-cpu'
 
 // Module 3, section #jouer-j2 (etape 2) : jouer J2 contre le J1 cache. Les textes viennent des dictionnaires ; aucun nombre du jeu
 // n'est ecrit en dur : les gains se lisent dans les attributs data-value, la position dans data-step du lecteur de l'etape 1.
@@ -59,6 +60,25 @@ test('a l\'ouverture : la premiere main est distribuee, deux actions, le siege d
   await expect(section.getByTestId('lv-gain-empty')).toBeVisible()
   await expect(section.getByTestId('lv-hand-result')).toHaveCount(0)
   await expect(section.getByTestId('lv-next-hand')).toHaveCount(0)
+})
+
+test('CR-B01 : pendant un saut de l\'etape 1, les actions sont refusees (aria-disabled, annonce) et aucune main ne se joue', async ({ page }) => {
+  test.setTimeout(180_000)
+  await page.goto('./')
+  const section = page.locator('#jouer-j2')
+  const observe = page.locator('#apprentissage')
+  await valuesReady(section)
+  await slowCpu(page, 20)
+  await observe.getByTestId('lv-jump-100').click({ noWaitAfter: true })
+  await expect(observe.getByTestId('lv-busy')).toBeVisible({ timeout: 60_000 })
+  const first = actionButtons(section).first()
+  await expect(first).toHaveAttribute('aria-disabled', 'true')
+  await first.click({ force: true, noWaitAfter: true })
+  // Le refus est annonce avec le texte du calcul en cours, et la main n'est pas jouee.
+  await expect(observe.getByTestId('lv-status')).toHaveText(fr['live.busy'].replace('{k}', '100'), { timeout: 60_000 })
+  await expect(section.getByTestId('lv-hand-result')).toHaveCount(0)
+  await observe.getByTestId('lv-cancel').click({ timeout: 60_000, noWaitAfter: true })
+  await expect(observe.getByTestId('lv-busy')).toHaveCount(0, { timeout: 60_000 })
 })
 
 test('jouer une action : resultat, gain entier, focus sur « Main suivante », le lecteur de l\'etape 1 est fige', async ({ page }) => {

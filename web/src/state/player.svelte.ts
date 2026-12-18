@@ -63,8 +63,10 @@ export type Player = {
    * et renvoie true. Le premier appel memorise la cle sans rien toucher.
    */
   syncSituation(key: string): boolean
-  /** Va a la plus grande position prete avant la cible en attente et cesse d'attendre. Sans cible : ne fait rien. */
+  /** Va a la plus grande position prete avant la cible en attente et cesse d'attendre. Sans cible : ne fait rien ; fige : abandonne la cible. */
   settle(): void
+  /** Oublie la cible en attente sans bouger : la position affichee reste celle d'avant la demande (le verrou de la partie s'en sert). */
+  abandonTarget(): void
 }
 
 const defaultTimers: Timers = {
@@ -254,8 +256,14 @@ export function createPlayer(total: () => number, timers: Timers = defaultTimers
       emit('auto-reset')
       return true
     },
+    abandonTarget,
     settle() {
       if (gate === undefined || target === null) return
+      // Une partie commencee fige la position : le calcul qui s'acheve ne deplace plus le lecteur (D-12, D-19).
+      if (isFrozen()) {
+        abandonTarget()
+        return
+      }
       // Les positions pretes forment un prefixe : recherche dichotomique de la plus grande avant la cible.
       let low = clamp(raw)
       let high = clamp(target)
