@@ -122,8 +122,11 @@ function normalQuantile(p: number): number {
   return lower ? -z : z
 }
 
-/** Keeps the heaviest components: the lightest ones, of cumulative mass below QUANTILE_MASS_EPS, are dropped. */
-function pruned(m: BetaMixture): BetaMixture {
+/**
+ * Keeps the heaviest components: the lightest ones, of cumulative mass below QUANTILE_MASS_EPS, are dropped and the rest is
+ * renormalised. Used before the quantile search and before a density sweep (`mixPdf` costs one Beta density per component).
+ */
+export function pruned(m: BetaMixture): BetaMixture {
   const n = m.w.length
   const order = Array.from({ length: n }, (_, i) => i).sort((i, j) => m.w[i] - m.w[j])
   let dropped = 0

@@ -9,8 +9,16 @@ export type Method = 'exact' | 'gibbs' | 'sampled'
 
 /**
  * Largest number of aggregated states (product S1 x S4 of the two tables) the exact posterior may enumerate.
- * Measured: build 40 ms + summary 11 ms at 1.0e6 states; +100 hands cost 3.3 to 3.8 s in the worst case;
- * under Nash the switch to Gibbs happens around hand 364 to 397 (04-RESEARCH Q1, D-07).
+ * Measured in the phase-4 review fix (dev container, vitest, three runs each; summary = 12 quantiles + 6 densities):
+ *   - balanced game (hidden hands spread over J2's three cards, as under Nash), 1.1e6 states: build 120-125 ms,
+ *     summary 35-100 ms; the marginals have 1 200 to 1 600 components;
+ *   - skewed game (one J2 card carries nearly all hidden hands), 0.98e6 to 1.0e6 states: build 130-180 ms, summary
+ *     0.7 to 1.1 s, because the marginal of the dominant card has 5e4 to 1e5 components that every quantile and
+ *     every density point walks (pruning the light components before the density saves 15 to 20 %).
+ * The earlier figure "build 40 ms + summary 11 ms" held for a balanced game only. `typeTable` is linear in the
+ * state count (it visits only the reachable cells): 20 000 hands of one type build in about 20 ms.
+ * +100 hands cost 3.3 to 3.8 s in the worst case; under Nash the switch to Gibbs happens around hand 364 to
+ * 397 (04-RESEARCH Q1, D-07).
  */
 export const EXACT_BUDGET = 1_000_000
 

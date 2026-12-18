@@ -57,8 +57,10 @@ export function typeTable(n: Counts3): TypeTable {
   const m0s: number[] = []
   const m1s: number[] = []
   const lms: number[] = []
-  for (let m0 = 0; m0 <= total; m0++) {
-    for (let m1 = 0; m0 + m1 <= total; m1++) {
+  // Only the reachable cells are visited: for each m0 the admissible m1 form the interval of `stateCountOf`, so the cost is
+  // proportional to the number of states, not to total^2 (a game with one dominant hidden type stays cheap).
+  for (let m0 = 0; m0 <= n1 + n2; m0++) {
+    for (let m1 = Math.max(0, n2 - m0); m1 <= Math.min(n0 + n2, total - m0); m1++) {
       const lo = Math.max(0, m0 - n1, n2 - m1)
       const hi = Math.min(n2, m0, n0 + n2 - m1)
       if (lo > hi) continue

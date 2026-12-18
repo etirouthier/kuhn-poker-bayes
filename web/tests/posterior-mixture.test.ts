@@ -7,10 +7,10 @@ import { Rational } from '../src/core/num/rational'
 import { drawRng, mulberry32, streamRng, type Rng } from '../src/core/rng'
 import { DENSITY_POINTS, EXACT_BUDGET } from '../src/core/posterior/constants'
 import { PosteriorError } from '../src/core/posterior/error'
-import { buildExact, exactStateCount } from '../src/core/posterior/mixture'
+import { buildExact, exactStateCount, typeTable } from '../src/core/posterior/mixture'
 import { posteriorAt, priorDensity, densityGrid } from '../src/core/posterior/posterior'
 import { PARAM_IDS, PRIORS, PRIOR_IDS, type PriorId } from '../src/core/posterior/priors'
-import { betaCdf, lBeta, mixCdf, mixMean, mixQuantile, type BetaMixture } from '../src/core/posterior/special'
+import { betaCdf, lBeta, mixCdf, mixMean, mixPdf, mixQuantile, pruned, type BetaMixture } from '../src/core/posterior/special'
 import { addCounts, sufficientStats } from '../src/core/posterior/stats'
 
 // Heavy tests carry an explicit per-test timeout (third argument, in ms): vitest runs files in parallel and
@@ -404,5 +404,85 @@ describe('posterior exact : cout de la construction a environ 1e6 etats', () => 
       best = Math.min(best, performance.now() - t0)
     }
     expect(best, `meilleur temps ${best} ms`).toBeLessThan(1500)
+  }, 30_000)
+})
+
+describe('WR-A02 : typeTable ne parcourt que les cellules atteignables', () => {
+  /** Reference : enumeration de toutes les repartitions (k0, k1, k2), regroupees par etat (m0, m1). */
+  function referenceTable(n: readonly [number, number, number]): { m0: number; m1: number; lm: number }[] {
+    const choose = (a: number, k: number): number => {
+      let c = 1
+      for (let i = 1; i <= k; i++) c = (c * (a - k + i)) / i
+      return c
+    }
+    const bins = new Map<string, { m0: number; m1: number; w: number }>()
+    for (let k0 = 0; k0 <= n[0]; k0++) {
+      for (let k1 = 0; k1 <= n[1]; k1++) {
+        for (let k2 = 0; k2 <= n[2]; k2++) {
+          const m0 = k1 + k2
+          const m1 = k0 + (n[2] - k2)
+          const key = `${m0},${m1}`
+          const w = choose(n[0], k0) * choose(n[1], k1) * choose(n[2], k2)
+          const bin = bins.get(key)
+          if (bin === undefined) bins.set(key, { m0, m1, w })
+          else bin.w += w
+        }
+      }
+    }
+    return [...bins.values()].sort((a, b) => a.m0 - b.m0 || a.m1 - b.m1).map((b) => ({ m0: b.m0, m1: b.m1, lm: Math.log(b.w) }))
+  }
+
+  const CASES: [number, number, number][] = [
+    [0, 0, 0],
+    [5, 0, 0],
+    [0, 7, 0],
+    [0, 0, 6],
+    [3, 4, 5],
+    [6, 1, 2],
+    [1, 6, 3],
+    [2, 2, 8],
+  ]
+
+  it.each(CASES)('n = [%i, %i, %i] : memes etats, meme ordre, memes multiplicites que l\'enumeration', (...n) => {
+    const table = typeTable(n)
+    const reference = referenceTable(n)
+    expect(table.size).toBe(reference.length)
+    for (let i = 0; i < table.size; i++) {
+      expect([table.m0[i], table.m1[i]]).toEqual([reference[i]!.m0, reference[i]!.m1])
+      expect(table.lm[i]).toBeCloseTo(reference[i]!.lm, 10)
+    }
+  })
+
+  it('un type unique de 20 000 mains : le meilleur de trois constructions dure moins de 500 ms (cout lineaire, pas quadratique)', () => {
+    for (const n of [[20_000, 0, 0], [0, 0, 20_000]] as [number, number, number][]) {
+      let best = Infinity
+      let size = 0
+      for (let i = 0; i < 3; i++) {
+        const t0 = performance.now()
+        size = typeTable(n).size
+        best = Math.min(best, performance.now() - t0)
+      }
+      expect(size).toBe(20_001)
+      expect(best, `meilleur temps ${best} ms pour ${JSON.stringify(n)}`).toBeLessThan(500)
+    }
+  }, 60_000)
+
+  it('elaguer avant la densite ne change aucune ordonnee de plus de 1e-12 en relatif (la masse retiree est < 1e-13)', () => {
+    const stats = {
+      ...sufficientStats(countPatterns([])),
+      n1: [300, 0, 0] as [number, number, number],
+      n4: [0, 120, 0] as [number, number, number],
+    }
+    const built = buildExact(stats, 'spec')
+    const xs = densityGrid()
+    for (const p of PARAM_IDS) {
+      const full = built.marginal(p)
+      const light = pruned(full)
+      expect(light.w.length).toBeLessThanOrEqual(full.w.length)
+      for (const x of xs) {
+        const exact = mixPdf(full, x)
+        expect(Math.abs(mixPdf(light, x) - exact)).toBeLessThanOrEqual(1e-12 * Math.max(1, exact))
+      }
+    }
   }, 30_000)
 })

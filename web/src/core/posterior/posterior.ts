@@ -13,7 +13,7 @@ import { PosteriorError } from './error'
 import { gibbsPosterior } from './gibbs'
 import { buildExact, exactStateCount } from './mixture'
 import { PARAM_IDS, PRIORS, type PriorId } from './priors'
-import { betaPdf, mixMean, mixPdf, mixQuantile, type BetaMixture } from './special'
+import { betaPdf, mixMean, mixPdf, mixQuantile, pruned, type BetaMixture } from './special'
 import { sufficientStats } from './stats'
 
 export { PosteriorError }
@@ -87,7 +87,9 @@ export function posteriorAt(counts: PatternCounts, prior: PriorId, seed: number)
   for (const p of PARAM_IDS) {
     const m = exact.marginal(p)
     const xs = densityGrid()
-    params[p] = { ...summary(m), density: { xs, ys: Float64Array.from(xs, (x) => mixPdf(m, x)), steps: false } }
+    // The density sweep costs components x grid points: drop the components of negligible mass first (as the quantiles do).
+    const light = pruned(m)
+    params[p] = { ...summary(m), density: { xs, ys: Float64Array.from(xs, (x) => mixPdf(light, x)), steps: false } }
   }
   return { method: 'exact', hands: stats.hands, components: exact.states, chains: null, iters: null, burn: null, diag: null, params }
 }
