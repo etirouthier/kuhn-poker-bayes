@@ -61,7 +61,7 @@ Requirements for initial release. Each maps to roadmap phases.
 - [ ] **LIVE-07**: Des agents jouent avec cinq stratégies : glouton plug-in, glouton bayésien (prédictif), ε-glouton, Thompson, valeur de l'information avec horizon explicite
 - [ ] **LIVE-08**: Un panneau explique pourquoi chaque agent a choisi son action à la main courante
 - [ ] **LIVE-09**: L'apprenant compare son gain cumulé et son regret pseudo-espéré à ceux des agents, sur les mêmes donnes et le même J1, et en moyenne sur de nombreux J1 tirés (avec bandes)
-- [ ] **LIVE-10**: Un indicateur signale un paramètre qui ne peut pas être appris avec la stratégie courante (ex. φ quand J2 ne mise jamais après un check)
+- [x] **LIVE-10**: Un indicateur signale un paramètre qui ne peut pas être appris avec la stratégie courante (ex. φ quand J2 ne mise jamais après un check)
 
 ## v2 Requirements
 
@@ -145,7 +145,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | LIVE-07 | Phase 5 | Pending |
 | LIVE-08 | Phase 5 | Pending |
 | LIVE-09 | Phase 5 | Pending |
-| LIVE-10 | Phase 4 | Pending |
+| LIVE-10 | Phase 4 | Complete |
 
 **Coverage:**
 - v1 requirements: 41 total
