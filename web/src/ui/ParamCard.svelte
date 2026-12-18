@@ -30,6 +30,7 @@
     testidPrefix = 'lv',
     bands,
     stageStart,
+    failed = false,
   }: {
     param: ParamName
     result: PosteriorResult | null
@@ -46,6 +47,8 @@
     bands?: boolean
     /** Debut de l'etape 2 sur l'axe des mains, transmis a la bande. */
     stageStart?: number
+    /** Le calcul du posterior a echoue : l'erreur remplace « calcul en cours » (WR-B04). */
+    failed?: boolean
   } = $props()
 
   const lang = $derived(locale.lang)
@@ -66,7 +69,7 @@
     <span class="label">{t(kind === 'bet' ? 'est.param.bet' : 'est.param.call', { card: t(`card.${card}.name`) })}</span>
   </h4>
 
-  <PosteriorDensity {param} {result} position={at} {testidPrefix} />
+  <PosteriorDensity {param} {result} position={at} {testidPrefix} {failed} />
 
   {#if showBands}
     <PosteriorBand {param} {series} position={at} {testidPrefix} {stageStart} />

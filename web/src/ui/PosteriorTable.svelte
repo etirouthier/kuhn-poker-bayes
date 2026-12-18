@@ -38,6 +38,7 @@
     scope = 'obs',
     result: resultProp,
     hands,
+    failed = false,
   }: {
     /** Prefixe des `data-testid` : `lv` (etape 1) ou `lv-s2` (posterior compact de l'etape 2). */
     testidPrefix?: 'lv' | 'lv-s2'
@@ -49,6 +50,8 @@
     result?: PosteriorResult | null
     /** Nombre de mains du posterior montre ; par defaut, la position du lecteur de l'etape 1. */
     hands?: number
+    /** Le calcul du posterior a echoue : l'erreur remplace « calcul en cours » dans les cellules (WR-B04). */
+    failed?: boolean
   } = $props()
 
   const k = $derived(hands ?? livePlayer.step)
@@ -128,7 +131,7 @@
               </span>
             </td>
             {#if result === null || p === null}
-              <td colspan="3" class="busy">{t('live.busy', { k: kk })}</td>
+              <td colspan="3" class="busy">{failed ? t('live.err.compute', { k: kk }) : t('live.busy', { k: kk })}</td>
             {:else}
               <td class="focal">
                 <PosteriorNumber value={p.mean} method={result.method} testid={`${testidPrefix}-post-${row.id}-mean`} />

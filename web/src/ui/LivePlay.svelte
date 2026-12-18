@@ -19,6 +19,7 @@
     playBandPoints,
     playLearning,
     postHands,
+    posteriorFailed,
     syncPlay,
   } from '../state/liveplay.svelte'
   import { locale, t } from '../state/locale.svelte'
@@ -43,6 +44,8 @@
   /** Posterior de toutes les mains vues (celui de la prochaine main) et son nombre de mains ; `null` tant qu'il se calcule. */
   const posterior = $derived(currentPosterior())
   const hands = $derived(postHands())
+  /** Le calcul du posterior de la situation courante a echoue : l'erreur remplace « calcul en cours » (WR-B04). */
+  const failed = $derived(posteriorFailed())
   /** Indicateur d'apprentissage calcule sur les seules mains jouees par l'apprenant (LIVE-10). */
   const learn = $derived(playLearning())
   /** Points des six bandes pour les mains de la partie, a la suite de ceux de l'etape 1 ; un resume par main terminee. */
@@ -76,10 +79,14 @@
       result={posterior}
       {hands}
       busy={play.busy}
+      {failed}
       extraSeries={extra}
       stageStart={live.position}
     />
-    <PosteriorTable testidPrefix="lv-s2" scope="play" {learn} result={posterior} {hands} />
+    {#if play.bandsError !== null}
+      <p class="error" role="alert" data-testid="lv-play-bands-error">{t('live.err.compute', { k: formatCount(play.bandsError.hand, lang) })}</p>
+    {/if}
+    <PosteriorTable testidPrefix="lv-s2" scope="play" {learn} result={posterior} {hands} {failed} />
   </section>
 
   <section id="live-gain" class="sub" aria-labelledby="live-gain-title" data-testid="lv-gain">
@@ -155,6 +162,13 @@
   }
   .empty p {
     margin: 0;
+  }
+  .error {
+    margin: var(--space-md) 0 0;
+    padding: var(--space-sm) var(--space-md);
+    border: 2px solid var(--warning-border);
+    border-radius: var(--radius-card);
+    background: var(--warning-soft);
   }
   .gain-lead {
     margin: 0 0 var(--space-md);

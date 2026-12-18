@@ -27,6 +27,7 @@
     hands,
     stageStart,
     busy,
+    failed = false,
   }: {
     compact?: boolean
     extraSeries?: Partial<Record<ParamName, readonly BandPoint[]>>
@@ -42,6 +43,8 @@
     stageStart?: number
     /** Calcul en cours ; par defaut, celui de l'etape 1. */
     busy?: boolean
+    /** Le calcul du posterior a echoue : chaque carte montre l'erreur au lieu de « calcul en cours » (WR-B04). */
+    failed?: boolean
   } = $props()
 
   const stageOne = $derived(livePlayer.step)
@@ -83,6 +86,7 @@
         {position}
         {testidPrefix}
         {stageStart}
+        {failed}
       />
     {/each}
   </div>

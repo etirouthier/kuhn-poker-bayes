@@ -23,6 +23,7 @@ import {
 import {
   currentPosterior,
   currentValues,
+  posteriorFailed,
   cumulativeGains,
   decide,
   learnerGains,
@@ -296,5 +297,32 @@ describe('erreurs du moteur : rangees, jamais rejetees', () => {
     expect(play.busy).toBe(false)
     expect(currentValues()).toBeNull()
     expect(liveStatus.text).toBe(fr['live.err.compute'].replace('{k}', String(play.hand)))
+  })
+})
+
+describe('WR-B04 : une erreur du posterior de l\'etape 2 est un etat d\'erreur, pas un calcul sans fin', () => {
+  it('un posterior en erreur : posteriorFailed vrai, currentPosterior nul, play.error pose, aucun calcul en cours', async () => {
+    await playReady()
+    expect(posteriorFailed()).toBe(false)
+    live.prior = 'inconnu' as PriorId
+    syncPlay()
+    await playReady()
+    expect(currentPosterior()).toBeNull()
+    expect(play.busy).toBe(false)
+    expect(play.error).not.toBeNull()
+    expect(posteriorFailed()).toBe(true)
+  })
+
+  it('une situation nouvelle (prior valide) efface l\'etat d\'erreur : posteriorFailed redevient faux', async () => {
+    live.prior = 'inconnu' as PriorId
+    syncPlay()
+    await playReady()
+    expect(posteriorFailed()).toBe(true)
+    live.prior = 'spec'
+    syncPlay()
+    await playReady()
+    expect(posteriorFailed()).toBe(false)
+    expect(currentPosterior()).not.toBeNull()
+    expect(play.error).toBeNull()
   })
 })

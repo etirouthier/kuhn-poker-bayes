@@ -54,6 +54,8 @@ const defaults = () => ({
   /** Vrai tant qu'un calcul (valeurs de la main en cours) est en attente ou en cours. */
   busy: false,
   error: null as { hand: number } | null,
+  /** Panne du seul remplissage des bandes (un point manquant) : le posterior de la prochaine main, lui, est affiche. */
+  bandsError: null as { hand: number } | null,
   /** Vrai des la premiere decision : le lecteur et les reglages de l'etape 1 sont figes. */
   started: false,
   /** Numero de la donne (augmente a chaque distribution) : fait partie de la cle de situation des valeurs. */
@@ -172,6 +174,14 @@ export function currentValues(): ActionValueEntry[] | null {
 }
 
 /**
+ * Vrai quand le calcul du posterior de la situation courante a echoue : l'affichage montre alors l'erreur (`play.error`), pas
+ * « calcul en cours ». Faux tant qu'il se calcule ou que sa situation a change (WR-B04).
+ */
+export function posteriorFailed(): boolean {
+  return posteriorKey === posteriorKeyNow() && posterior === null && play.error !== null
+}
+
+/**
  * Posterior de toutes les mains vues : l'etape 1 jusqu'a la position du lecteur, plus les mains terminees de l'etape 2. C'est
  * celui de la prochaine main. `null` tant qu'il n'est pas calcule pour la situation courante (jamais celui d'une autre).
  */
@@ -251,6 +261,12 @@ function fail(): void {
   announceLive(t('live.err.compute', { k: formatCount(play.hand, locale.lang) }))
 }
 
+/** Panne du rattrapage des bandes seul : signalee a part, le posterior deja calcule reste valable. */
+function failBands(): void {
+  play.bandsError = { hand: play.hand }
+  announceLive(t('live.err.compute', { k: formatCount(play.hand, locale.lang) }))
+}
+
 /**
  * Lance le calcul des valeurs (si `needValues`) puis du posterior (si `needPosterior`), chacun dans sa tache differee : les
  * valeurs s'affichent avant que le posterior soit pret. Les entrees sont figees au lancement ; la cle dit pour quelle
@@ -266,6 +282,7 @@ function startCompute(vKey: string, pKey: string, needValues: boolean, needPoste
   running = { gen: g, vKey, pKey, promise }
   play.busy = true
   play.error = null
+  play.bandsError = null
   const prior = live.prior
   const seed = live.seed
   const startK = live.position
@@ -287,14 +304,22 @@ function startCompute(vKey: string, pKey: string, needValues: boolean, needPoste
       return
     }
     if (needPosterior) {
+      let latest: PosteriorResult | null = null
       try {
-        posterior = posteriorAt(addCounts(base, played), prior, seed)
-        recordBands(posterior, { playedHands, startK, base, prior, seed })
+        latest = posteriorAt(addCounts(base, played), prior, seed)
       } catch {
-        posterior = null
         fail()
       }
+      posterior = latest
       posteriorKey = pKey
+      // Le rattrapage des bandes a son propre essai : sa panne n'est pas celle du posterior, qui reste affiche.
+      if (latest !== null) {
+        try {
+          recordBands(latest, { playedHands, startK, base, prior, seed })
+        } catch {
+          failBands()
+        }
+      }
     }
     finish()
   }

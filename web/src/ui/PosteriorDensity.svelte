@@ -35,9 +35,12 @@
     position,
     truth,
     testidPrefix = 'lv',
+    failed = false,
   }: {
     param: ParamName
     result: PosteriorResult | null
+    /** Le calcul du posterior a echoue : le message d'erreur remplace « calcul en cours » (WR-B04). */
+    failed?: boolean
     /** Main affichee, nommee dans le titre. */
     position: number
     /** Vraie valeur imposee par l'appelant ; sinon celle du store, `null` tant que J1 n'est pas revele. */
@@ -79,7 +82,9 @@
     {#if result !== null}<MethodBadge method={result.method} />{/if}
   </figcaption>
   <p class="visually-hidden" id="{id}-alt">{t('live.density.alt', { param: symbol, k: kk, level })}</p>
-  {#if result === null}
+  {#if result === null && failed}
+    <p class="busy" data-testid="{id}-error">{t('live.err.compute', { k: kk })}</p>
+  {:else if result === null}
     <p class="busy" data-testid="{id}-busy">{t('live.busy', { k: kk })}</p>
   {/if}
   <svg viewBox="0 0 360 176" role="img" aria-labelledby="{id}-title {id}-alt" data-testid={id} data-method={result?.method ?? 'none'}>
