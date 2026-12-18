@@ -233,6 +233,16 @@
   tbody th {
     font-weight: var(--weight-regular);
   }
+  /* Premiere colonne collante : le nom de l'action reste lisible quand la table defile (390 px). */
+  tbody th,
+  thead th:first-child {
+    position: sticky;
+    left: 0;
+    background: var(--surface);
+  }
+  thead th:first-child {
+    background: var(--panel);
+  }
   .const {
     color: var(--text-muted);
     font-size: var(--size-label);
