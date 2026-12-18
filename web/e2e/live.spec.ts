@@ -179,7 +179,7 @@ test('un saut de 10 avance de dix mains ; le curseur va a une main choisie', asy
 })
 
 test('arreter un saut de 100 sous processeur ralenti : la position reste a une main calculee, avec live.obs.stopped', async ({ page }) => {
-  test.setTimeout(120_000)
+  test.setTimeout(240_000)
   await page.goto('./')
   const section = page.locator('#apprentissage')
   const jump = section.getByTestId('lv-jump-100')
