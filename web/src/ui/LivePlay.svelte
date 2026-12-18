@@ -5,14 +5,29 @@
    * la position du lecteur de l'etape 1 ; tant qu'aucune decision n'est jouee, deplacer le lecteur, changer le prior ou la
    * graine recalcule les valeurs de la main en cours. Les nombres viennent du store (liveplay.svelte.ts) : aucun n'est ecrit ici.
    * Le calcul est lance depuis un `$effect` (jamais pendant un rendu) ; la premiere execution n'annonce rien.
+   * `#live-posterior` (plan 04-14, D-12) montre le posterior de toutes les mains vues avec les composants de l'etape 1 en version
+   * compacte (`testidPrefix="lv-s2"` : aucun `id` ni `data-testid` en double), mis a jour a la fin de chaque main.
    */
   import { untrack } from 'svelte'
-  import { live } from '../state/live.svelte'
-  import { cumulativeGains, syncPlay } from '../state/liveplay.svelte'
+  import type { ParamName } from '../core/match/prepared'
+  import { PARAM_IDS } from '../core/posterior/priors'
+  import { live, type BandPoint } from '../state/live.svelte'
+  import {
+    currentPosterior,
+    cumulativeGains,
+    play,
+    playBandPoints,
+    playLearning,
+    postHands,
+    syncPlay,
+  } from '../state/liveplay.svelte'
   import { locale, t } from '../state/locale.svelte'
   import { formatCount } from './format'
   import LiveGainCurve from './LiveGainCurve.svelte'
   import LiveHand from './LiveHand.svelte'
+  import MethodPanel from './MethodPanel.svelte'
+  import PosteriorBoard from './PosteriorBoard.svelte'
+  import PosteriorTable from './PosteriorTable.svelte'
 
   let first = true
   $effect(() => {
@@ -25,6 +40,15 @@
 
   const lang = $derived(locale.lang)
   const totals = $derived(cumulativeGains())
+  /** Posterior de toutes les mains vues (celui de la prochaine main) et son nombre de mains ; `null` tant qu'il se calcule. */
+  const posterior = $derived(currentPosterior())
+  const hands = $derived(postHands())
+  /** Indicateur d'apprentissage calcule sur les seules mains jouees par l'apprenant (LIVE-10). */
+  const learn = $derived(playLearning())
+  /** Points des six bandes pour les mains de la partie, a la suite de ceux de l'etape 1 ; un resume par main terminee. */
+  const extra = $derived(
+    Object.fromEntries(PARAM_IDS.map((param) => [param, playBandPoints(param)])) as Partial<Record<ParamName, readonly BandPoint[]>>,
+  )
 </script>
 
 <section id="jouer-j2" aria-labelledby="liveplay-title">
@@ -35,12 +59,27 @@
   </p>
   <nav aria-label={t('live.nav.aria')}>
     <a href="#live-main">{t('live.nav.hand')}</a>
+    <a href="#live-posterior">{t('live.nav.post')}</a>
     <a href="#live-gain">{t('live.nav.gain')}</a>
   </nav>
 
   <section id="live-main" class="sub" aria-labelledby="live-main-title" data-testid="lv-main">
     <h3 id="live-main-title">{t('live.ev.title')}</h3>
     <LiveHand />
+  </section>
+
+  <section id="live-posterior" class="sub" aria-labelledby="lv-s2-board-title" data-testid="lv-posterior">
+    <MethodPanel testidPrefix="lv-s2" result={posterior} {hands} />
+    <PosteriorBoard
+      compact
+      testidPrefix="lv-s2"
+      result={posterior}
+      {hands}
+      busy={play.busy}
+      extraSeries={extra}
+      stageStart={live.position}
+    />
+    <PosteriorTable testidPrefix="lv-s2" scope="play" {learn} result={posterior} {hands} />
   </section>
 
   <section id="live-gain" class="sub" aria-labelledby="live-gain-title" data-testid="lv-gain">

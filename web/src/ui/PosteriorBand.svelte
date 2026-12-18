@@ -10,6 +10,8 @@
    * memes valeurs, chacune avec sa methode.
    * Apres la revelation de J1 (plan 04-13), une ligne horizontale de 2 px en tirets a la vraie valeur et un losange a son
    * extremite droite ; avant, rien : la verite vient de `revealedTruth` (null avant le clic). Aucun texte n'est ajoute.
+   * A l'etape 2 (plan 04-14), `series` prolonge celle de l'etape 1 par les mains de la partie, `stageStart` pose un trait
+   * vertical de 2 px au debut de l'etape 2 et `testidPrefix` (`lv-s2`) rend les `id` et les `data-testid` distincts.
    */
   import type { ParamName } from '../core/match/prepared'
   import { CREDIBLE_LEVEL, handAxisMax } from '../core/posterior/constants'
@@ -28,6 +30,8 @@
     series,
     position,
     truth,
+    testidPrefix = 'lv',
+    stageStart,
   }: {
     param: ParamName
     series: readonly BandPoint[]
@@ -35,6 +39,10 @@
     position: number
     /** Vraie valeur imposee par l'appelant ; sinon celle du store, `null` tant que J1 n'est pas revele. */
     truth?: number
+    /** Prefixe des `data-testid` et des `id` : `lv-s2` pour l'instance de l'etape 2 (aucun doublon dans la page). */
+    testidPrefix?: 'lv' | 'lv-s2'
+    /** Numero de main ou commence l'etape 2 : un trait vertical de 2 px y separe les mains de l'etape 1 de celles de la partie. */
+    stageStart?: number
   } = $props()
 
   const LEFT = 48
@@ -62,8 +70,8 @@
   const single = $derived(shown.length === 1)
   const markLeft = $derived(bascule !== null && sx(bascule) > (LEFT + RIGHT) / 2)
   const method = $derived(last?.method ?? 'exact')
-  const id = $derived(`lv-band-${param}`)
-  const hatch = $derived(`lv-hatch-${param}`)
+  const id = $derived(`${testidPrefix}-band-${param}`)
+  const hatch = $derived(`${testidPrefix}-hatch-${param}`)
   const shownTruth = $derived(truth ?? revealedTruth(param))
 </script>
 
@@ -106,6 +114,10 @@
       {/each}
     {/if}
 
+    {#if stageStart !== undefined && stageStart <= axisMax}
+      <line x1={sx(stageStart)} x2={sx(stageStart)} y1={TOP - 6} y2={BOTTOM} class="stage" data-testid="{id}-stage" data-k={stageStart} />
+    {/if}
+
     {#if bascule !== null}
       <line x1={sx(bascule)} x2={sx(bascule)} y1={TOP - 6} y2={BOTTOM} class="switch" data-testid="{id}-switch" />
       <text x={sx(bascule) + (markLeft ? -4 : 4)} y="12" class="mark" text-anchor={markLeft ? 'end' : 'start'}>{t('live.switch.mark')}</text>
@@ -124,7 +136,7 @@
     {/if}
 
     {#if shownTruth !== null}
-      <g data-testid="lv-truth-line-{param}" data-y={sy(shownTruth)}>
+      <g data-testid="{testidPrefix}-truth-line-{param}" data-y={sy(shownTruth)}>
         <line x1={LEFT} x2={RIGHT} y1={sy(shownTruth)} y2={sy(shownTruth)} class="truth" />
         <Marker shape="diamond" x={RIGHT} y={sy(shownTruth)} size={SIZE} />
       </g>
@@ -232,6 +244,11 @@
     stroke-width: 2;
   }
   .switch {
+    stroke: var(--text);
+    stroke-width: 2;
+  }
+  /* Debut de l'etape 2 : trait plein de 2 px, sans texte (la bande de l'etape 1 se prolonge, elle ne recommence pas). */
+  .stage {
     stroke: var(--text);
     stroke-width: 2;
   }

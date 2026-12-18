@@ -34,6 +34,7 @@
     result,
     position,
     truth,
+    testidPrefix = 'lv',
   }: {
     param: ParamName
     result: PosteriorResult | null
@@ -41,6 +42,8 @@
     position: number
     /** Vraie valeur imposee par l'appelant ; sinon celle du store, `null` tant que J1 n'est pas revele. */
     truth?: number
+    /** Prefixe des `data-testid` et des `id` : `lv-s2` pour l'instance compacte de l'etape 2 (aucun doublon dans la page). */
+    testidPrefix?: 'lv' | 'lv-s2'
   } = $props()
 
   const lang = $derived(locale.lang)
@@ -65,7 +68,7 @@
   const loX = $derived(post === null ? 0 : densityX(post.lo))
   const hiX = $derived(post === null ? 0 : densityX(post.hi))
 
-  const id = $derived(`lv-density-${param}`)
+  const id = $derived(`${testidPrefix}-density-${param}`)
   const shownTruth = $derived(truth ?? revealedTruth(param))
   const truthX = $derived(shownTruth === null ? 0 : densityX(shownTruth))
 </script>
@@ -97,7 +100,7 @@
       <line x1={hiX} x2={hiX} y1={INTERVAL_Y - CAP} y2={INTERVAL_Y + CAP} class="bar" />
     {/if}
     {#if shownTruth !== null}
-      <g data-testid="lv-truth-mark-{param}" data-x={truthX}>
+      <g data-testid="{testidPrefix}-truth-mark-{param}" data-x={truthX}>
         <line x1={truthX} x2={truthX} y1={box.top} y2={box.base} class="truth" />
         <Marker shape="diamond" x={truthX} y={box.base} size={SIZE} />
       </g>

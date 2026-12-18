@@ -580,7 +580,8 @@ describe('gardes de source : rien n\'est formate ni calcule dans les composants 
   it('MethodPanel ne formate aucun flottant (le seuil vient du store, le R-hat est un PosteriorNumber)', () => {
     const source = read('MethodPanel.svelte')
     expect(source).not.toContain('formatFloat')
-    expect(source).toContain('lv-method-panel')
+    expect(source).toContain('-method-panel')
+    expect(source).toContain("testidPrefix = 'lv'")
     expect(source).toContain('diagThresholdText')
   })
 

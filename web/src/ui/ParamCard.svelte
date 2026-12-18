@@ -5,6 +5,8 @@
    * table repliable de toutes les mains de 0 a la position, chaque nombre marque de sa methode (`PosteriorNumber`) et
    * une colonne de methode. Repliee par defaut (`aria-expanded`), dans une region defilante de 320 px a en-tete collant.
    * Rien n'est calcule ici : les nombres viennent du moteur par la serie et le resultat que la grille transmet.
+   * Plan 04-14 : `testidPrefix` (`lv-s2` pour l'instance compacte de l'etape 2) prefixe chaque `id` et chaque `data-testid` ;
+   * `bands` force la bande et sa table meme en mode compact (derriere la bascule de l'etape 2).
    */
   import { untrack } from 'svelte'
   import type { ParamName } from '../core/match/prepared'
@@ -25,6 +27,9 @@
     compact = false,
     position,
     tableOpen = false,
+    testidPrefix = 'lv',
+    bands,
+    stageStart,
   }: {
     param: ParamName
     result: PosteriorResult | null
@@ -35,6 +40,12 @@
     position?: number
     /** Etat initial de la table des mains (replie par defaut). */
     tableOpen?: boolean
+    /** Prefixe des `data-testid` et des `id` : `lv-s2` pour l'instance compacte de l'etape 2 (aucun doublon dans la page). */
+    testidPrefix?: 'lv' | 'lv-s2'
+    /** Montrer la bande et sa table ; par defaut, tout sauf en mode compact (l'etape 2 les montre derriere sa bascule). */
+    bands?: boolean
+    /** Debut de l'etape 2 sur l'axe des mains, transmis a la bande. */
+    stageStart?: number
   } = $props()
 
   const lang = $derived(locale.lang)
@@ -45,24 +56,25 @@
   const at = $derived(position ?? result?.hands ?? series.at(-1)?.k ?? 0)
 
   let open = $state(untrack(() => tableOpen))
-  const regionId = $derived(`lv-band-table-${param}`)
+  const regionId = $derived(`${testidPrefix}-band-table-${param}`)
+  const showBands = $derived(bands ?? !compact)
 </script>
 
-<article class="card" data-testid="lv-card-{param}" aria-labelledby="lv-card-{param}-title">
-  <h4 id="lv-card-{param}-title">
+<article class="card" data-testid="{testidPrefix}-card-{param}" aria-labelledby="{testidPrefix}-card-{param}-title">
+  <h4 id="{testidPrefix}-card-{param}-title">
     <span class="symbol">{#each symbolParts as part}{#if part.sub}<sub>{part.text}</sub>{:else}{part.text}{/if}{/each}</span>
     <span class="label">{t(kind === 'bet' ? 'est.param.bet' : 'est.param.call', { card: t(`card.${card}.name`) })}</span>
   </h4>
 
-  <PosteriorDensity {param} {result} position={at} />
+  <PosteriorDensity {param} {result} position={at} {testidPrefix} />
 
-  {#if !compact}
-    <PosteriorBand {param} {series} position={at} />
+  {#if showBands}
+    <PosteriorBand {param} {series} position={at} {testidPrefix} {stageStart} />
 
     <button
       type="button"
       class="toggle"
-      data-testid="lv-band-table-toggle-{param}"
+      data-testid="{testidPrefix}-band-table-toggle-{param}"
       aria-expanded={open}
       aria-controls={regionId}
       onclick={() => (open = !open)}
@@ -86,7 +98,7 @@
           </thead>
           <tbody>
             {#each series as p (p.k)}
-              <tr data-testid="lv-band-row-{param}-{p.k}" aria-current={p.k === at ? 'step' : undefined}>
+              <tr data-testid="{testidPrefix}-band-row-{param}-{p.k}" aria-current={p.k === at ? 'step' : undefined}>
                 <th scope="row">{formatCount(p.k, lang)}</th>
                 <td><MethodBadge method={p.method} compact /></td>
                 <td><PosteriorNumber value={p.mean} method={p.method} /></td>

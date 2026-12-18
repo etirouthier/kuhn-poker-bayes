@@ -9,8 +9,13 @@
    * Apres la revelation de J1 (D-03, plan 04-13), deux colonnes s'ajoutent : la vraie valeur (`TruthNumber`) et « dans
    * l'intervalle » (coche ou croix et « oui » / « non », decide par `revealSummary`, bornes incluses). Avant, aucune valeur
    * de la vraie CPD n'est dans le DOM : `revealedJ1()` rend `null` et les deux colonnes ne sont pas rendues.
+   * Plan 04-14 : l'instance compacte de l'etape 2 passe `testidPrefix` (`lv-s2`), `scope="play"`, `learn` (l'etat calcule sur les
+   * seules mains de la partie), `result` et `hands` (le posterior de toutes les mains vues) ; sans ces props, rien ne change.
    */
   import type { Card } from '../core/kuhn/network'
+  import type { ParamName } from '../core/match/prepared'
+  import type { LearnState } from '../core/posterior/learning'
+  import type { PosteriorResult } from '../core/posterior/posterior'
   import { CREDIBLE_LEVEL } from '../core/posterior/constants'
   import { PARAM_IDS, priorMean } from '../core/posterior/priors'
   import { revealSummary, truthOf } from '../core/posterior/reveal'
@@ -27,9 +32,28 @@
   /** Nom du diagnostic de Gibbs : le R-chapeau scinde, un par parametre. */
   const DIAG_NAME = 'R̂'
 
-  const k = $derived(livePlayer.step)
-  const result = $derived(posteriorAtPosition(k))
-  const learn = $derived(learningAt(k))
+  let {
+    testidPrefix = 'lv',
+    learn: learnProp,
+    scope = 'obs',
+    result: resultProp,
+    hands,
+  }: {
+    /** Prefixe des `data-testid` : `lv` (etape 1) ou `lv-s2` (posterior compact de l'etape 2). */
+    testidPrefix?: 'lv' | 'lv-s2'
+    /** Etat d'apprentissage des six parametres ; par defaut, celui des mains de l'etape 1 a la position affichee. */
+    learn?: Record<ParamName, LearnState>
+    /** Etendue de l'indicateur d'apprentissage : les mains de l'etape 1 (`obs`) ou celles de la partie (`play`). */
+    scope?: 'obs' | 'play'
+    /** Posterior montre ; `undefined` : celui de la main affichee par le lecteur de l'etape 1 ; `null` : calcul en cours. */
+    result?: PosteriorResult | null
+    /** Nombre de mains du posterior montre ; par defaut, la position du lecteur de l'etape 1. */
+    hands?: number
+  } = $props()
+
+  const k = $derived(hands ?? livePlayer.step)
+  const result = $derived(resultProp === undefined ? posteriorAtPosition(k) : resultProp)
+  const learn = $derived(learnProp ?? learningAt(k))
   const level = $derived(formatLevel(CREDIBLE_LEVEL, locale.lang))
   const kk = $derived(formatCount(k, locale.lang))
 
@@ -52,7 +76,7 @@
 <div class="block" aria-busy={live.busy ? 'true' : 'false'}>
   <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
   <div class="scroll" role="region" tabindex="0" aria-label={t('live.table.caption', { k: kk })}>
-    <table data-testid="lv-post-table">
+    <table data-testid="{testidPrefix}-post-table">
       <caption>{t('live.table.caption', { k: kk })}</caption>
       <thead>
         <tr>
@@ -93,13 +117,13 @@
       <tbody>
         {#each rows as row (row.id)}
           {@const p = result?.params[row.id] ?? null}
-          <tr data-testid={`lv-post-row-${row.id}`}>
+          <tr data-testid={`${testidPrefix}-post-row-${row.id}`}>
             <th scope="row" class="first">
               <span class="symbol">{#each row.symbol as part}{#if part.sub}<sub>{part.text}</sub>{:else}{part.text}{/if}{/each}</span>
               <span class="label">{t(row.kind === 'bet' ? 'est.param.bet' : 'est.param.call', { card: t(`card.${row.card}.name`) })}</span>
             </th>
             <td>
-              <span data-testid={`lv-prior-${row.id}-mean`} data-kind="exact" data-value={row.prior.toString()}>
+              <span data-testid={`${testidPrefix}-prior-${row.id}-mean`} data-kind="exact" data-value={row.prior.toString()}>
                 <Frac value={row.prior} />
               </span>
             </td>
@@ -107,27 +131,27 @@
               <td colspan="3" class="busy">{t('live.busy', { k: kk })}</td>
             {:else}
               <td class="focal">
-                <PosteriorNumber value={p.mean} method={result.method} testid={`lv-post-${row.id}-mean`} />
+                <PosteriorNumber value={p.mean} method={result.method} testid={`${testidPrefix}-post-${row.id}-mean`} />
               </td>
               <td>
                 <PosteriorInterval
                   lo={p.lo}
                   hi={p.hi}
                   method={result.method}
-                  testidLo={`lv-post-${row.id}-lo`}
-                  testidHi={`lv-post-${row.id}-hi`}
+                  testidLo={`${testidPrefix}-post-${row.id}-lo`}
+                  testidHi={`${testidPrefix}-post-${row.id}-hi`}
                 />
               </td>
               <td>
-                <PosteriorNumber value={p.width} method={result.method} testid={`lv-post-${row.id}-width`} />
+                <PosteriorNumber value={p.width} method={result.method} testid={`${testidPrefix}-post-${row.id}-width`} />
               </td>
             {/if}
             {#if j1 !== null}
               {@const v = verdict?.params[row.id] ?? null}
               <td>
-                <TruthNumber value={truthOf(j1, row.id)} testid={`lv-post-${row.id}-truth`} />
+                <TruthNumber value={truthOf(j1, row.id)} testid={`${testidPrefix}-post-${row.id}-truth`} />
               </td>
-              <td data-testid={`lv-post-${row.id}-inside`} data-inside={v === null ? undefined : String(v.inside)}>
+              <td data-testid={`${testidPrefix}-post-${row.id}-inside`} data-inside={v === null ? undefined : String(v.inside)}>
                 {#if v !== null}
                   <span class="state">
                     <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false">
@@ -142,7 +166,7 @@
                 {/if}
               </td>
             {/if}
-            <td data-testid={`lv-learn-${row.id}`} data-state={row.learn.state}>
+            <td data-testid={`${testidPrefix}-learn-${row.id}`} data-state={row.learn.state}>
               <span class="state">
                 <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false">
                   {#if row.learn.state === 'always' || row.learn.state === 'fed'}
@@ -161,7 +185,7 @@
             </td>
             {#if result !== null && result.diag !== null}
               <td>
-                <PosteriorNumber value={result.diag[row.id]} method={result.method} testid={`lv-post-${row.id}-diag`} />
+                <PosteriorNumber value={result.diag[row.id]} method={result.method} testid={`${testidPrefix}-post-${row.id}-diag`} />
               </td>
             {/if}
           </tr>
@@ -170,10 +194,10 @@
     </table>
   </div>
 
-  <p class="note">{t('live.learn.scope.obs')}</p>
+  <p class="note" data-testid="{testidPrefix}-learn-scope">{t(scope === 'play' ? 'live.learn.scope.play' : 'live.learn.scope.obs')}</p>
   <p class="note">{t('live.learn.rule')}</p>
   {#each unfed as row (row.id)}
-    <p class="note" data-testid={`lv-unfed-${row.id}`}>
+    <p class="note" data-testid={`${testidPrefix}-unfed-${row.id}`}>
       {t('live.learn.unfed.long', {
         param: symbolText(row.symbol),
         k: formatCount(row.learn.occasions, locale.lang),
