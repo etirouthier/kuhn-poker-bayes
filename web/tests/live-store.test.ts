@@ -208,6 +208,18 @@ describe('annulation du calcul (T-04-16)', () => {
     expect(live.stopped).toBe(false)
   }, 60_000)
 
+  it('WR-B01 : arreter le calcul pendant une lecture automatique met aussi la lecture en pause', async () => {
+    resetLive({ engine: fastEngine(), io: testIo() })
+    livePlayer.goto(200)
+    livePlayer.play()
+    expect(livePlayer.playing).toBe(true)
+    cancelLiveCompute()
+    expect(livePlayer.playing).toBe(false)
+    await requestPosition(200)
+    expect(live.stopped).toBe(true)
+    expect(livePlayer.playing).toBe(false)
+  }, 60_000)
+
   it('rien a arreter : l\'appel est sans effet', () => {
     cancelLiveCompute()
     expect(live.stopped).toBe(false)
@@ -309,6 +321,21 @@ describe('erreur du moteur : la main est conservee, aucune promesse rejetee (03-
     } finally {
       process.off('unhandledRejection', onRejection)
     }
+  })
+
+  it('WR-B01 : une erreur du moteur pendant une lecture automatique la met en pause : aucune relance en boucle', async () => {
+    const failing: PosteriorEngine = (counts, prior, seed) => {
+      if (total(counts) === 5) throw new PosteriorError('bug', 'panne simulee')
+      return posteriorAt(counts, prior, seed)
+    }
+    resetLive({ engine: failing, io: testIo() })
+    livePlayer.goto(10)
+    livePlayer.play()
+    expect(livePlayer.playing).toBe(true)
+    await requestPosition(10)
+    expect(live.error?.kind).toBe('bug')
+    expect(live.computed).toBe(4)
+    expect(livePlayer.playing).toBe(false)
   })
 
   it('une observation impossible : kind impossible, jamais de repli, texte de la phase 1 puis live.err.impossible', async () => {

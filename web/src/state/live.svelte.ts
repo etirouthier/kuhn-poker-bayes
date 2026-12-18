@@ -299,6 +299,8 @@ async function drive(): Promise<void> {
   running = null
   // Le lecteur se place sur la derniere main calculee (calcul termine, arrete ou en erreur), puis on annonce. Une partie
   // commencee (verrou) fige la position : le lecteur ne bouge pas, le calcul abandonne a la premiere decision se tait.
+  // Un calcul arrete ou en erreur coupe aussi la lecture automatique : sinon `tick` le relancerait au delai suivant (WR-B01).
+  if (cancelled || failure !== null) livePlayer.pause()
   if (!live.locked) livePlayer.settle()
   if (failure === null) noteShownPosition(livePlayer.step)
   if (failure !== null) fail(failure.error)
@@ -324,9 +326,11 @@ export function requestPosition(k: number): Promise<void> {
   return running
 }
 
-/** Arrete le calcul en cours : la position affichee reste a la derniere main calculee. */
+/** Arrete le calcul en cours : la position affichee reste a la derniere main calculee, et la lecture automatique s'arrete. */
 export function cancelLiveCompute(): void {
-  if (running !== null) cancelRequested = true
+  if (running === null) return
+  cancelRequested = true
+  livePlayer.pause()
 }
 
 // ---- Reglages : graine, prior ----
