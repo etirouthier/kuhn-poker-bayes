@@ -5,7 +5,7 @@ import { handAxisMax } from '../src/core/posterior/constants'
 import { stageTwoScripts } from '../src/core/posterior/session'
 import { en } from '../src/i18n/en'
 import { fr } from '../src/i18n/fr'
-import { agentGainSeries, agents, agentsReady, exploreCount, learnerRegretSeries, regretSeries, resetAgents, setCursor } from '../src/state/agents.svelte'
+import { agentGainSeries, agents, agentsReady, exploreCount, learnerRegretSeries, regretSeries, resetAgents, setCursor, toggleSeries } from '../src/state/agents.svelte'
 import type { BatchIo } from '../src/state/batches'
 import { live, resetLive, revealLive } from '../src/state/live.svelte'
 import { decide, gainSeries, nextHand, play, resetLivePlay } from '../src/state/liveplay.svelte'
@@ -538,5 +538,173 @@ describe('AgentCurve : deux graphiques apres la revelation, jamais avant (LIVE-0
     expect(code).not.toMatch(/green|\bred\b|vert|rouge|--success|--danger|--destructive/i)
     expect(code).toContain('envelope(')
     expect(code).toContain('var(--accent)')
+  })
+})
+
+// ---- Tache 3 : series cochables, oracle en option apres la revelation ----
+
+/** Balisage du fieldset `ag-series`. */
+function seriesBlock(markup: string): string {
+  const start = markup.indexOf('data-testid="ag-series"')
+  if (start === -1) throw new Error('ag-series absent')
+  return markup.slice(markup.lastIndexOf('<fieldset', start), markup.indexOf('</fieldset>', start) + '</fieldset>'.length)
+}
+
+/** Ouverture de la case `ag-series-{id}` (une balise <input>). */
+const checkbox = (markup: string, id: string): string => tagOf(seriesBlock(markup), `ag-series-${id}`)
+
+/** Balisage d'un graphique (son bloc `ag-curve-{metric}-block` jusqu'au suivant ou a la fin de la sous-section). */
+function curveBlock(markup: string, metric: 'gain' | 'regret'): string {
+  const section = gainSection(markup)
+  const start = section.indexOf(`data-testid="ag-curve-${metric}-block"`)
+  if (start === -1) throw new Error(`bloc ${metric} absent`)
+  const next = metric === 'gain' ? section.indexOf('data-testid="ag-curve-regret-block"', start) : section.indexOf('data-testid="ag-regret-you"', start)
+  return section.slice(start, next === -1 ? undefined : next)
+}
+
+describe('SeriesToggles : cases des series, oracle en option apres la revelation (LIVE-09)', () => {
+  it('ag-series est un fieldset nomme par agents.series.group, une case par serie, toutes cochees sauf l\'oracle', async () => {
+    freshGame()
+    await playAndFlush(6)
+    revealLive()
+    for (const lang of ['fr', 'en'] as const) {
+      setLocale(lang)
+      const dict = lang === 'fr' ? fr : en
+      const out = html()
+      const block = seriesBlock(out)
+      expect(block, lang).toMatch(/^<fieldset\b/)
+      expect(textOf(block.slice(block.indexOf('<legend'), block.indexOf('</legend>'))), lang).toBe(textOf(dict['agents.series.group']))
+      for (const id of ['you', ...AGENT_IDS]) {
+        const box = checkbox(out, id)
+        expect(box, `${lang} ${id}`).toContain('type="checkbox"')
+        expect(box, `${lang} ${id}`).toMatch(/\schecked\b/)
+      }
+      expect(checkbox(out, 'oracle'), lang).toContain('type="checkbox"')
+      expect(checkbox(out, 'oracle'), lang).not.toMatch(/\schecked\b/)
+    }
+  })
+
+  it('chaque case est dans son <label> avec le meme pictogramme que la legende et le mot du style', async () => {
+    freshGame()
+    await playAndFlush(4)
+    revealLive()
+    const block = seriesBlock(html())
+    for (const id of ['you', ...AGENT_IDS, 'oracle'] as const) {
+      const at = block.indexOf(`data-testid="ag-series-${id}"`)
+      const label = block.slice(block.lastIndexOf('<label', at), block.indexOf('</label>', at))
+      expect(label, id).toContain(`data-shape="${SHAPE_OF[id]}"`)
+      expect(label, id).toContain(id === 'you' ? fr['live.style.you'] : fr[`agents.style.${id}`])
+    }
+    expect(block).toContain(fr['agents.series.oracle'])
+  })
+
+  it('les cases font 44 px (--touch-min) et le composant n\'emploie aucune couleur d\'etat', async () => {
+    const { readFileSync } = await import('node:fs')
+    const code = readFileSync(new URL('../src/ui/SeriesToggles.svelte', import.meta.url), 'utf8')
+    expect(code).toContain('--touch-min')
+    expect(code).toContain('toggleSeries(')
+    expect(code).not.toMatch(/green|\bred\b|vert|rouge|--success|--danger|--destructive/i)
+  })
+
+  it('l\'oracle n\'existe pas dans la liste avant la revelation (composant monte seul)', async () => {
+    freshGame()
+    await playAndFlush(3)
+    const SeriesToggles = (await import('../src/ui/SeriesToggles.svelte')).default
+    const before = render(SeriesToggles).body
+    expect(before).not.toContain('ag-series-oracle')
+    expect(before).toContain('data-testid="ag-series-you"')
+    revealLive()
+    expect(render(SeriesToggles).body).toContain('ag-series-oracle')
+  })
+
+  it('les cases sont au-dessus des graphiques, apres le curseur', async () => {
+    freshGame()
+    await playAndFlush(3)
+    revealLive()
+    const out = gainSection(html())
+    const at = (needle: string): number => out.indexOf(needle)
+    expect(at('data-testid="ag-scrub-gain"')).toBeLessThan(at('data-testid="ag-series"'))
+    expect(at('data-testid="ag-series"')).toBeLessThan(at('data-testid="ag-curve-gain-block"'))
+    expect(at('data-testid="ag-curve-gain-block"')).toBeLessThan(at('data-testid="ag-curve-regret-block"'))
+  })
+
+  it('decocher epsilon le retire des deux graphiques, de leurs etiquettes, de leur legende et de leur alt, jamais de la table', async () => {
+    freshGame()
+    await playAndFlush(10)
+    revealLive()
+    toggleSeries('eps')
+    expect(agents.series.eps).toBe(false)
+    const out = html()
+    expect(checkbox(out, 'eps')).not.toMatch(/\schecked\b/)
+    for (const metric of ['gain', 'regret'] as const) {
+      const block = curveBlock(out, metric)
+      expect(block, metric).not.toContain(`ag-curve-${metric}-line-eps`)
+      expect(block, metric).not.toContain(`ag-curve-${metric}-marks-eps`)
+      expect(block, metric).not.toContain(`ag-curve-${metric}-legend-eps`)
+      expect(block, metric).not.toContain(fr['agents.a.eps.short'])
+      expect(block, metric).toContain(`ag-curve-${metric}-line-plugin`)
+    }
+    // La table, elle, garde les six lignes.
+    expect(tableOf(out)).toContain('data-testid="ag-row-eps"')
+    expect(valueOf(rowOf(tableOf(out), 'eps'), 'ag-cell-eps-gain')).toBe(agentGainSeries('eps')![agents.computed - 1])
+  })
+
+  it('tout decocher : agents.series.none dans chaque graphique et aucun trace, les cases et la table restent', async () => {
+    freshGame()
+    await playAndFlush(6)
+    revealLive()
+    for (const id of ['you', ...AGENT_IDS] as const) toggleSeries(id)
+    const out = html()
+    for (const metric of ['gain', 'regret'] as const) {
+      const block = curveBlock(out, metric)
+      expect(block, metric).toContain(fr['agents.series.none'])
+      expect(block, metric).not.toContain('<polyline')
+      expect(block, metric).not.toContain('<svg')
+    }
+    expect(out).toContain('data-testid="ag-series"')
+    expect(tableOf(out).match(/data-testid="ag-row-/g)).toHaveLength(6)
+  })
+
+  it('cocher l\'oracle ajoute son gain espere (losange) au graphique du gain, jamais a celui du regret', async () => {
+    freshGame()
+    await playAndFlush(8)
+    revealLive()
+    toggleSeries('oracle')
+    const out = html()
+    const gain = curveBlock(out, 'gain')
+    expect(gain).toContain('data-testid="ag-curve-gain-line-oracle"')
+    const marks = gain.slice(gain.indexOf('data-testid="ag-curve-gain-marks-oracle"'))
+    expect(marks.slice(0, 600)).toContain('data-shape="diamond"')
+    expect(pointsOf(out, 'ag-curve-gain-line-oracle')).toBe(8)
+    expect(gain).toContain(fr['agents.series.oracle'])
+    const regret = curveBlock(out, 'regret')
+    expect(regret).not.toContain('line-oracle')
+    expect(regret).not.toContain(fr['agents.series.oracle'])
+  })
+
+  it('l\'oracle oublie sa case apres une remise a zero : decoche par defaut', async () => {
+    freshGame()
+    await playAndFlush(2)
+    revealLive()
+    toggleSeries('oracle')
+    expect(agents.series.oracle).toBe(true)
+    resetAgents()
+    expect(agents.series.oracle).toBe(false)
+  })
+
+  it('ag-scrub-gain et ag-scrub-why sont le meme etat : deplacer l\'un deplace l\'autre', async () => {
+    freshGame()
+    await playAndFlush(9)
+    revealLive()
+    setCursor(4)
+    const out = html()
+    expect(attrOf(tagOf(out, 'ag-scrub-gain'), 'value')).toBe('4')
+    expect(attrOf(tagOf(out, 'ag-scrub-why'), 'value')).toBe('4')
+    setCursor(7)
+    const moved = html()
+    expect(attrOf(tagOf(moved, 'ag-scrub-gain'), 'value')).toBe('7')
+    expect(attrOf(tagOf(moved, 'ag-scrub-why'), 'value')).toBe('7')
+    expect(attrOf(tagOf(moved, 'ag-table'), 'data-hand')).toBe('7')
+    expect(attrOf(tagOf(moved, 'ag-curve-gain'), 'data-hand')).toBe('7')
   })
 })
