@@ -126,7 +126,14 @@ class NoLeakTests(unittest.TestCase):
     """The agents' values come from the posterior only: no hidden card, no true CPD (D-06)."""
 
     def test_value_functions_take_no_card_of_j1_and_no_true_cpd(self):
-        for fn in (agents.moments, agents.plugin_values, agents.predictive_values, agents.numerators):
+        for fn in (
+            agents.moments,
+            agents.plugin_values,
+            agents.predictive_values,
+            agents.numerators,
+            agents.expected_greedy_value,
+            agents.knowledge_gradient,
+        ):
             for name in inspect.signature(fn).parameters:
                 self.assertNotIn(name, {"c1", "p1", "p1_true", "cpd", "true"}, f"{fn.__name__}({name})")
             self.assertNotIn(".c1", inspect.getsource(fn), fn.__name__)

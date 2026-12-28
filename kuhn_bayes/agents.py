@@ -15,18 +15,29 @@ mean(theta_c) * mean(phi_c) over the components.
   action except `mise` after a check, where B - P = -sum (2 s_c - 1) Cov(theta_c, phi_c) / sum (1 - E[theta_c]).
   The covariance is non-zero only when a hidden "check, mise, J1 folds" hand couples theta_c and phi_c.
 
+- F(D): the expected gain per hand of the predictive-greedy player under a posterior D,
+  F = (1/6) sum_{c2, a1} max_a sum_{c != c2} E[w_c G_a] (the numerators of B, so the situation probability is in).
+- Knowledge gradient of an action a after a1: KG_a = E_o[F(D' + o)] - F(D'), with D' the posterior after the
+  observation of a1 alone and o the observable result of a (the card shown, or J1's fold). Moments are linear in
+  a mixture, so F(D') uses the q-weighted mixture of the moments of the hypothetical posteriors. KG >= 0
+  (martingale and convexity of F) and KG(couche) = 0.
+- Regret of an action: max over J2's actions of its expected gain against the TRUE J1, minus its own. This is
+  the one function that reads the true CPD, and it takes it as an argument: it is called after the reveal only.
+- `aggregate`: mean, standard deviation and the 5th and 95th percentiles (type 7) of the values of many J1.
+
 A value that has no meaning because the observation has zero probability is `None`, never a substitute (D-15).
-No function here reads J1's hidden card or J1's true CPD: they take the posterior (components) only.
+No agent-value function here reads J1's hidden card or J1's true CPD: they take the posterior (components) only.
 """
 
 from __future__ import annotations
 
+import statistics
 from fractions import Fraction
-from typing import Mapping, Optional
+from typing import Iterable, Mapping, Optional
 
-from .decision import action_values
-from .model import CARDS, RANK, TREE, P1Strategy
-from .posterior import PARAM_ORDER, Prior
+from .decision import SITUATIONS, action_values
+from .model import CARDS, RANK, TREE, Hand, P1Strategy
+from .posterior import PARAM_ORDER, Prior, exact_posterior
 
 # card -> (E[theta_c], E[phi_c], E[theta_c phi_c])
 Moments = dict[str, tuple[Fraction, Fraction, Fraction]]
@@ -94,3 +105,100 @@ def predictive_values(m: Moments, c2: str, a1: str) -> Optional[dict[str, Fracti
     if lam == 0:
         return None  # D-15: no value invented for an impossible observation
     return {action: nums[action] / lam for action in legal_actions(a1)}
+
+
+def expected_greedy_value(m: Moments) -> Fraction:
+    """F(D): expected gain per hand of the predictive-greedy player under a posterior with moments `m`."""
+    total = Fraction(0)
+    for c2, a1 in SITUATIONS:
+        _, nums = numerators(m, c2, a1)
+        total += max(nums.values())  # an impossible situation has all-zero numerators and weighs 0
+    return total / 6
+
+
+def _mixture(weighted: list[tuple[Fraction, Moments]]) -> Moments:
+    """Moments of the mixture of posteriors with the given weights (summing to 1): moments are linear."""
+    out: Moments = {}
+    for c in CARDS:
+        e_theta, e_phi, e_both = (sum((w * m[c][i] for w, m in weighted), Fraction(0)) for i in range(3))
+        out[c] = (e_theta, e_phi, e_both)
+    return out
+
+
+def _moments_after(hands: list[Hand], prior: Prior, extra: Hand) -> Moments:
+    """Moments of the exact posterior after one more (hypothetical) hand."""
+    return moments(exact_posterior(hands + [extra], prior)[0])
+
+
+def knowledge_gradient(hands: Iterable[Hand], prior: Prior, c2: str, a1: str) -> Optional[dict[str, Fraction]]:
+    """KG_a = E_o[F(D' + o)] - F(D') for each legal action of J2 in (c2, a1), by exact reconstruction.
+
+    D' is the posterior after the observation of a1 alone: the mixture, with weights q_c = E[w_c] / sum E[w], of
+    the posteriors where J1 held c. The observable result of each action is enumerated with its predictive
+    probability and added as one hypothetical hand; a result of probability zero is skipped, never divided.
+      - after a bet: `couche` shows nothing (KG = 0); `suit` shows the card c (probability q_c);
+      - after a check: `check` shows the card c (probability q_c); `mise` is either answered by a call, showing
+        c (probability E[(1 - theta_c) phi_c] / sum E[1 - theta_c]), or by a fold, a hidden hand.
+    Returns None when the observation a1 has zero probability. Raises ValueError if some KG < 0 (impossible in
+    exact arithmetic: a consistency guard).
+    """
+    hands = list(hands)
+    m = moments(exact_posterior(hands, prior)[0])
+    lam, _ = numerators(m, c2, a1)
+    if lam == 0:
+        return None
+    candidates = [c for c in CARDS if c != c2]
+    weight = {c: (m[c][0] if a1 == "mise" else 1 - m[c][0]) for c in candidates}  # E[w_c]
+    q = {c: weight[c] / lam for c in candidates}
+    shown = {  # the hand where a1 is followed by a showdown that reveals c
+        c: Hand(c2, "mise", "suit", None, c) if a1 == "mise" else Hand(c2, "check", "check", None, c)
+        for c in candidates
+    }
+    after_a1 = {c: _moments_after(hands, prior, shown[c]) for c in candidates if q[c] != 0}
+    f_prime = expected_greedy_value(_mixture([(q[c], after_a1[c]) for c in after_a1]))
+    reveal = sum((q[c] * expected_greedy_value(after_a1[c]) for c in after_a1), Fraction(0)) - f_prime
+    if a1 == "mise":
+        kg = {"suit": reveal, "couche": Fraction(0)}
+    else:
+        outcomes: list[tuple[Fraction, Moments]] = []  # (probability, moments) after J2's `mise`
+        for c in candidates:
+            p_call = (m[c][1] - m[c][2]) / lam  # E[(1 - theta_c) phi_c] / sum E[1 - theta_c]
+            if p_call != 0:
+                outcomes.append((p_call, _moments_after(hands, prior, Hand(c2, "check", "mise", "suit", c))))
+        p_fold = 1 - sum((p for p, _ in outcomes), Fraction(0))
+        if p_fold != 0:
+            outcomes.append((p_fold, _moments_after(hands, prior, Hand(c2, "check", "mise", "couche", None))))
+        kg = {"check": reveal, "mise": sum((p * expected_greedy_value(o) for p, o in outcomes), Fraction(0)) - f_prime}
+    if min(kg.values()) < 0:
+        raise ValueError(f"negative knowledge gradient in ({c2}, {a1}): {kg}")
+    return {action: kg[action] for action in legal_actions(a1)}
+
+
+def regret(p1_true: P1Strategy, c2: str, a1: str) -> Optional[dict[str, Fraction]]:
+    """Regret of each of J2's actions in (c2, a1) against the true J1: best expected gain minus its own, >= 0.
+
+    The CPDs are converted to exact Fractions (a float is a dyadic rational, so nothing is lost). An action that
+    is a best response has regret 0. None if the situation is impossible under `p1_true`.
+    """
+    exact = P1Strategy(
+        bet={c: Fraction(p1_true.bet[c]) for c in CARDS}, call={c: Fraction(p1_true.call[c]) for c in CARDS}
+    )
+    values = action_values(exact, c2, a1)
+    if values is None:
+        return None
+    best = max(v.ev for v in values)
+    return {v.action: Fraction(best - v.ev) for v in values}
+
+
+def aggregate(values: list[float]) -> dict[str, Optional[float]]:
+    """Mean, standard deviation and 5th and 95th percentiles (type 7, linear interpolation) over many J1.
+
+    One value has no dispersion: `stdev`, `p05` and `p95` are None ("no data", D-15), never 0 or NaN. An empty
+    list is an invalid input (the mean aggregates only after at least one J1 has finished).
+    """
+    if not values:
+        raise ValueError("aggregate needs at least one value")
+    if len(values) == 1:
+        return {"mean": float(values[0]), "stdev": None, "p05": None, "p95": None}
+    cuts = statistics.quantiles(values, n=20, method="inclusive")
+    return {"mean": statistics.mean(values), "stdev": statistics.stdev(values), "p05": cuts[0], "p95": cuts[18]}

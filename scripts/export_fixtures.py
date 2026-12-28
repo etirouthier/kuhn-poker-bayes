@@ -7,13 +7,22 @@ import functools
 import json
 import math
 import os
+import random
 import tempfile
 from dataclasses import dataclass
 from fractions import Fraction
 from pathlib import Path
 from typing import Callable, Optional
 
-from kuhn_bayes.agents import moments, plugin_values, predictive_values
+from kuhn_bayes.agents import (
+    aggregate,
+    expected_greedy_value,
+    knowledge_gradient,
+    moments,
+    plugin_values,
+    predictive_values,
+    regret,
+)
 from kuhn_bayes.decision import (
     SITUATIONS,
     PreparedStrategy,
@@ -1155,7 +1164,7 @@ def _agent_floats(values: Optional[dict[str, Fraction]]) -> Optional[dict[str, f
 
 
 def _agents_record(name: str, hands: list[Hand], prior_name: str) -> tuple[dict, Fraction]:
-    """One dataset under one prior: moments, and P and B in each of the six situations; also the largest |B - P|."""
+    """One dataset under one prior: moments, F, and P, B and KG in each of the six situations; also the largest |B - P|."""
     where = f"agents / {name} / {prior_name}"
     components, unaggregated = exact_posterior(hands, PRIORS[prior_name])
     if unaggregated > MAX_COMPONENTS:
@@ -1167,11 +1176,77 @@ def _agents_record(name: str, hands: list[Hand], prior_name: str) -> tuple[dict,
         plugin, bayes = plugin_values(m, c2, a1), predictive_values(m, c2, a1)
         if plugin is not None and bayes is not None:
             gap = max(gap, *(abs(bayes[a] - plugin[a]) for a in plugin))
-        contexts.append({"c2": c2, "a1": a1, "plugin": _agent_floats(plugin), "bayes": _agent_floats(bayes)})
-    record = {"moments": {c: [float(x) for x in m[c]] for c in CARDS}, "contexts": contexts}
-    _check_finite(where, *(x for c in CARDS for x in record["moments"][c]))
-    _check_finite(where, *(v for ctx in contexts for key in ("plugin", "bayes") if ctx[key] for v in ctx[key].values()))
+        kg = knowledge_gradient(hands, PRIORS[prior_name], c2, a1)
+        contexts.append(
+            {
+                "c2": c2,
+                "a1": a1,
+                "plugin": _agent_floats(plugin),
+                "bayes": _agent_floats(bayes),
+                "kg": _agent_floats(kg),
+            }
+        )
+    record = {
+        "moments": {c: [float(x) for x in m[c]] for c in CARDS},
+        "f": float(expected_greedy_value(m)),
+        "contexts": contexts,
+    }
+    _check_finite(where, record["f"], *(x for c in CARDS for x in record["moments"][c]))
+    _check_finite(
+        where, *(v for ctx in contexts for key in ("plugin", "bayes", "kg") if ctx[key] for v in ctx[key].values())
+    )
     return record, gap
+
+
+# Regret against a true J1 (LIVE-09, D-07): twelve CPDs drawn uniformly, in exact Fractions (a float is dyadic).
+AGENT_REGRET_J1 = 12
+
+
+def _regret_case(j: int) -> dict:
+    rng = random.Random(j)
+    p1 = P1Strategy(bet={c: rng.random() for c in CARDS}, call={c: rng.random() for c in CARDS})
+    exact = P1Strategy(bet={c: Fraction(p1.bet[c]) for c in CARDS}, call={c: Fraction(p1.call[c]) for c in CARDS})
+    where = f"agents / regret / j1_{j}"
+    rows = []
+    for c2, a1 in SITUATIONS:
+        values = action_values(exact, c2, a1)
+        losses = regret(p1, c2, a1)
+        if values is None or losses is None:
+            raise SystemExit(f"{where}: situation ({c2}, {a1}) impossible")
+        if min(losses.values()) != 0:
+            raise SystemExit(f"{where}: aucune action de regret nul dans ({c2}, {a1})")
+        rows.append(
+            {
+                "c2": c2,
+                "a1": a1,
+                "values": {v.action: float(v.ev) for v in values},
+                "regret": {action: float(r) for action, r in losses.items()},
+            }
+        )
+        _check_finite(where, *rows[-1]["values"].values(), *rows[-1]["regret"].values())
+    return {
+        "name": f"j1_{j}",
+        "cpd": {"bet": {c: float(p1.bet[c]) for c in CARDS}, "call": {c: float(p1.call[c]) for c in CARDS}},
+        "rows": rows,
+    }
+
+
+def _aggregate_vectors() -> list[tuple[str, list[float]]]:
+    """Fixed value lists of the aggregate: three of several values, and one single value (no dispersion)."""
+    rng = random.Random(7)
+    return [
+        ("croissant_4", [1.0, 2.0, 3.0, 4.0]),
+        ("inegaux_5", [0.0, 0.5, 0.5, 2.0, 10.0]),
+        ("tirages_30", [rng.uniform(-20, 40) for _ in range(30)]),
+        ("un_seul", [3.5]),
+    ]
+
+
+def _aggregate_case(name: str, values: list[float]) -> dict:
+    """Aggregate of one vector; None (JSON null) is "no data" for a single value, never 0 (D-15)."""
+    out = aggregate(values)
+    _check_finite(f"agents / aggregate / {name}", *values, *(v for v in out.values() if v is not None))
+    return {"name": name, **out, "values": values}
 
 
 @functools.cache  # pure and slow (seconds): tests/test_fixtures.py renders every fixture dozens of times
@@ -1195,6 +1270,8 @@ def build_agents() -> dict:
         "priors": {name: [list(pair) for pair in prior] for name, prior in PRIORS.items()},
         "tolerance": AGENT_TOLERANCE,
         "datasets": datasets,
+        "regret": [_regret_case(j) for j in range(AGENT_REGRET_J1)],
+        "aggregate": [_aggregate_case(name, values) for name, values in _aggregate_vectors()],
     }
 
 
