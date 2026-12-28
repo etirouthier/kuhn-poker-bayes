@@ -253,7 +253,7 @@ Plans:
   2. Un panneau explique pourquoi chaque agent a choisi son action à la main courante.
   3. L'apprenant compare son gain cumulé et son regret pseudo-espéré à ceux des agents sur sa partie, puis en moyenne sur de nombreux J1 tirés, avec bandes.
   4. Chacun des trois modules s'ouvre sur une courte visite guidée avec une question « devinez avant de voir », puis laisse place au bac à sable.
-**Plans:** 6/14 plans executed
+**Plans:** 7/14 plans executed
 
 Plans:
 **Wave 1**
@@ -269,7 +269,7 @@ Plans:
 - [x] 05-06-PLAN.md — Visite du module 2 (devinette sur la courbe EM, cibles de l'estimation)
 
 **Wave 4** *(blocked on Wave 3 completion)*
-- [ ] 05-07-PLAN.md — Store des agents branché sur la partie (onStageTwo, file en lots, remise à zéro, rejeu VOI mesuré, curseur, accès gardés par la révélation)
+- [x] 05-07-PLAN.md — Store des agents branché sur la partie (onStageTwo, file en lots, remise à zéro, rejeu VOI mesuré, curseur, accès gardés par la révélation)
 
 **Wave 5** *(blocked on Wave 4 completion)*
 - [ ] 05-14-PLAN.md — État visible de #agents : état « avant révélation », révélation dans #agents-gain, curseur de main partagé, action et gain de chaque agent
@@ -301,4 +301,4 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5
 | 2. Module 1, inférence visualisée | 18/18 | In Progress | - |
 | 3. Module 2, estimation et match | 17/17 | In Progress | - |
 | 4. Module 3, posterior en ligne et partie humaine | 15/15 | In Progress | - |
-| 5. Agents, comparaison et visites guidées | 6/14 | In Progress | - |
+| 5. Agents, comparaison et visites guidées | 7/14 | In Progress | - |
