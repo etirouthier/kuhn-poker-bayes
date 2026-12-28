@@ -19,7 +19,7 @@
   )
 </script>
 
-<div class="bayes">
+<div class="bayes" data-tour="bayes" id="tour-target-bayes">
   <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
   <div class="scroll" role="region" tabindex="0" aria-labelledby="bayes-caption">
     <table>

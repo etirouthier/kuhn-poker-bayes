@@ -29,7 +29,15 @@ import {
 } from '../core/tour/steps'
 import type { MessageKey } from '../i18n/fr'
 import { locale, t } from './locale.svelte'
-import { currentP1, scenario } from './scenario.svelte'
+import {
+  DEFAULT_ALPHA_K,
+  currentP1,
+  scenario,
+  selectProfile,
+  setA1,
+  setAlpha,
+  setCursor,
+} from './scenario.svelte'
 
 /** Valeur ecrite pour « visite vue » : la seule que `readSeen` reconnait. */
 const SEEN = '1'
@@ -138,7 +146,10 @@ function stepAnnouncement(m: TourModule): string {
 /** Ouvre ou replie la visite. Ouvrir note la visite comme vue ; replier garde l'etape. */
 export function toggleTour(m: TourModule): void {
   tourView[m].open = !tourView[m].open
-  if (tourView[m].open) markSeen(m)
+  if (tourView[m].open) {
+    markSeen(m)
+    enterStep(m)
+  } else forgetPreparation(m)
 }
 
 /** Etape suivante, annoncee une seule fois ; sans effet a la derniere etape (le bouton y devient « Terminer la visite »). */
@@ -146,6 +157,7 @@ export function nextStep(m: TourModule): boolean {
   if (tourView[m].step >= TOUR_STEPS[m].length - 1) return false
   tourView[m].step += 1
   tourStatus[m] = stepAnnouncement(m)
+  enterStep(m)
   return true
 }
 
@@ -154,18 +166,21 @@ export function prevStep(m: TourModule): boolean {
   if (tourView[m].step <= 0) return false
   tourView[m].step -= 1
   tourStatus[m] = stepAnnouncement(m)
+  enterStep(m)
   return true
 }
 
 /** Replie la visite sans rien annoncer (Echap, bascule). L'etape courante est gardee pour la reprise. */
 export function closeTour(m: TourModule): void {
   tourView[m].open = false
+  forgetPreparation(m)
 }
 
 /** Termine la visite : replie l'encart, revient a la premiere etape, annonce `tour.done` ; la page reste telle quelle (D-18). */
 export function finishTour(m: TourModule): void {
   tourView[m].open = false
   tourView[m].step = 0
+  forgetPreparation(m)
   tourStatus[m] = t('tour.done')
 }
 
@@ -284,18 +299,90 @@ export function dropStaleGuess(m: TourModule): void {
   if (guessStale(m)) retryGuess(m)
 }
 
-// ---- Preparation de la page et retablissement (D-18) : RED stubs (plan 05-04, task 3), replaced in the GREEN commit ----
+// ---- Preparation de la page et retablissement (D-18) ----
 
+/** Copie profonde du reglage de la page du module 1 (jamais une reference aux curseurs vivants du scenario). */
+function copySetting(): M1Setting {
+  return {
+    c2: scenario.c2,
+    a1: scenario.a1,
+    profile: scenario.profile,
+    alphaK: scenario.alphaK,
+    cursors: { bet: { ...scenario.cursors.bet }, call: { ...scenario.cursors.call } },
+  }
+}
+
+function sameCursors(a: Cursors, b: Cursors): boolean {
+  return CARDS.every((c) => a.bet[c] === b.bet[c] && a.call[c] === b.call[c])
+}
+
+/** La liste des changements que la preparation annonce (`tour.prep.notice`), construite par le code ; vide si le module ne regle rien. */
+export function prepareChanges(m: TourModule): string {
+  if (m !== 'm1') return ''
+  return t('tour.prep.m1', { c2: t(`card.${TOUR_M1_CONTEXT.c2}.name`), a1: t(`action.${TOUR_M1_CONTEXT.a1}`) })
+}
+
+/**
+ * Prepare la page pour l'etape qui le demande : memorise le reglage de l'apprenant, puis regle par les fonctions publiques du
+ * scenario. Module 1 : J2 tient la Dame, J1 a mise, J1 suit Nash au alpha d'ouverture. Les modules 2 et 3 ont leur preparation
+ * dans leurs plans (05-06, 05-08). Faux quand le module ne regle rien.
+ */
 export function prepareTour(m: TourModule): boolean {
-  void m
-  return false
+  if (m !== 'm1') return false
+  const view = tourView.m1
+  view.saved = copySetting()
+  scenario.c2 = TOUR_M1_CONTEXT.c2
+  setA1(TOUR_M1_CONTEXT.a1)
+  setAlpha(DEFAULT_ALPHA_K)
+  selectProfile('nash')
+  view.prepared = copySetting()
+  return true
 }
 
+/**
+ * Passage sur l'etape courante : si elle prepare la page (`prepares`), que la visite est ouverte, qu'aucune partie ne la verrouille
+ * et que la page n'a pas deja ete preparee pendant cette ouverture, la prepare. Jamais avant l'etape qui le demande.
+ */
 export function enterStep(m: TourModule): boolean {
-  void m
-  return false
+  const view = tourView[m]
+  if (!view.open || view.prepDone || tourLocked(m) || !currentStep(m).prepares) return false
+  view.prepDone = true
+  return prepareTour(m)
 }
 
+/** La visite se ferme : le reglage memorise est oublie (le bouton « Retablir » disparait), la page reste telle quelle (D-18). */
+function forgetPreparation(m: TourModule): void {
+  tourView[m].saved = null
+  tourView[m].prepared = null
+  tourView[m].prepDone = false
+}
+
+/** Remet le profil de J1 memorise : Nash au alpha courant, un profil nomme, ou les six curseurs un par un (profil libre). */
+function restoreProfile(saved: M1Setting): void {
+  if (saved.profile === 'libre') {
+    for (const c of CARDS) {
+      setCursor('bet', c, saved.cursors.bet[c])
+      setCursor('call', c, saved.cursors.call[c])
+    }
+  } else selectProfile(saved.profile)
+}
+
+/**
+ * « Retablir mon reglage » : remet chaque champ memorise, mais seulement s'il vaut encore la valeur que la preparation avait posee
+ * (ce que l'apprenant a change depuis est a lui). Le profil de J1 est un seul champ : profil et curseurs doivent etre intacts.
+ */
 export function restoreTour(m: TourModule): void {
-  void m
+  const { saved, prepared } = tourView[m]
+  if (m !== 'm1' || saved === null || prepared === null) return
+  const sameC2 = scenario.c2 === prepared.c2
+  const sameA1 = scenario.a1 === prepared.a1
+  const sameAlpha = scenario.alphaK === prepared.alphaK
+  const sameProfile = scenario.profile === prepared.profile && sameCursors(scenario.cursors, prepared.cursors)
+  if (sameC2) scenario.c2 = saved.c2
+  if (sameA1) setA1(saved.a1)
+  if (sameAlpha) setAlpha(saved.alphaK)
+  if (sameProfile) restoreProfile(saved)
+  tourView[m].saved = null
+  tourView[m].prepared = null
+  tourStatus[m] = t('tour.prep.restored')
 }

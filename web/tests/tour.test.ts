@@ -727,8 +727,8 @@ describe('encart : annonce de la preparation et bouton de retablissement (rendu 
   it('a l\'etape qui prepare : la liste des changements est annoncee avant, construite par le code', () => {
     const out = html()
     expect(out).toContain('data-testid="tour-prep-notice-m1"')
-    expect(out).toContain('J2 a la carte Dame, J1 a joué « mise » et suit la stratégie de Nash')
-    expect(out).toContain('Vous gardez ce réglage à la fin.')
+    expect(out).toContain(fr['tour.prep.m1'].replace('{c2}', 'Dame').replace('{a1}', 'mise'))
+    expect(out).toContain(fr['tour.prep.notice'].split('{changes}')[1]!.trim())
   })
 
   it('la liste suit la langue', () => {

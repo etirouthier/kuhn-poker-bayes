@@ -6,7 +6,7 @@
    * bascule ; aucune autre touche n'est capturee ; le focus reste sur le bouton clique a chaque changement d'etape.
    * Tout l'etat vient de `state/tour.svelte.ts` ; les textes viennent de `t()` (la visite survit a la bascule de langue).
    */
-  import { tick } from 'svelte'
+  import { onMount, tick } from 'svelte'
   import { targetId } from '../core/tour/steps'
   import type { TourModule } from '../core/tour/steps'
   import type { MessageKey } from '../i18n/fr'
@@ -16,11 +16,14 @@
     closeTour,
     currentStep,
     dropStaleGuess,
+    enterStep,
     finishTour,
     markSeen,
     nextStep,
+    prepareChanges,
     prevStep,
     questionRefs,
+    restoreTour,
     stepKey,
     stepsOf,
     toggleTour,
@@ -39,6 +42,8 @@
   const isLast = $derived(view.step === steps.length - 1)
   const target = $derived(targetId(step.target))
   const locked = $derived(tourLocked(module))
+  /** L'etape qui regle la page annonce la liste des changements avant (D-18) ; une partie en cours ne regle rien. */
+  const announcesPrep = $derived(step.prepares && !locked)
   // Les noms de cartes de la question : ceux de la reponse calculee quand elle existe (la question ne change pas sous les yeux
   // de l'apprenant), sinon ceux de la page.
   const questionParams = $derived(
@@ -78,6 +83,11 @@
   // Une reponse calculee n'est gardee que tant que la page montre le meme calcul : sinon elle est retiree (le choix reste).
   $effect(() => {
     dropStaleGuess(module)
+  })
+
+  // Premiere venue : la visite s'ouvre sur l'etape qui prepare la page (le navigateur seulement ; le rendu serveur ne regle rien).
+  onMount(() => {
+    enterStep(module)
   })
 
   // La visite ouverte est notee comme vue (une seule ecriture d'un booleen, gardee dans le store).
@@ -136,6 +146,9 @@
       {#if locked}
         <p class="locked" data-testid="tour-locked-top-{module}">{t('tour.locked')}</p>
       {/if}
+      {#if announcesPrep}
+        <p class="prep" data-testid="tour-prep-notice-{module}">{t('tour.prep.notice', { changes: prepareChanges(module) })}</p>
+      {/if}
       <h4 data-testid="tour-step-title-{module}">{t(stepKey(module, step, 'title'))}</h4>
       {#if !step.question}
         <p class="text" data-testid="tour-text-{module}">{t(stepKey(module, step, 'text'))}</p>
@@ -162,6 +175,11 @@
         <button type="button" class="ctl primary" data-testid="tour-next-{module}" onclick={onNext}>
           {t(isLast ? 'tour.finish' : 'tour.next')}
         </button>
+        {#if view.saved !== null}
+          <button type="button" class="ctl" data-testid="tour-restore-{module}" onclick={() => restoreTour(module)}>
+            {t('tour.prep.restore')}
+          </button>
+        {/if}
       </div>
     {/if}
   </div>
@@ -220,6 +238,15 @@
   .text,
   .locked {
     margin: 0 0 var(--space-sm);
+  }
+  .prep {
+    margin: var(--space-md) 0 0;
+    padding: var(--space-sm) var(--space-md);
+    background: var(--panel);
+    border: 1px dashed var(--border-strong);
+    border-radius: var(--radius-card);
+    font-size: var(--size-label);
+    line-height: var(--lh-label);
   }
   .nav {
     display: flex;

@@ -21,7 +21,7 @@
   const commonEv = $derived(values.find((v) => v.action === bestAction)?.ev ?? Rational.ZERO)
 </script>
 
-<div class="ev">
+<div class="ev" data-tour="ev" id="tour-target-ev">
   <h3 id="ev-title">{t('ev.title')}</h3>
 
   <div
