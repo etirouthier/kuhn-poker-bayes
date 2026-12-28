@@ -3,12 +3,15 @@
 from __future__ import annotations
 
 import inspect
+import random
+import statistics
 import unittest
 from fractions import Fraction
 
 from kuhn_bayes import agents
 from kuhn_bayes.agents import legal_actions, moments, plugin_values, predictive_values
-from kuhn_bayes.model import CARDS, NASH_P2, Hand, nash_p1, simulate
+from kuhn_bayes.decision import action_values, best_response, best_response_value
+from kuhn_bayes.model import CARDS, NASH_P2, Hand, P1Strategy, nash_p1, simulate
 from kuhn_bayes.posterior import PRIORS, exact_posterior
 
 F = Fraction
@@ -132,6 +135,92 @@ class NoLeakTests(unittest.TestCase):
         hands = [Hand("D", "mise", "couche", None, None), Hand("V", "check", "mise", "couche", None)]
         components, _ = exact_posterior(hands, PRIORS["spec"])
         self.assertEqual(moments(components), moments(exact_posterior(list(reversed(hands)), PRIORS["spec"])[0]))
+
+
+class ExpectedGreedyValueTests(unittest.TestCase):
+    """F(D): expected gain per hand of the predictive-greedy player (the value that the knowledge gradient moves)."""
+
+    def test_without_covariance_it_is_the_best_response_value_at_the_means(self):
+        # no hand: theta and phi independent, B = P, and F = (1/6) sum max_a numerator = best_response_value(means)
+        m = _start()
+        p1 = P1Strategy(bet={c: m[c][0] for c in CARDS}, call={c: m[c][1] for c in CARDS})
+        self.assertEqual(agents.expected_greedy_value(m), best_response_value(p1))
+
+    def test_it_is_positive_and_exact(self):
+        value = agents.expected_greedy_value(_start())
+        self.assertIsInstance(value, Fraction)
+        self.assertGreater(value, 0)
+
+
+class KnowledgeGradientTests(unittest.TestCase):
+    def test_worked_example_at_the_start(self):
+        # 05-RESEARCH: prior spec, no hand
+        kg = agents.knowledge_gradient([], PRIORS["spec"], "D", "check")
+        self.assertEqual(kg, {"check": F(1, 160), "mise": F(3, 640)})
+
+    def test_folding_teaches_nothing(self):
+        kg = agents.knowledge_gradient([], PRIORS["spec"], "D", "mise")
+        self.assertEqual(kg["couche"], 0)
+        self.assertEqual(kg["suit"], F(1, 160))
+        self.assertEqual(set(kg), set(legal_actions("mise")))
+
+    def test_it_is_never_negative_and_zero_for_couche(self):
+        hands = _nash_hands()
+        for prior in PRIORS:
+            for c2, a1 in SITUATIONS:
+                kg = agents.knowledge_gradient(hands, PRIORS[prior], c2, a1)
+                self.assertEqual(set(kg), set(legal_actions(a1)), (prior, c2, a1))
+                for action, value in kg.items():
+                    self.assertIsInstance(value, Fraction)
+                    self.assertGreaterEqual(value, 0, (prior, c2, a1, action))
+                if a1 == "mise":
+                    self.assertEqual(kg["couche"], 0, (prior, c2))
+
+
+class RegretTests(unittest.TestCase):
+    def test_the_best_response_has_zero_regret(self):
+        rng = random.Random(3)
+        for _ in range(20):
+            p1 = P1Strategy(bet={c: rng.random() for c in CARDS}, call={c: rng.random() for c in CARDS})
+            for c2, a1 in SITUATIONS:
+                r = agents.regret(p1, c2, a1)
+                self.assertEqual(set(r), set(legal_actions(a1)))
+                self.assertGreaterEqual(min(r.values()), 0)
+                self.assertEqual(min(r.values()), 0)  # at least one maximising action
+                exact = P1Strategy(bet={c: Fraction(p1.bet[c]) for c in CARDS}, call={c: Fraction(p1.call[c]) for c in CARDS})
+                best = best_response(action_values(exact, c2, a1))
+                for action in best.actions:
+                    self.assertEqual(r[action], 0)
+
+    def test_equal_actions_have_equal_regret_zero(self):
+        r = agents.regret(nash_p1(), "D", "mise")
+        self.assertEqual(r, {"suit": F(0), "couche": F(0)})
+
+    def test_the_regret_of_the_worse_action_is_the_margin(self):
+        r = agents.regret(nash_p1(), "R", "mise")  # suit 2 against couche -1 for a king
+        self.assertEqual(r["suit"], 0)
+        self.assertEqual(r["couche"], 3)
+
+
+class AggregateTests(unittest.TestCase):
+    def test_mean_and_centiles_of_four_values(self):
+        values = [1.0, 2.0, 3.0, 4.0]
+        out = agents.aggregate(values)
+        q = statistics.quantiles(values, n=20, method="inclusive")
+        self.assertEqual(out["mean"], 2.5)
+        self.assertEqual(out["p05"], q[0])
+        self.assertEqual(out["p95"], q[18])
+        self.assertEqual(out["stdev"], statistics.stdev(values))
+
+    def test_one_value_has_no_dispersion_not_zero(self):
+        out = agents.aggregate([3.5])
+        self.assertEqual(out["mean"], 3.5)
+        for key in ("stdev", "p05", "p95"):
+            self.assertIsNone(out[key], key)
+
+    def test_an_empty_list_is_an_invalid_input(self):
+        with self.assertRaises(ValueError):
+            agents.aggregate([])
 
 
 if __name__ == "__main__":
