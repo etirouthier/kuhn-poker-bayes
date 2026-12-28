@@ -106,23 +106,25 @@
   //
   // « Aller a » ne se rend que si la cible est dans la page (IN-B01) : un lien mort ne dit pas pourquoi il ne mene nulle part. Le rendu
   // serveur le garde (rien ne se mesure sans page) ; dans le navigateur, la presence est relue a chaque calcul et, quand la page
-  // gagne ou perd la cible (un calcul qui se termine, un reglage impossible), par un observateur du DOM limite a une relecture par image.
+  // gagne ou perd la cible (un calcul qui se termine, un reglage impossible), par un observateur du DOM limite a une relecture toutes les 100 ms.
   let targetPresent = $state(true)
   let domTick = $state(0)
   $effect(() => {
     if (!view.open) return
     const doc = document
-    let queued = false
+    let timer: ReturnType<typeof setTimeout> | null = null
     const observer = new MutationObserver(() => {
-      if (queued) return
-      queued = true
-      requestAnimationFrame(() => {
-        queued = false
+      if (timer !== null) return
+      timer = setTimeout(() => {
+        timer = null
         if ((doc.getElementById(target) !== null) !== targetPresent) domTick += 1
-      })
+      }, 100)
     })
     observer.observe(doc.body, { childList: true, subtree: true })
-    return () => observer.disconnect()
+    return () => {
+      observer.disconnect()
+      if (timer !== null) clearTimeout(timer)
+    }
   })
   $effect(() => {
     if (!view.open) return

@@ -149,7 +149,7 @@ describe('les cinq agents : ordre fixe, jamais trie (LIVE-07, LIVE-08, D-11, D-1
       const card = cardOf(out, agent)
       expect(card, agent).toContain(fr[`agents.a.${agent}.name`])
       expect(card, agent).toContain(
-        fr[`agents.a.${agent}.rule`].replace('{base}', base).replace('{h}', horizon),
+        fr[`agents.a.${agent}.rule`].replace('{base}', base).replaceAll('{h}', horizon),
       )
     }
     expect(cardOf(out, 'eps')).toContain(fr['agents.eps.fixed'].replace('{eps}', eps))
