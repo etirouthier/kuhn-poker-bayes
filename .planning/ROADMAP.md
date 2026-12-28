@@ -253,7 +253,7 @@ Plans:
   2. Un panneau explique pourquoi chaque agent a choisi son action à la main courante.
   3. L'apprenant compare son gain cumulé et son regret pseudo-espéré à ceux des agents sur sa partie, puis en moyenne sur de nombreux J1 tirés, avec bandes.
   4. Chacun des trois modules s'ouvre sur une courte visite guidée avec une question « devinez avant de voir », puis laisse place au bac à sable.
-**Plans:** 13/14 plans executed
+**Plans:** 14/14 plans executed
 
 Plans:
 **Wave 1**
@@ -286,7 +286,7 @@ Plans:
 - [x] 05-12-PLAN.md — Interface de la moyenne : panneau, cinq petits multiples à deux bandes, table, provenance
 
 **Wave 9** *(blocked on Wave 8 completion)*
-- [ ] 05-13-PLAN.md — Clôture : test métamorphique de non-fuite, gardes statiques, e2e agents, visites et mobile (exécutés ou reportés et nommés), éléments UAT, README
+- [x] 05-13-PLAN.md — Clôture : test métamorphique de non-fuite, gardes statiques, e2e agents, visites et mobile (exécutés ou reportés et nommés), éléments UAT, README
 **UI hint**: yes
 **Research flag**: Spike de définition obligatoire (VOI) : knowledge gradient myope ou horizon fini, définition de V* et de l'horizon affiché, coût des mises à jour hypothétiques ; pas d'agent VOI sans horizon explicite. Valider la définition du regret avant l'interface : regret pseudo-espéré à nombres aléatoires communs, base de comparaison (oracle, Nash ou meilleure stratégie fixe) choisie et étiquetée. Garder distincts glouton plug-in et glouton bayésien (« équivalence de certitude »).
 
@@ -301,4 +301,4 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5
 | 2. Module 1, inférence visualisée | 18/18 | In Progress | - |
 | 3. Module 2, estimation et match | 17/17 | In Progress | - |
 | 4. Module 3, posterior en ligne et partie humaine | 15/15 | In Progress | - |
-| 5. Agents, comparaison et visites guidées | 13/14 | In Progress | - |
+| 5. Agents, comparaison et visites guidées | 14/14 | In Progress | - |

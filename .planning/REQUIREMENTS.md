@@ -25,7 +25,7 @@ Requirements for initial release. Each maps to roadmap phases.
 - [x] **WEB-06**: Chaque calcul animé se contrôle : lecture/pause, pas suivant et précédent, vitesse, remise à zéro
 - [x] **WEB-07**: Les valeurs exactes s'affichent en fractions avec bascule décimale ; une observation impossible est signalée explicitement
 - [x] **WEB-08**: Le simulateur se navigue au clavier, respecte la préférence « mouvement réduit », et n'utilise jamais la couleur comme seul signal
-- [ ] **WEB-09**: Chaque module propose une courte visite guidée, avec une question « devinez avant de voir », puis un bac à sable
+- [x] **WEB-09**: Chaque module propose une courte visite guidée, avec une question « devinez avant de voir », puis un bac à sable
 
 ### Module 1 : inférence et espérance de gain (INF)
 
@@ -58,9 +58,9 @@ Requirements for initial release. Each maps to roadmap phases.
 - [x] **LIVE-04**: Le posterior sur les 6 paramètres se met à jour à chaque main, cartes cachées comprises (exact, ou approché par Gibbs et étiqueté comme tel), avec intervalle de crédibilité
 - [x] **LIVE-05**: L'apprenant joue J2 main par main
 - [x] **LIVE-06**: Pour chaque action de J2, l'apprenant voit l'espérance de gain avec un intervalle de crédibilité tiré du posterior
-- [ ] **LIVE-07**: Des agents jouent avec cinq stratégies : glouton plug-in, glouton bayésien (prédictif), ε-glouton, Thompson, valeur de l'information avec horizon explicite
-- [ ] **LIVE-08**: Un panneau explique pourquoi chaque agent a choisi son action à la main courante
-- [ ] **LIVE-09**: L'apprenant compare son gain cumulé et son regret pseudo-espéré à ceux des agents, sur les mêmes donnes et le même J1, et en moyenne sur de nombreux J1 tirés (avec bandes)
+- [x] **LIVE-07**: Des agents jouent avec cinq stratégies : glouton plug-in, glouton bayésien (prédictif), ε-glouton, Thompson, valeur de l'information avec horizon explicite
+- [x] **LIVE-08**: Un panneau explique pourquoi chaque agent a choisi son action à la main courante
+- [x] **LIVE-09**: L'apprenant compare son gain cumulé et son regret pseudo-espéré à ceux des agents, sur les mêmes donnes et le même J1, et en moyenne sur de nombreux J1 tirés (avec bandes)
 - [x] **LIVE-10**: Un indicateur signale un paramètre qui ne peut pas être appris avec la stratégie courante (ex. φ quand J2 ne mise jamais après un check)
 
 ## v2 Requirements
@@ -118,7 +118,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | WEB-06 | Phase 2 | Complete |
 | WEB-07 | Phase 1 | Complete |
 | WEB-08 | Phase 2 | Complete |
-| WEB-09 | Phase 5 | Pending |
+| WEB-09 | Phase 5 | Complete |
 | INF-01 | Phase 1 | Complete |
 | INF-02 | Phase 1 | Complete |
 | INF-03 | Phase 2 | Complete |
@@ -142,9 +142,9 @@ Which phases cover which requirements. Updated during roadmap creation.
 | LIVE-04 | Phase 4 | Complete |
 | LIVE-05 | Phase 4 | Complete |
 | LIVE-06 | Phase 4 | Complete |
-| LIVE-07 | Phase 5 | Pending |
-| LIVE-08 | Phase 5 | Pending |
-| LIVE-09 | Phase 5 | Pending |
+| LIVE-07 | Phase 5 | Complete |
+| LIVE-08 | Phase 5 | Complete |
+| LIVE-09 | Phase 5 | Complete |
 | LIVE-10 | Phase 4 | Complete |
 
 **Coverage:**
