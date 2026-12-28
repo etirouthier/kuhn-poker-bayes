@@ -103,7 +103,7 @@
   let tableOpen = $state(false)
 </script>
 
-<section id="est-em" class="sub" aria-labelledby="est-em-title">
+<section id="est-em" class="sub" aria-labelledby="est-em-title" data-tour="emcurve">
   <h3 id="est-em-title">{t('est.em.title')}</h3>
   <p class="lead">{t('est.em.lead')}</p>
 

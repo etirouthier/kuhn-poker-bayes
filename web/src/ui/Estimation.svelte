@@ -11,6 +11,7 @@
   import EmCurve from './EmCurve.svelte'
   import EStepPanel from './EStepPanel.svelte'
   import EstimateTable from './EstimateTable.svelte'
+  import GuidedTour from './GuidedTour.svelte'
   import HistoryBrowser from './HistoryBrowser.svelte'
   import RepetitionPlot from './RepetitionPlot.svelte'
   import SetupPanel from './SetupPanel.svelte'
@@ -22,6 +23,7 @@
 <section id="estimation" aria-labelledby="est-title">
   <h2 id="est-title">{t('est.title')}</h2>
   <p class="lead">{t('est.lead')}</p>
+  <GuidedTour module="m2" />
   <p class="nonbayes">{t('est.nonbayes')}</p>
   <nav aria-label={t('est.nav.aria')}>
     <a href="#est-reglages">{t('est.nav.setup')}</a>
