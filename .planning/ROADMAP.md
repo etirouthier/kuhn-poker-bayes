@@ -253,7 +253,7 @@ Plans:
   2. Un panneau explique pourquoi chaque agent a choisi son action à la main courante.
   3. L'apprenant compare son gain cumulé et son regret pseudo-espéré à ceux des agents sur sa partie, puis en moyenne sur de nombreux J1 tirés, avec bandes.
   4. Chacun des trois modules s'ouvre sur une courte visite guidée avec une question « devinez avant de voir », puis laisse place au bac à sable.
-**Plans:** 10/14 plans executed
+**Plans:** 11/14 plans executed
 
 Plans:
 **Wave 1**
@@ -277,7 +277,7 @@ Plans:
 - [x] 05-08-PLAN.md — Visite du module 3 (préparation de la position, verrou de partie, devinette sur les intervalles ; dépend du store des agents 05-07)
 
 **Wave 6** *(blocked on Wave 5 completion)*
-- [ ] 05-09-PLAN.md — Panneau « pourquoi cette action » : valeurs par agent, phrases, tirages, bandeau plug-in/bayésien, horizon VOI
+- [x] 05-09-PLAN.md — Panneau « pourquoi cette action » : valeurs par agent, phrases, tirages, bandeau plug-in/bayésien, horizon VOI
 
 **Wave 7** *(blocked on Wave 6 completion)*
 - [ ] 05-11-PLAN.md — Gain et regret comparés après la révélation : table, regret focal, courbes, séries cochables
@@ -301,4 +301,4 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5
 | 2. Module 1, inférence visualisée | 18/18 | In Progress | - |
 | 3. Module 2, estimation et match | 17/17 | In Progress | - |
 | 4. Module 3, posterior en ligne et partie humaine | 15/15 | In Progress | - |
-| 5. Agents, comparaison et visites guidées | 10/14 | In Progress | - |
+| 5. Agents, comparaison et visites guidées | 11/14 | In Progress | - |
