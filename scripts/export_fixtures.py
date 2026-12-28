@@ -13,6 +13,7 @@ from fractions import Fraction
 from pathlib import Path
 from typing import Callable, Optional
 
+from kuhn_bayes.agents import moments, plugin_values, predictive_values
 from kuhn_bayes.decision import (
     SITUATIONS,
     PreparedStrategy,
@@ -1140,8 +1141,66 @@ def build_posterior() -> dict:
     }
 
 
+# Learning agents (phase 5, LIVE-07): posterior moments, plug-in (P) and predictive (B) values, per dataset and prior.
+# The oracle of the web engine's agents, in exact Fractions; floats only at write time (05-RESEARCH, pitfall 12).
+AGENT_TOLERANCE = 1e-12
+AGENT_DATASETS = ("aucune_main", "nash_s5_n30")  # no history, then 30 hands under Nash (about 300 components)
+PLUGIN_GAP_DATASETS = frozenset({"nash_s5_n30"})  # datasets that must exhibit a context where B differs from P
+PLUGIN_GAP_MIN = Fraction(1, 10**6)  # |B - P| above this, for `mise` after a check, in at least one record
+
+
+def _agent_floats(values: Optional[dict[str, Fraction]]) -> Optional[dict[str, float]]:
+    """Float values by action; None (JSON null) is an impossible situation, never a substitute (D-15)."""
+    return None if values is None else {action: float(v) for action, v in values.items()}
+
+
+def _agents_record(name: str, hands: list[Hand], prior_name: str) -> tuple[dict, Fraction]:
+    """One dataset under one prior: moments, and P and B in each of the six situations; also the largest |B - P|."""
+    where = f"agents / {name} / {prior_name}"
+    components, unaggregated = exact_posterior(hands, PRIORS[prior_name])
+    if unaggregated > MAX_COMPONENTS:
+        raise ValueError(f"{where}: {unaggregated} composantes non agregees, plafond {MAX_COMPONENTS}")
+    m = moments(components)
+    contexts = []
+    gap = Fraction(0)
+    for c2, a1 in SITUATIONS:
+        plugin, bayes = plugin_values(m, c2, a1), predictive_values(m, c2, a1)
+        if plugin is not None and bayes is not None:
+            gap = max(gap, *(abs(bayes[a] - plugin[a]) for a in plugin))
+        contexts.append({"c2": c2, "a1": a1, "plugin": _agent_floats(plugin), "bayes": _agent_floats(bayes)})
+    record = {"moments": {c: [float(x) for x in m[c]] for c in CARDS}, "contexts": contexts}
+    _check_finite(where, *(x for c in CARDS for x in record["moments"][c]))
+    _check_finite(where, *(v for ctx in contexts for key in ("plugin", "bayes") if ctx[key] for v in ctx[key].values()))
+    return record, gap
+
+
+@functools.cache  # pure and slow (seconds): tests/test_fixtures.py renders every fixture dozens of times
+def build_agents() -> dict:
+    """Moments, plug-in and predictive values of the learning agents: the oracle of the web engine (LIVE-07)."""
+    available = dict(_posterior_datasets())
+    datasets = []
+    for name in AGENT_DATASETS:
+        hands = available[name]
+        records, gaps = {}, []
+        for prior in PRIORS:
+            records[prior], gap = _agents_record(name, hands, prior)
+            gaps.append(gap)
+        if name in PLUGIN_GAP_DATASETS and max(gaps) <= PLUGIN_GAP_MIN:
+            raise SystemExit(f"agents / {name}: aucun contexte ou la valeur predictive B differe du plug-in P (> 1e-6)")
+        datasets.append({"name": name, "hands": [_hand_dict(h) for h in hands], "records": records})
+    return {
+        "schema": SCHEMA,
+        "generator": GENERATOR,
+        "params": list(PARAM_ORDER),
+        "priors": {name: [list(pair) for pair in prior] for name, prior in PRIORS.items()},
+        "tolerance": AGENT_TOLERANCE,
+        "datasets": datasets,
+    }
+
+
 # File name -> builder. Later plans register their own fixtures here.
 BUILDERS: dict[str, Callable[[], dict]] = {
+    "agents.json": build_agents,
     "best_response.json": build_best_response,
     "calculator.json": build_calculator,
     "datasets.json": build_datasets,
