@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { render } from 'svelte/server'
 import { AGENT_IDS } from '../src/core/agents/constants'
+import { handAxisMax } from '../src/core/posterior/constants'
 import { stageTwoScripts } from '../src/core/posterior/session'
 import { en } from '../src/i18n/en'
 import { fr } from '../src/i18n/fr'
@@ -9,6 +10,7 @@ import type { BatchIo } from '../src/state/batches'
 import { live, resetLive, revealLive } from '../src/state/live.svelte'
 import { decide, gainSeries, nextHand, play, resetLivePlay } from '../src/state/liveplay.svelte'
 import { setLocale } from '../src/state/locale.svelte'
+import { integerTicks, niceTicks, tickLabel } from '../src/ui/charts/scale'
 import Agents from '../src/ui/Agents.svelte'
 import { formatCount } from '../src/ui/format'
 import { unmarkedFloats } from './live-marks'
@@ -298,5 +300,241 @@ describe('le curseur de la table est celui du reste de la section (LIVE-09)', ()
     expect(out).toContain('data-testid="ag-gain-none"')
     expect(out).not.toContain('data-testid="ag-table"')
     expect(out).not.toContain('data-testid="ag-regret-you"')
+  })
+})
+
+// ---- Tache 2 : courbes de gain et de regret cumules, sept series distinguables sans couleur ----
+
+/** Balisage du <svg> de ce data-testid (de son ouverture a sa fermeture). */
+function svgOf(markup: string, testid: string): string {
+  const start = markup.search(new RegExp(`<svg\\b[^>]*data-testid="${testid}"`))
+  if (start < 0) throw new Error(`svg data-testid="${testid}" absent du rendu`)
+  return markup.slice(start, markup.indexOf('</svg>', start) + '</svg>'.length)
+}
+
+const textOf = (fragment: string): string =>
+  fragment
+    .replace(/<!--.*?-->/g, '')
+    .replace(/<[^>]*>/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+
+const svgTexts = (markup: string, testid: string): string[] => [...svgOf(markup, testid).matchAll(/<text\b[^>]*>(.*?)<\/text>/gs)].map((m) => textOf(m[1]!))
+
+/** Nombre de points du trait de ce data-testid. */
+function pointsOf(markup: string, testid: string): number {
+  const points = attrOf(tagOf(markup, testid), 'points') ?? ''
+  return points === '' ? 0 : points.trim().split(/\s+/).length
+}
+
+const SHAPE_OF = { you: 'disc', plugin: 'square', bayes: 'triangle', eps: 'cross', ts: 'plus', voi: 'ring', oracle: 'diamond' } as const
+
+describe('charts/Marker.svelte : trois formes de plus, les quatre existantes inchangees (plan 05-11)', () => {
+  it('rend cross, plus et ring, masquees aux technologies d\'assistance, faites de traits et d\'un cercle creux', async () => {
+    const Marker = (await import('../src/ui/charts/Marker.svelte')).default
+    const out = (shape: 'cross' | 'plus' | 'ring'): string => render(Marker, { props: { shape, x: 10, y: 20 } }).body
+    for (const shape of ['cross', 'plus', 'ring'] as const) {
+      expect(out(shape), shape).toContain(`data-shape="${shape}"`)
+      expect(out(shape), shape).toContain('aria-hidden="true"')
+    }
+    expect((out('cross').match(/<line\b/g) ?? []).length).toBe(2)
+    expect((out('plus').match(/<line\b/g) ?? []).length).toBe(2)
+    expect(out('ring')).toMatch(/<circle\b/)
+  })
+
+  it('les quatre formes existantes gardent leur geometrie', async () => {
+    const Marker = (await import('../src/ui/charts/Marker.svelte')).default
+    const out = (shape: 'diamond' | 'square' | 'disc' | 'triangle'): string => render(Marker, { props: { shape, x: 10, y: 20 } }).body
+    expect(out('diamond')).toMatch(/<polygon\b/)
+    expect(out('triangle')).toMatch(/<polygon\b/)
+    expect(out('square')).toMatch(/<rect\b/)
+    expect(out('disc')).toContain('r="4"')
+  })
+})
+
+describe('AgentCurve : deux graphiques apres la revelation, jamais avant (LIVE-09, D-07)', () => {
+  it('ag-curve-gain et ag-curve-regret : <svg viewBox="0 0 360 264" role="img"> nommes par un titre et un alt', async () => {
+    freshGame()
+    await playAndFlush(10)
+    revealLive()
+    const out = html()
+    for (const metric of ['gain', 'regret'] as const) {
+      const tag = tagOf(out, `ag-curve-${metric}`)
+      expect(tag, metric).toMatch(/^<svg\b/)
+      expect(attrOf(tag, 'viewBox'), metric).toBe('0 0 360 264')
+      expect(attrOf(tag, 'role'), metric).toBe('img')
+      const labelled = attrOf(tag, 'aria-labelledby')!.split(' ')
+      expect(labelled, metric).toHaveLength(2)
+      for (const id of labelled) expect(out, `${metric} ${id}`).toContain(`id="${id}"`)
+    }
+    expect(out).toContain(fr['agents.regret.title'])
+  })
+
+  it('l\'alt dit le nombre de mains et les series tracees (gain et regret)', async () => {
+    freshGame()
+    await playAndFlush(10)
+    revealLive()
+    for (const lang of ['fr', 'en'] as const) {
+      setLocale(lang)
+      const dict = lang === 'fr' ? fr : en
+      const markup = html()
+      const alt = (metric: string): string => textOf(new RegExp(`<p class="visually-hidden[^"]*" id="ag-curve-${metric}-alt">([\\s\\S]*?)</p>`).exec(markup)![1]!)
+      expect(alt('gain'), lang).toContain(dict['agents.gain.alt'].replace('{n}', '10'))
+      expect(alt('regret'), lang).toContain(dict['agents.regret.alt'].replace('{n}', '10'))
+      for (const name of [dict['live.gain.you'], dict['agents.a.plugin.short'], dict['agents.a.bayes.short'], dict['agents.a.eps.short'], dict['agents.a.ts.short']]) {
+        expect(alt('gain'), `${lang} ${name}`).toContain(name)
+      }
+      expect(alt('gain'), lang).not.toContain(dict['agents.series.oracle'])
+      expect(markup, lang).not.toContain('NaN')
+    }
+  })
+
+  it('le gain trace vous et les cinq agents, jamais l\'oracle (decoche par defaut), un point par main', async () => {
+    freshGame()
+    await playAndFlush(12)
+    revealLive()
+    const out = html()
+    for (const id of ['you', ...AGENT_IDS]) {
+      expect(tagOf(out, `ag-curve-gain-line-${id}`), id).toMatch(/^<polyline\b/)
+      expect(pointsOf(out, `ag-curve-gain-line-${id}`), id).toBe(12)
+      expect(pointsOf(out, `ag-curve-regret-line-${id}`), id).toBe(12)
+    }
+    expect(out).not.toContain('ag-curve-gain-line-oracle')
+    expect(out).not.toContain('ag-curve-regret-line-oracle')
+  })
+
+  it('chaque serie a son trait et sa marque : epaisseur, tirets et forme du tableau de 05-UI-SPEC', async () => {
+    freshGame()
+    await playAndFlush(12)
+    revealLive()
+    const out = html()
+    const want: Record<string, { width: string; dash: string | null }> = {
+      you: { width: '3', dash: null },
+      plugin: { width: '2', dash: null },
+      bayes: { width: '2', dash: '12 4' },
+      eps: { width: '2', dash: '2 4' },
+      ts: { width: '2', dash: '10 4 2 4' },
+      voi: { width: '2', dash: '20 6' },
+    }
+    for (const metric of ['gain', 'regret'] as const) {
+      const shapes = new Set<string>()
+      for (const [id, spec] of Object.entries(want)) {
+        const tag = tagOf(out, `ag-curve-${metric}-line-${id}`)
+        expect(attrOf(tag, 'stroke-width'), `${metric} ${id}`).toBe(spec.width)
+        expect(attrOf(tag, 'stroke-dasharray'), `${metric} ${id}`).toBe(spec.dash)
+        const group = out.slice(out.indexOf(`data-testid="ag-curve-${metric}-marks-${id}"`))
+        const shape = /data-shape="([a-z]+)"/.exec(group.slice(0, 700))![1]!
+        expect(shape, `${metric} ${id}`).toBe(SHAPE_OF[id as keyof typeof SHAPE_OF])
+        shapes.add(shape)
+      }
+      expect(shapes.size, metric).toBe(6)
+    }
+  })
+
+  it('une marque toutes les N/10 mains et a la derniere', async () => {
+    freshGame()
+    await playAndFlush(20)
+    revealLive()
+    const out = html()
+    const from = out.indexOf('data-testid="ag-curve-gain-marks-you"')
+    const block = out.slice(from, out.indexOf('data-testid="ag-curve-gain-marks-plugin"'))
+    // N = 20 : une marque toutes les 2 mains, soit les mains 2, 4, ..., 20 (la main 0 n'est pas une main).
+    expect((block.match(/data-shape="disc"/g) ?? []).length).toBe(10)
+  })
+
+  it('une etiquette directe par serie tracee, chaque nom une seule fois dans le SVG du gain', async () => {
+    freshGame()
+    await playAndFlush(12)
+    revealLive()
+    const texts = svgTexts(html(), 'ag-curve-gain').join('|')
+    const names = [fr['live.gain.you'], fr['agents.a.plugin.short'], fr['agents.a.bayes.short'], fr['agents.a.eps.short'], fr['agents.a.ts.short']]
+    for (const name of names) expect(texts.split(name).length - 1, name).toBe(1)
+    expect(texts).toContain(fr['agents.a.voi.short.h'].replace('{h}', '50'))
+  })
+
+  it('le graphique de regret a sa ligne de zero, etiquetee agents.oracle.label, et la note du zero dessous', async () => {
+    freshGame()
+    await playAndFlush(10)
+    revealLive()
+    for (const lang of ['fr', 'en'] as const) {
+      setLocale(lang)
+      const dict = lang === 'fr' ? fr : en
+      const out = html()
+      expect(out, lang).toContain('data-testid="ag-curve-regret-zero"')
+      expect(svgTexts(out, 'ag-curve-regret'), lang).toContain(dict['agents.oracle.label'])
+      expect(out, lang).toContain(dict['agents.oracle.zero'])
+      expect(svgTexts(out, 'ag-curve-gain'), lang).not.toContain(dict['agents.oracle.label'])
+    }
+  })
+
+  it('aucun <text> du SVG n\'ecrit une donnee : un nom, le mot du curseur, le zero de l\'oracle ou une graduation', async () => {
+    freshGame()
+    await playAndFlush(14)
+    revealLive()
+    for (const lang of ['fr', 'en'] as const) {
+      setLocale(lang)
+      const dict = lang === 'fr' ? fr : en
+      const out = html()
+      const norm = (s: string): string => s.replace(/\s+/g, ' ')
+      const bounds = (values: number[], zeroBased: boolean): [number, number] => {
+        let lo = 0
+        let hi = 0
+        for (const v of values) {
+          lo = Math.min(lo, v)
+          hi = Math.max(hi, v)
+        }
+        if (hi > lo) return [lo, hi]
+        return zeroBased ? [0, 1] : [-1, 1]
+      }
+      const gainValues = [...gainSeries().you, ...AGENT_IDS.flatMap((a) => agentGainSeries(a)!)]
+      const regretValues = [...learnerRegretSeries()!, ...AGENT_IDS.flatMap((a) => regretSeries(a)!)]
+      const names = [dict['live.gain.you'], dict['agents.a.plugin.short'], dict['agents.a.bayes.short'], dict['agents.a.eps.short'], dict['agents.a.ts.short'], dict['agents.a.voi.short.h'].replace('{h}', '50')]
+      for (const [metric, values, zeroBased] of [['gain', gainValues, false], ['regret', regretValues, true]] as const) {
+        const [lo, hi] = bounds(values, zeroBased)
+        const ticks = new Set<string>([...integerTicks(handAxisMax(14), 4), ...niceTicks(lo, hi)].map((v) => norm(tickLabel(v, lang))))
+        for (const text of svgTexts(out, `ag-curve-${metric}`).map(norm)) {
+          const isName = text.split(', ').every((part) => names.includes(part))
+          const ok = isName || ticks.has(text) || text === norm(dict['agents.cursor.label']) || text === norm(dict['agents.oracle.label'])
+          expect(ok, `${lang} ${metric} : « ${text} »`).toBe(true)
+        }
+      }
+    }
+  })
+
+  it('l\'axe des mains suit handAxisMax et le curseur est a la main montree', async () => {
+    freshGame()
+    await playAndFlush(30)
+    revealLive()
+    setCursor(7)
+    const out = html()
+    for (const metric of ['gain', 'regret'] as const) {
+      const tag = tagOf(out, `ag-curve-${metric}`)
+      expect(attrOf(tag, 'data-axis-max'), metric).toBe(String(handAxisMax(30)))
+      expect(attrOf(tag, 'data-hand'), metric).toBe('7')
+      expect(out).toContain(`data-testid="ag-curve-${metric}-cursor"`)
+    }
+  })
+
+  it('la legende HTML : un pictogramme (la meme marque) et le mot du style par serie tracee', async () => {
+    freshGame()
+    await playAndFlush(6)
+    revealLive()
+    const out = html()
+    for (const metric of ['gain', 'regret'] as const) {
+      for (const id of ['you', ...AGENT_IDS] as const) {
+        const item = out.slice(out.indexOf(`data-testid="ag-curve-${metric}-legend-${id}"`))
+        const li = item.slice(0, item.indexOf('</li>'))
+        expect(li, `${metric} ${id}`).toContain(`data-shape="${SHAPE_OF[id]}"`)
+        expect(li, `${metric} ${id}`).toContain(id === 'you' ? fr['live.style.you'] : fr[`agents.style.${id}`])
+      }
+    }
+  })
+
+  it('aucune couleur d\'etat dans le composant, l\'accent n\'y marque que le curseur, le trace est borne par envelope', async () => {
+    const { readFileSync } = await import('node:fs')
+    const code = readFileSync(new URL('../src/ui/AgentCurve.svelte', import.meta.url), 'utf8')
+    expect(code).not.toMatch(/green|\bred\b|vert|rouge|--success|--danger|--destructive/i)
+    expect(code).toContain('envelope(')
+    expect(code).toContain('var(--accent)')
   })
 })
