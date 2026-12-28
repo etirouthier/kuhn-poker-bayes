@@ -1,8 +1,9 @@
 <script lang="ts">
   /**
    * Carte d'un agent (phase 5, D-11 a D-13) : son nom, sa regle et son reglage. Le reglage est fixe pour l'epsilon-glouton
-   * (epsilon affiche, avec la note de son flux aleatoire), l'horizon pour l'agent valeur de l'information (le nom n'apparait
-   * jamais sans lui dans la meme carte), « aucun reglage » sinon. Avant « Reveler J1 », aucune donnee d'agent n'est rendue :
+   * (epsilon affiche, avec la note de son flux aleatoire), l'horizon pour l'agent valeur de l'information (`HorizonPicker` et la
+   * definition de l'horizon ; le nom n'apparait jamais sans lui dans la meme carte, et la carte est `aria-busy` avec une `<progress>`
+   * determinee pendant que l'agent rejoue), « aucun reglage » sinon. Avant « Reveler J1 », aucune donnee d'agent n'est rendue :
    * Agents.svelte ne passe ni `record` ni `error`. Apres, `record` (la decision de l'agent a la main affichee, rendue par
    * `agentRecords`) donne la main de J2, l'action jouee et le gain de la main ; l'action jouee decrit ce que l'agent a fait, ce
    * n'est pas une recommandation : ni gras, ni couleur, ni fond (D-05, T-05-36). Sous la ligne jouee, le panneau « pourquoi cette
@@ -21,6 +22,7 @@
   import DrawNumber from './DrawNumber.svelte'
   import { decimalSeparator, formatCount, messageParts } from './format'
   import Frac from './Frac.svelte'
+  import HorizonPicker from './HorizonPicker.svelte'
   import PosteriorNumber from './PosteriorNumber.svelte'
 
   let {
@@ -29,6 +31,7 @@
     record = null,
     error = null,
     exploreCount = null,
+    busy = null,
     children,
   }: {
     agent: AgentId
@@ -39,6 +42,8 @@
     error?: { k: number } | null
     /** Coups d'exploration jusqu'a la main affichee ; `null` pour les deux gloutons (affiches « — ») et avant la revelation. */
     exploreCount?: number | null
+    /** L'agent rejoue ou rattrape des mains (horizon change, main en attente) : `done` mains jouees sur `total` ; `null` au repos. */
+    busy?: { done: number; total: number } | null
     children?: Snippet
   } = $props()
 
@@ -89,7 +94,7 @@
   )
 </script>
 
-<article class="card" aria-labelledby={nameId} data-testid={`ag-card-${agent}`} data-agent={agent}>
+<article class="card" aria-labelledby={nameId} aria-busy={busy !== null ? 'true' : undefined} data-testid={`ag-card-${agent}`} data-agent={agent}>
   <h4 id={nameId}>{t(`agents.a.${agent}.name`)}</h4>
   <p class="rule">{t(`agents.a.${agent}.rule`, { base, h: formatCount(horizon, lang) })}</p>
   <div class="setting" data-testid={`ag-setting-${agent}`}>
@@ -97,8 +102,17 @@
       <p>{t('agents.eps.fixed', { eps })}</p>
       <p class="note">{t('agents.eps.note')}</p>
     {:else if agent === 'voi'}
-      <p class="label">{t('agents.horizon.group')}</p>
-      <p data-testid="ag-horizon-voi">{t('agents.horizon.option', { h: formatCount(horizon, lang) })}</p>
+      <HorizonPicker />
+      <p class="note" data-testid="ag-horizon-def">{t('agents.horizon.def', { h: formatCount(horizon, lang) })}</p>
+      {#if busy !== null}
+        <!-- Rejeu de l'agent apres un changement d'horizon (ou retard sur une main) : un compte de mains, aucune donnee d'agent. -->
+        <progress
+          max={busy.total}
+          value={busy.done}
+          aria-label={t('agents.lag', { k: formatCount(busy.done, lang), n: formatCount(busy.total, lang) })}
+          data-testid="ag-replay-voi"
+        ></progress>
+      {/if}
     {:else}
       <p>{t('agents.setting.none')}</p>
     {/if}
@@ -172,12 +186,14 @@
     font-size: var(--size-label);
     line-height: var(--lh-label);
   }
-  .setting .label {
-    color: var(--text-muted);
-  }
   .setting .note {
     margin-top: var(--space-xs);
     color: var(--text-muted);
+  }
+  progress {
+    display: block;
+    width: 100%;
+    margin-top: var(--space-xs);
   }
   .extra {
     margin-top: var(--space-sm);

@@ -39,6 +39,12 @@
    */
   const plug = $derived(rows?.plugin?.played ?? null)
   const bayes = $derived(rows?.bayes?.played ?? null)
+  /**
+   * L'agent VOI rejoue ou rattrape : la file tourne et n'a pas fini les mains terminees. Seuls des comptes de mains (ceux de `agents.lag`,
+   * deja visibles avant la revelation) : aucune decision d'agent. Apres un changement d'horizon, seul l'agent VOI est en retard, donc
+   * `agents.computed` est sa progression ; a une main nouvelle, tous les agents calculent et le VOI, le plus lourd, le dit aussi.
+   */
+  const replay = $derived(agents.busy && agents.computed < played ? { done: agents.computed, total: played } : null)
 </script>
 
 <section id="agents" aria-labelledby="agents-title">
@@ -90,6 +96,7 @@
           record={rows?.[agent] ?? null}
           error={revealed && failed !== undefined ? failed : null}
           exploreCount={exploreCount(agent, shown)}
+          busy={agent === 'voi' ? replay : null}
         />
       {/each}
     </div>
