@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
-import { TOUR_STEPS } from '../src/core/tour/steps'
+import { TOUR_STEPS, targetId } from '../src/core/tour/steps'
 import { fr } from '../src/i18n/fr'
 
 // Visites guidees (plan 05-13, WEB-09, D-15, D-17, D-18) sur navigateur reel. Chaque test part d'un contexte neuf (aucun stockage) : la visite
@@ -99,13 +99,16 @@ test('[e2e-tour-target] une seule cible est mise en evidence a la fois, sur un e
   await expect(targets(page)).toHaveCount(0)
   await page.getByTestId('tour-toggle-m1').click()
   for (let step = 0; step < TOUR_STEPS.m1.length; step++) {
-    // La cible de l'etape est l'element que son lien « Aller a » designe ; quand il est rendu, il porte la marque, seul.
-    const href = await page.getByTestId('tour-goto-m1').getAttribute('href')
-    expect(href, `lien de l'etape ${step + 1}`).toMatch(/^#.+/)
-    const id = href!.slice(1)
+    // La cible de l'etape est l'element que son lien « Aller a » designe ; quand il est rendu, il porte la marque, seul. Le lien n'est
+    // rendu que si sa cible l'est (IN-B01) : sans cible, ni lien mort ni marque.
+    const id = targetId(TOUR_STEPS.m1[step]!.target)
     const present = await page.locator(`[id="${id}"]`).count()
+    await expect(page.getByTestId('tour-goto-m1')).toHaveCount(present > 0 ? 1 : 0)
     await expect(targets(page)).toHaveCount(present > 0 ? 1 : 0)
-    if (present > 0) await expect(page.locator(`[id="${id}"]`)).toHaveAttribute('data-tour-target', 'true')
+    if (present > 0) {
+      await expect(page.getByTestId('tour-goto-m1')).toHaveAttribute('href', `#${id}`)
+      await expect(page.locator(`[id="${id}"]`)).toHaveAttribute('data-tour-target', 'true')
+    }
     if (step < TOUR_STEPS.m1.length - 1) await page.getByTestId('tour-next-m1').click()
   }
   // Echap replie la visite : la cible disparait avec elle.

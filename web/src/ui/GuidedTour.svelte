@@ -103,13 +103,35 @@
   // Surbrillance de l'element reel de l'etape : un seul element a la fois, retire au changement d'etape, au repli, a la fin et a la
   // destruction. Les valeurs du scenario sont lues pour relancer la recherche quand la cible apparait (l'esperance d'un coup
   // n'est rendue que si le calcul est possible).
+  //
+  // « Aller a » ne se rend que si la cible est dans la page (IN-B01) : un lien mort ne dit pas pourquoi il ne mene nulle part. Le rendu
+  // serveur le garde (rien ne se mesure sans page) ; dans le navigateur, la presence est relue a chaque calcul et, quand la page
+  // gagne ou perd la cible (un calcul qui se termine, un reglage impossible), par un observateur du DOM limite a une relecture par image.
+  let targetPresent = $state(true)
+  let domTick = $state(0)
   $effect(() => {
     if (!view.open) return
-    void [scenario.c2, scenario.a1, scenario.profile, scenario.alphaK]
+    const doc = document
+    let queued = false
+    const observer = new MutationObserver(() => {
+      if (queued) return
+      queued = true
+      requestAnimationFrame(() => {
+        queued = false
+        if ((doc.getElementById(target) !== null) !== targetPresent) domTick += 1
+      })
+    })
+    observer.observe(doc.body, { childList: true, subtree: true })
+    return () => observer.disconnect()
+  })
+  $effect(() => {
+    if (!view.open) return
+    void [scenario.c2, scenario.a1, scenario.profile, scenario.alphaK, domTick]
     const doc = document
     for (const stale of doc.querySelectorAll('[data-tour-target]')) stale.removeAttribute('data-tour-target')
     const element = doc.getElementById(target)
     element?.setAttribute('data-tour-target', 'true')
+    targetPresent = element !== null
     return () => element?.removeAttribute('data-tour-target')
   })
 </script>
@@ -163,9 +185,11 @@
         <GuessQuestion {module} questionKey={`tour.${module}.q` as MessageKey} {questionParams} answer={view.answer} />
       {/if}
 
-      <a class="ctl goto" href="#{target}" data-testid="tour-goto-{module}">
-        {t('tour.goto', { target: t(stepKey(module, step, 'target')) })}
-      </a>
+      {#if targetPresent}
+        <a class="ctl goto" href="#{target}" data-testid="tour-goto-{module}">
+          {t('tour.goto', { target: t(stepKey(module, step, 'target')) })}
+        </a>
+      {/if}
 
       <div class="nav">
         <button
