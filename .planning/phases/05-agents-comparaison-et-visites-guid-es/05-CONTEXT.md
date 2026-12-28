@@ -92,6 +92,24 @@ adaptatif, sauvegarde de partie.
   La visite ne verrouille rien et n'efface pas une partie en cours sans le dire (en particulier l'étape 2 du
   module 3, verrouillée par D-19 de la phase 4).
 
+### Amendements après la recherche (2026-12-28, décisions d'Étienne)
+- **D-06 amendé : agents visibles après la révélation.** Avant « Révéler J1 », `#agents` ne montre que les
+  règles des cinq agents, leurs réglages (ε, horizon VOI) et la moyenne sur de nombreux J1, qui ne dépend pas
+  du J1 de l'apprenant. Les actions, valeurs, explications (LIVE-08), gains et regrets des agents sur la partie
+  de l'apprenant, ainsi que sa propre courbe de regret, apparaissent tous **à la révélation**. Les agents
+  calculent quand même main par main en arrière-plan (D-02). Raison : la règle stricte main par main masquait
+  40 à 85 % de la section sur les 50 premières mains (05-RESEARCH), et aucune règle plus fine n'est prouvable.
+  Cet amendement remplace l'hypothèse A-02 de 05-UI-SPEC (masquage à partir de la main `d`) : plus de
+  `MaskedValue` main par main, mais un état unique « avant révélation » pour toute la comparaison sur la partie.
+- **D-09 amendé : 30 J1 et au plus 200 mains d'étape 2** dans la moyenne, avec un Gibbs léger, calcul en tâche
+  de fond interruptible (environ 100 s), résultats partiels étiquetés. Le plafond est dit à l'écran quand
+  l'apprenant a joué plus de 200 mains. Tous les nombres de la moyenne portent la marque « par tirages ».
+- **Honnêteté du texte (constats de 05-RESEARCH) :** le glouton plug-in et le glouton bayésien choisissent
+  presque toujours la même action (ils ne diffèrent que pour miser après un check) ; le texte ne promet pas
+  un contraste fréquent, il le signale quand il arrive (D-14). L'agent VOI explore davantage quand l'horizon
+  s'allonge mais ne bat pas nettement les gloutons sur ce jeu : le texte ne promet pas que la VOI gagne. La clé
+  `agents.a.bayes.rule` de 05-UI-SPEC doit décrire l'espérance prédictive B, pas la moyenne M de D-18.
+
 ### Claude's Discretion
 - Valeur de ε (D-12) et valeurs exactes de l'horizon VOI (D-11), fixées par la recherche.
 - Nombre de J1 dans la moyenne (D-09) et découpage du calcul en lots interruptibles, selon le budget mesuré.
