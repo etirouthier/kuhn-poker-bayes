@@ -50,7 +50,7 @@ describe('deriveSeed', () => {
       const three = new Set([STREAM_TAGS.history, STREAM_TAGS.match, STREAM_TAGS.reps].map((t) => deriveSeed(s, t)))
       expect(three.size, `s=${s}`).toBe(3)
     }
-    expect(new Set(Object.values(STREAM_TAGS)).size).toBe(6)
+    expect(new Set(Object.values(STREAM_TAGS)).size).toBe(7)
   })
 
   it('accepte les bornes de graine et reste un entier non signe de 32 bits', () => {
@@ -102,8 +102,20 @@ describe('flux truth, deal, play et GIBBS_TAG', () => {
     expect(GIBBS_TAG).toBe(0x67696262)
   })
 
-  it('les six etiquettes et GIBBS_TAG sont deux a deux differentes', () => {
-    expect(new Set([...Object.values(STREAM_TAGS), GIBBS_TAG]).size).toBe(7)
+  it('les sept etiquettes et GIBBS_TAG sont deux a deux differentes', () => {
+    expect(new Set([...Object.values(STREAM_TAGS), GIBBS_TAG]).size).toBe(8)
+  })
+
+  it('la moyenne sur plusieurs J1 a son etiquette `avg` (ASCII sur quatre octets), distincte de toutes les autres et de GIBBS_TAG', () => {
+    expect(STREAM_TAGS.avg).toBeGreaterThan(0x20202020)
+    expect(STREAM_TAGS.avg).toBeLessThanOrEqual(0x7f7f7f7f)
+    const others = [...Object.entries(STREAM_TAGS).filter(([name]) => name !== 'avg').map(([, tag]) => tag), GIBBS_TAG]
+    expect(others).not.toContain(STREAM_TAGS.avg)
+    // Les graines derivees de deux mille graines consecutives different aussi de celles de chaque autre flux.
+    for (let s = 0; s < 2000; s++) {
+      const seeds = new Set([STREAM_TAGS.avg, ...others].map((t) => deriveSeed(s, t)))
+      expect(seeds.size, `s=${s}`).toBe(others.length + 1)
+    }
   })
 
   it('GIBBS_TAG n\'est pas un flux nomme : streamRng(seed, "gibbs") n\'existe pas', () => {
@@ -178,7 +190,7 @@ describe('sfc32 et drawRng (Pitfall 4)', () => {
   it('drawRng ne rend pas un mulberry32 : sa suite differe de celle des flux nommes', () => {
     const first = (r: { next(): number }) => Array.from({ length: 4 }, () => r.next()).join(',')
     const d = first(drawRng(7, 0, 0))
-    for (const stream of ['history', 'match', 'reps', 'truth', 'deal', 'play'] as const) {
+    for (const stream of ['history', 'match', 'reps', 'truth', 'deal', 'play', 'avg'] as const) {
       expect(d).not.toBe(first(streamRng(7, stream)))
     }
   })

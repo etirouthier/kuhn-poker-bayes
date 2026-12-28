@@ -44,6 +44,11 @@ export type AgentPosterior = {
   marginal(param: ParamName): BetaMixture
   /** One joint draw of (theta, phi): the Thompson agent's single draw per hand. */
   sampleJoint(rng: Rng): JointDraw
+  /**
+   * Draws of the six parameters, the source of the sampled information bonus of the VOI agent: `n` i.i.d. draws from the
+   * exact mixture read on `rng`, or, for a Gibbs posterior, the draws it retained (every chain, `rng` and `n` unused).
+   */
+  draws(rng: Rng, n: number): Record<ParamName, Float64Array>
 }
 
 /**
@@ -98,6 +103,7 @@ export function agentPosterior(counts: PatternCounts, prior: PriorId, seed: numb
       marginal: (p) => g.marginal(p),
       // A retained sweep chosen by the agent's own generator.
       sampleJoint: (rng) => jointAt(g.draws, Math.min(g.draws.theta_V.length - 1, Math.floor(rng.next() * g.draws.theta_V.length))),
+      draws: () => g.draws,
     }
   }
   const exact = buildExact(stats, prior)
@@ -107,5 +113,6 @@ export function agentPosterior(counts: PatternCounts, prior: PriorId, seed: numb
     moments: momentsOf((p) => exact.marginal(p), stats, prior),
     marginal: (p) => exact.marginal(p),
     sampleJoint: (rng) => jointAt(exact.sample(1, rng), 0),
+    draws: (rng, n) => exact.sample(n, rng),
   }
 }

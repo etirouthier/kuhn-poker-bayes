@@ -34,7 +34,7 @@ export function fmix32(h: number): number {
 }
 
 /**
- * One tag per stream (ASCII of "hist", "matc", "reps", "trut", "deal", "play"). Each stream of a session is
+ * One tag per stream (ASCII of "hist", "matc", "reps", "trut", "deal", "play", "aver"). Each stream of a session is
  * read sequentially from its own generator: never one seed per deal nor per repetition (D-13), so a stream
  * does not depend on how many numbers the others have drawn.
  *
@@ -50,6 +50,8 @@ export const STREAM_TAGS = {
   truth: 0x74727574,
   deal: 0x6465616c,
   play: 0x706c6179,
+  /** The average over many P1s of phase 5 ('aver'): each P1 derives its own seed from it. */
+  avg: 0x61766572,
 } as const
 export type StreamName = keyof typeof STREAM_TAGS
 
@@ -92,8 +94,11 @@ export function sfc32(a: number, b: number, c: number, d: number): Rng {
 
 /**
  * Generator of one lane of the posterior draws. Lanes: 0 to 3 posterior chains, 4 to 7 action-value chains,
- * 8 i.i.d. action-value draws. `index` is 0 for those uses (a chain seed does not depend on the hand, so the
- * band varies smoothly); the argument stays to separate other uses. The four state words come from fmix32
+ * 8 i.i.d. action-value draws; 16 common tie-break of the agents, 17 epsilon-greedy, 18 Thompson, 19 draws of the
+ * VOI bonus (the agents of phase 5, `agents/constants.ts` `AGENT_LANES`, `index` = the hand index k: one fresh
+ * stream per hand, so no agent's draws depend on another's or on a setting); 20 to 23 are reserved. For lanes 0 to 8
+ * `index` is 0 (a chain seed does not depend on the hand, so the band varies smoothly); the argument stays to
+ * separate other uses. The four state words come from fmix32
  * applied in a chain to `deriveSeed(seed, GIBBS_TAG)`, `lane` and `index`, so each (lane, index) pair gives
  * its own state (fmix32 is a bijection, so lane then index determine the first two words one to one).
  */
