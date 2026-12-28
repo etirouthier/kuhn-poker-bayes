@@ -253,12 +253,12 @@ Plans:
   2. Un panneau explique pourquoi chaque agent a choisi son action à la main courante.
   3. L'apprenant compare son gain cumulé et son regret pseudo-espéré à ceux des agents sur sa partie, puis en moyenne sur de nombreux J1 tirés, avec bandes.
   4. Chacun des trois modules s'ouvre sur une courte visite guidée avec une question « devinez avant de voir », puis laisse place au bac à sable.
-**Plans:** 14 plans
+**Plans:** 2/14 plans executed
 
 Plans:
 **Wave 1**
-- [ ] 05-01-PLAN.md — Référence Python des agents (moments, valeurs P et B, knowledge gradient, regret, agrégats) ; fixture agents.json
-- [ ] 05-02-PLAN.md — Section #agents vide, constantes des agents, catalogue agents.* et tour.* FR/EN, gardes i18n et statiques
+- [x] 05-01-PLAN.md — Référence Python des agents (moments, valeurs P et B, knowledge gradient, regret, agrégats) ; fixture agents.json
+- [x] 05-02-PLAN.md — Section #agents vide, constantes des agents, catalogue agents.* et tour.* FR/EN, gardes i18n et statiques
 
 **Wave 2** *(blocked on Wave 1 completion)*
 - [ ] 05-03-PLAN.md — Moteur TS des agents déterministes (posterior par agent, valeurs plug-in et prédictive, choix glouton, regret)
@@ -301,4 +301,4 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5
 | 2. Module 1, inférence visualisée | 18/18 | In Progress | - |
 | 3. Module 2, estimation et match | 17/17 | In Progress | - |
 | 4. Module 3, posterior en ligne et partie humaine | 15/15 | In Progress | - |
-| 5. Agents, comparaison et visites guidées | 0/14 | Not started | - |
+| 5. Agents, comparaison et visites guidées | 2/14 | In Progress | - |
