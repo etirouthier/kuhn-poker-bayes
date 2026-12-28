@@ -11,7 +11,7 @@
    */
   import { tick } from 'svelte'
   import { AVG_J1_COUNT, AVG_MAX_HANDS } from '../core/agents/constants'
-  import { agents, averageReady, cancelAverage, runAverage, setAvgMetric, type AvgMetric } from '../state/agents.svelte'
+  import { agents, averageReady, avgStale, cancelAverage, runAverage, setAvgMetric, type AvgMetric } from '../state/agents.svelte'
   import { live } from '../state/live.svelte'
   import { cumulativeGains } from '../state/liveplay.svelte'
   import { locale, t } from '../state/locale.svelte'
@@ -31,6 +31,15 @@
     const hands = Math.max(setting?.hands ?? 1, 1)
     return Math.min(Math.floor(agents.avg.done / hands) + 1, n)
   })
+
+  const result = $derived(agents.avg.result)
+  /**
+   * Provenance, peremption et enonce du prior, lus TOUS dans `agents.avg.setting` (le reglage du calcul) : jamais le prior courant, qui
+   * peut avoir change depuis. Une moyenne d'un autre reglage n'est jamais montree sans le dire (T-05-31), et jamais effacee ni recalculee.
+   */
+  const stale = $derived(avgStale())
+  const staleHands = $derived(setting === null ? 0 : Math.max(played - setting.played, 0))
+  const anyStale = $derived(stale.hands || stale.horizon || stale.prior || stale.position)
 
   const METRICS: readonly AvgMetric[] = ['gain', 'regret']
 
@@ -114,7 +123,52 @@
   {/if}
 
   {#if agents.avg.status === 'done'}
-    <p class="outcome" data-testid="ag-avg-done" role="status">{t('agents.avg.done', { n: formatCount(agents.avg.result?.j1Done ?? 0, lang) })}</p>
+    <p class="outcome" data-testid="ag-avg-done" role="status">{t('agents.avg.done', { n: formatCount(result?.j1Done ?? 0, lang) })}</p>
+  {/if}
+  {#if agents.avg.status === 'stopped'}
+    <!-- Arret : les J1 termines seulement, etiquetes comme partiels (A-10) ; sous un J1, aucune courbe n'est tracee. -->
+    <p class="outcome" data-testid="ag-avg-stopped" role="status">
+      {t('agents.avg.stopped', { k: formatCount(result?.j1Done ?? 0, lang), n: formatCount(setting?.n ?? AVG_J1_COUNT, lang) })}
+    </p>
+  {/if}
+  {#if agents.avg.error !== null}
+    <p class="outcome" data-testid="ag-avg-error" role="status">{t('agents.err.avg')}</p>
+  {/if}
+
+  {#if setting !== null}
+    {#if result !== null}
+      <p class="at" data-testid="ag-avg-at">
+        {t('agents.avg.at', {
+          n: formatCount(result.j1Done, lang),
+          k: formatCount(setting.hands, lang),
+          prior: t(`live.prior.${setting.prior}`),
+          h: formatCount(setting.horizon, lang),
+        })}
+      </p>
+    {/if}
+    <p class="prior" data-testid="ag-avg-prior" data-prior={setting.prior}>
+      {setting.prior === 'spec' ? t('agents.avg.prior.spec') : t('agents.avg.prior.other')}
+    </p>
+    {#if agents.avg.capped}
+      <p class="capped" data-testid="ag-avg-capped">
+        {t('agents.avg.capped', { m: formatCount(AVG_MAX_HANDS, lang), n: formatCount(setting.played, lang) })}
+      </p>
+    {/if}
+  {/if}
+
+  {#if anyStale}
+    <!-- Une information, pas une alerte : icone et texte neutres sur `--panel`, une phrase par drapeau, les courbes restent affichees. -->
+    <div class="stale" data-testid="ag-avg-stale">
+      <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false">
+        <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2" />
+        <path d="M12 7v5l3 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+      </svg>
+      <div>
+        {#if stale.hands}<p>{t('agents.avg.stale.hands', { k: formatCount(staleHands, lang) })}</p>{/if}
+        {#if stale.horizon}<p>{t('agents.avg.stale.horizon')}</p>{/if}
+        {#if stale.prior || stale.position}<p>{t('agents.avg.stale.start')}</p>{/if}
+      </div>
+    </div>
   {/if}
 </div>
 
@@ -224,7 +278,34 @@
     background: var(--panel);
   }
   .need,
-  .outcome {
+  .outcome,
+  .at,
+  .prior,
+  .capped {
     margin: 0 0 var(--space-md);
+  }
+  .prior,
+  .capped {
+    color: var(--text-muted);
+  }
+  .stale {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-sm);
+    margin: 0 0 var(--space-md);
+    padding: var(--space-md);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-card);
+    background: var(--panel);
+  }
+  .stale svg {
+    flex: none;
+    margin-top: 2px;
+  }
+  .stale p {
+    margin: 0;
+  }
+  .stale p + p {
+    margin-top: var(--space-xs);
   }
 </style>
