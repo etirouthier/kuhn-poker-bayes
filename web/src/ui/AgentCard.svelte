@@ -8,7 +8,7 @@
    * n'est pas une recommandation : ni gras, ni couleur, ni fond (D-05, T-05-36). Sous la ligne jouee, le panneau « pourquoi cette
    * action » (plan 05-09, LIVE-08) : la table des valeurs de l'agent, la phrase de sa raison (`agents.why.*`, celle que le moteur renvoie,
    * jamais deduite ici), le gain, le decompte des coups d'exploration et, pour l'epsilon-glouton et Thompson, la divulgation de leur
-   * tirage. Chaque nombre de la phrase est rendu par son composant marque (`PosteriorNumber`, `DrawNumber`), jamais en texte nu.
+   * tirage (`DrawDisclosure`, repliee par defaut). Chaque nombre de la phrase est rendu par son composant marque (`PosteriorNumber`, `DrawNumber`), jamais en texte nu.
    * Le snippet optionnel `children` reste rendu entre la phrase et le gain.
    */
   import type { Snippet } from 'svelte'
@@ -17,6 +17,7 @@
   import type { AgentHandRecord } from '../state/agents.svelte'
   import { locale, t } from '../state/locale.svelte'
   import AgentValueTable from './AgentValueTable.svelte'
+  import DrawDisclosure from './DrawDisclosure.svelte'
   import DrawNumber from './DrawNumber.svelte'
   import { decimalSeparator, formatCount, messageParts } from './format'
   import Frac from './Frac.svelte'
@@ -137,6 +138,9 @@
         {#each gainParts as part}{#if 'slot' in part}<Frac value={Rational.of(record.gain)} signed />{:else}{part.text}{/if}{/each}
       </p>
       <p class="explore" data-testid={`ag-explore-${agent}`} data-count={exploreCount === null ? undefined : String(exploreCount)}>{exploreText}</p>
+      {#if agent === 'eps' || agent === 'ts'}
+        <DrawDisclosure {agent} {record} />
+      {/if}
     </div>
   {:else if children}
     <div class="extra">{@render children()}</div>

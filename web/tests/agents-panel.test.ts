@@ -96,6 +96,13 @@ function whyOf(markup: string, agent: string): string {
   return textOf(markup.slice(markup.indexOf('>', start) + 1, markup.indexOf('</p>', start)))
 }
 
+/** Contenu du bandeau plug-in contre bayesien (de la fin de sa balise ouvrante a sa fermeture). */
+function bannerOf(markup: string): string {
+  const start = markup.indexOf('data-testid="ag-diff"')
+  if (start === -1) throw new Error('bandeau ag-diff absent')
+  return markup.slice(markup.indexOf('>', start) + 1, markup.indexOf('</p>', start))
+}
+
 /** Ordre des actions des lignes de la table d'un agent. */
 const rowOrder = (markup: string, agent: string): string[] =>
   [...tableOf(markup, agent).matchAll(new RegExp(`data-testid="ag-vrow-${agent}-(\\w+)"`, 'g'))].map((m) => m[1]!)
@@ -545,7 +552,7 @@ describe('bandeau plug-in contre bayesien (D-14)', () => {
     const row = agentRecords(1)!
     expect(row.plugin!.played).toBe('check')
     expect(row.bayes!.played).toBe('mise')
-    const banner = out.slice(out.indexOf('data-testid="ag-diff"'), out.indexOf('</p>', out.indexOf('data-testid="ag-diff"')))
+    const banner = bannerOf(out)
     expect(flat(textOf(banner))).toBe(flat(fr['agents.diff.banner'].replace('{a1}', 'check').replace('{a2}', 'mise')))
     expect(banner).not.toContain(fr['agents.diff.same'])
     expect(out.split('data-testid="ag-diff"').length - 1).toBe(1)
@@ -563,8 +570,8 @@ describe('bandeau plug-in contre bayesien (D-14)', () => {
     await concreteCase()
     setLocale('en')
     const out = html()
-    const banner = out.slice(out.indexOf('data-testid="ag-diff"'), out.indexOf('</p>', out.indexOf('data-testid="ag-diff"')))
-    expect(flat(textOf(banner))).toBe(flat(en['agents.diff.banner'].replace('{a1}', 'check').replace('{a2}', 'mise')))
+    const banner = bannerOf(out)
+    expect(flat(textOf(banner))).toBe(flat(en['agents.diff.banner'].replace('{a1}', en['action.check']).replace('{a2}', en['action.mise'])))
   })
 
   it('sur une main ou les deux gloutons jouent la meme action : agents.diff.same', async () => {
@@ -575,7 +582,7 @@ describe('bandeau plug-in contre bayesien (D-14)', () => {
       const row = agentRecords(k)!
       setCursor(k)
       const out = html()
-      const banner = out.slice(out.indexOf('data-testid="ag-diff"'), out.indexOf('</p>', out.indexOf('data-testid="ag-diff"')))
+      const banner = bannerOf(out)
       if (row.plugin!.played === row.bayes!.played) {
         expect(flat(textOf(banner)), `main ${k}`).toBe(flat(fr['agents.diff.same']))
       } else {
