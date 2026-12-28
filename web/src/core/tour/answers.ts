@@ -35,12 +35,14 @@ export function answerM1(table: BayesTableResult<Rational>, c1a: Card, c1b: Card
 export const EM_MONOTONE_TOL = 1e-9
 
 /** Verdict of the module-2 question and the numbers that justify it: first and last log-likelihood, number of iterations. */
-export type AnswerM2 = { id: 'up' | 'other'; first: number; last: number; it: number }
+export type AnswerM2 = { id: 'up' | 'flat' | 'other'; first: number; last: number; it: number }
 
 /**
  * Module 2: what becomes of the observed log-likelihood along the EM iterations? EM never lowers it (the EM theorem), so the
- * answer is `up` when no step of the trace lowers it beyond the tolerance; otherwise `other`, and no option is marked right
- * (a trace that decreased would contradict the lesson, so the page does not assert it). It receives the log-likelihood trace
+ * answer is `up` when no step of the trace lowers it beyond the tolerance AND the last value is strictly above the first (beyond
+ * the same tolerance): « it rises » is claimed only for a trace that rises. A trace of one point, or one that starts at a fixed
+ * point, is `flat` (neutral: nothing rose, nothing fell). Otherwise `other`. Neither `flat` nor `other` marks an option right (a
+ * trace that decreased would contradict the lesson, so the page does not assert it). It receives the log-likelihood trace
  * only: it cannot read the hidden card of any hand. An empty trace is a caller bug and throws.
  */
 export function answerM2(trace: readonly { loglik: number }[]): AnswerM2 {
@@ -51,7 +53,10 @@ export function answerM2(trace: readonly { loglik: number }[]): AnswerM2 {
     if (!Number.isFinite(cur)) monotone = false
     if (k + 1 < trace.length && trace[k + 1]!.loglik < cur - EM_MONOTONE_TOL * Math.max(1, Math.abs(cur))) monotone = false
   }
-  return { id: monotone ? 'up' : 'other', first: trace[0]!.loglik, last: trace[trace.length - 1]!.loglik, it: trace.length - 1 }
+  const first = trace[0]!.loglik
+  const last = trace[trace.length - 1]!.loglik
+  const rises = last > first + EM_MONOTONE_TOL * Math.max(1, Math.abs(first))
+  return { id: !monotone ? 'other' : rises ? 'up' : 'flat', first, last, it: trace.length - 1 }
 }
 
 /**

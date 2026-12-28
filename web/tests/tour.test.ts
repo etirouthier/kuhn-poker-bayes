@@ -881,13 +881,14 @@ describe('answerM2 : la reponse vient de la trace de log-vraisemblance (T-05-15)
   })
 
   it('une baisse sous la tolerance relative (bruit flottant) n\'est pas une baisse ; nettement au-dessus, si', () => {
-    expect(answerM2([{ loglik: -500 }, { loglik: -500 - 1e-12 }]).id).toBe('up')
+    expect(answerM2([{ loglik: -500 }, { loglik: -500 - 1e-12 }]).id).toBe('flat')
+    expect(answerM2([{ loglik: -500 }, { loglik: -400 }, { loglik: -400 - 1e-12 }]).id).toBe('up')
     expect(answerM2([{ loglik: -500 }, { loglik: -500 - 1e-3 }]).id).toBe('other')
   })
 
-  it('une trace plate ou d\'un seul point : « elle ne baisse jamais », zero iteration', () => {
-    expect(answerM2([{ loglik: -3 }, { loglik: -3 }]).id).toBe('up')
-    expect(answerM2([{ loglik: -3 }])).toEqual({ id: 'up', first: -3, last: -3, it: 0 })
+  it('une trace plate ou d\'un seul point : neutre (« flat »), jamais « elle monte », zero iteration', () => {
+    expect(answerM2([{ loglik: -3 }, { loglik: -3 }]).id).toBe('flat')
+    expect(answerM2([{ loglik: -3 }])).toEqual({ id: 'flat', first: -3, last: -3, it: 0 })
   })
 
   it('une valeur non finie n\'est jamais une bonne reponse ; une trace vide est une erreur d\'appel', () => {
@@ -960,6 +961,18 @@ describe('devinette du module 2 : le store la calcule sur la trace EM de la page
     expect(guessVerdict('m2')).toBeNull()
     expect(answer.floats).toEqual({ first: -10, last: -9.5 })
     expect(answer.params.it).toBe('2')
+  })
+
+  it('IN-A03 : une trace plate (un point) ne dit pas « elle monte » : aucune option juste, texte neutre', () => {
+    doctored.trace = [{ k: 0, loglik: -10 }]
+    chooseOption('m2', 'up')
+    expect(checkGuess('m2')).toBe(true)
+    const answer = tourView.m2.answer!
+    expect(answer.correct).toBeNull()
+    expect(answer.key).toBe('tour.m2.a.other')
+    expect(guessVerdict('m2')).toBeNull()
+    expect(answer.floats).toEqual({ first: -10, last: -10 })
+    expect(answer.params.it).toBe('0')
   })
 
   it('la reponse devient perimee quand l\'historique change (autre graine) : retiree, le choix est garde', () => {
