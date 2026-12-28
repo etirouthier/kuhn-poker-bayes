@@ -219,7 +219,8 @@ describe('unmarkedFloats (T-04-05)', () => {
 // lui-meme, il passe par PosteriorNumber, PosteriorInterval ou TruthNumber.
 const UI_DIR = fileURLToPath(new URL('../src/ui', import.meta.url))
 // `OracleNumber` (phase 5, plan 05-11) est le quatrieme composant marque : un nombre calcule sous la vraie CPD de J1, avec son badge.
-const EXEMPT = new Set(['PosteriorNumber.svelte', 'PosteriorInterval.svelte', 'TruthNumber.svelte', 'OracleNumber.svelte'])
+// `SimNumber` (plan 05-12) est le cinquieme : une moyenne par simulation, toujours marquee « par tirages ».
+const EXEMPT = new Set(['PosteriorNumber.svelte', 'PosteriorInterval.svelte', 'TruthNumber.svelte', 'OracleNumber.svelte', 'SimNumber.svelte'])
 
 function svelteFiles(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) =>

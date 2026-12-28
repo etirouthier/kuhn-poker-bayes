@@ -12,11 +12,16 @@
   import { AGENT_IDS } from '../core/agents/constants'
   import { agentRecords, agents, agentsStatus, exploreCount, learnerRegretSeries, shownHand } from '../state/agents.svelte'
   import { live } from '../state/live.svelte'
-  import { cumulativeGains } from '../state/liveplay.svelte'
+  import { cumulativeGains, gainSeries } from '../state/liveplay.svelte'
   import { locale, t } from '../state/locale.svelte'
   import AgentCard from './AgentCard.svelte'
   import AgentCurve from './AgentCurve.svelte'
   import AgentTable from './AgentTable.svelte'
+  import AverageBand from './AverageBand.svelte'
+  import AverageLegend from './AverageLegend.svelte'
+  import AveragePanel from './AveragePanel.svelte'
+  import AverageTable from './AverageTable.svelte'
+  import { averageDomain } from './charts/averageBand'
   import { formatCount } from './format'
   import HandCursor from './HandCursor.svelte'
   import OracleNumber from './OracleNumber.svelte'
@@ -51,6 +56,18 @@
   const replay = $derived(agents.busy && agents.computed < played ? { done: agents.computed, total: played } : null)
   /** Votre regret cumule a la main du curseur (plan 05-11) : `learnerRegretSeries` rend `null` avant la revelation, donc rien n'est rendu. */
   const youRegret = $derived(learnerRegretSeries()?.[shown - 1])
+  /**
+   * Echelle verticale COMMUNE aux cinq petits multiples de la moyenne (la comparaison est le but) : le zero, la moyenne et les deux bandes
+   * des cinq agents, et la courbe de l'apprenant quand elle est visible (en regret, `learnerRegretSeries` rend `null` avant la revelation).
+   */
+  const avgDomain = $derived.by((): [number, number] | null => {
+    const r = agents.avg.result
+    if (r === null) return null
+    const series = agents.avg.metric === 'gain' ? gainSeries().you : learnerRegretSeries()
+    return averageDomain(r, agents.avg.metric, series === null ? null : series.slice(0, r.hands))
+  })
+  /** Le regret de l'apprenant dans la moyenne est masque avant la revelation : un texte sous le premier graphique le dit. */
+  const avgMasked = $derived(agents.avg.metric === 'regret' && !revealed)
 </script>
 
 <section id="agents" aria-labelledby="agents-title">
@@ -149,6 +166,23 @@
 
   <section id="agents-moyenne" class="sub" aria-labelledby="agents-avg-title" data-testid="ag-avg">
     <h3 id="agents-avg-title">{t('agents.avg.title')}</h3>
+    <!-- La moyenne ne depend pas du J1 de l'apprenant (D-06 amende) : visible avant comme apres « Reveler J1 ». -->
+    <AveragePanel />
+    {#if agents.avg.result !== null && avgDomain !== null}
+      <HandCursor testid="ag-scrub-avg" />
+      <AverageTable />
+      <div class="avg-grid" data-testid="ag-avg-grid">
+        {#each AGENT_IDS as agent, i (agent)}
+          <div class="avg-cell">
+            <AverageBand {agent} yDomain={avgDomain} />
+            {#if i === 0 && avgMasked}
+              <p class="avg-masked" data-testid="ag-avg-reveal">{t('agents.masked.reveal')}</p>
+            {/if}
+          </div>
+        {/each}
+      </div>
+      <AverageLegend />
+    {/if}
   </section>
 
   <p class="visually-hidden" role="status" aria-live="polite" data-testid="ag-status">{agentsStatus.text}</p>
@@ -300,6 +334,20 @@
     font-weight: var(--weight-semibold);
     line-height: var(--lh-heading);
   }
+  .avg-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-auto-flow: row;
+    column-gap: var(--space-xl);
+    margin-bottom: var(--space-md);
+  }
+  .avg-cell {
+    min-width: 0;
+  }
+  .avg-masked {
+    margin: calc(-1 * var(--space-xs)) 0 var(--space-md);
+    color: var(--text-muted);
+  }
   .cards {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -314,6 +362,9 @@
   @media (min-width: 960px) {
     .gain-layout {
       grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    }
+    .avg-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
     .cards {
       grid-template-columns: repeat(2, minmax(0, 1fr));

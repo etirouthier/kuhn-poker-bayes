@@ -20,6 +20,8 @@ function marks(attrs: string): boolean {
   if (source === 'draw') return true
   // Un nombre calcule sous la vraie CPD de J1 (phase 5, `OracleNumber`) porte sa marque : le badge texte `agents.regret.kind`, jamais une methode.
   if (source === 'oracle') return true
+  // Une moyenne par simulation sur de nombreux J1 (phase 5, `SimNumber`) porte sa marque : `data-method="sampled"` et la pastille « par tirages ».
+  if (source === 'simulation') return attribute(attrs, 'data-method') === 'sampled'
   return source === 'posterior' && attribute(attrs, 'data-method') !== null
 }
 
