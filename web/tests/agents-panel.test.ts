@@ -1,6 +1,7 @@
+import { readFileSync } from 'node:fs'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { render } from 'svelte/server'
-import { AGENT_EPS, AGENT_IDS, type AgentId } from '../src/core/agents/constants'
+import { AGENT_EPS, AGENT_IDS, VOI_HORIZONS, type AgentId } from '../src/core/agents/constants'
 import type { AgentDecision } from '../src/core/agents/step'
 import { legalA2 } from '../src/core/kuhn/network'
 import { DEFAULT_SEED } from '../src/core/rng'
@@ -8,7 +9,7 @@ import { posteriorAt, type PosteriorResult } from '../src/core/posterior/posteri
 import { stageTwoScripts } from '../src/core/posterior/session'
 import { en } from '../src/i18n/en'
 import { fr } from '../src/i18n/fr'
-import { agentRecords, agentsReady, exploreCount, resetAgents, setCursor, type AgentHandRecord } from '../src/state/agents.svelte'
+import { agentRecords, agentsReady, exploreCount, resetAgents, setCursor, setHorizon, type AgentHandRecord } from '../src/state/agents.svelte'
 import type { BatchIo } from '../src/state/batches'
 import { live, livePlayer, requestPosition, resetLive, revealLive, setLiveSeed, type PosteriorEngine } from '../src/state/live.svelte'
 import { decide, learnerContexts, nextHand, play, resetLivePlay } from '../src/state/liveplay.svelte'
@@ -600,5 +601,183 @@ describe('bandeau plug-in contre bayesien (D-14)', () => {
     expect(html()).not.toContain('ag-diff')
     revealLive()
     expect(html()).toContain('data-testid="ag-diff"')
+  })
+})
+
+// ---- Choix de l'horizon VOI dans sa carte, rejeu signale (plan 05-09, tache 3) ----
+
+/** Executeur a portillon : cession immediate, ou en attente tant que `hold` est vrai (un rejeu qu'on peut regarder en cours). */
+function gatedIo(): { io: IoFactory; hold(): void; release(): void } {
+  let held = false
+  const waiting: (() => void)[] = []
+  const io: IoFactory = (isCancelled, onProgress) => {
+    let ticks = 0
+    return {
+      now: () => (ticks += 1),
+      yieldToUi: () => (held ? new Promise<void>((resolve) => void waiting.push(resolve)) : Promise.resolve()),
+      isCancelled,
+      onProgress,
+    }
+  }
+  return {
+    io,
+    hold: () => {
+      held = true
+    },
+    release: () => {
+      held = false
+      for (const w of waiting.splice(0)) w()
+    },
+  }
+}
+
+/** Les balises `<input>` d'un fragment. */
+const inputsOf = (markup: string): string[] => [...markup.matchAll(/<input\b[^>]*>/g)].map((m) => m[0])
+
+describe('HorizonPicker : pastilles fermees sur VOI_HORIZONS, aucune saisie libre (D-11, T-05-23)', () => {
+  it('ag-horizon est un fieldset agents.horizon.group a trois radios ag-horizon-10, -50, -200, avec 50 coche par defaut', () => {
+    const card = cardOf(html(), 'voi')
+    expect(card).toContain('data-testid="ag-horizon"')
+    const fieldset = card.slice(card.indexOf('<fieldset'), card.indexOf('</fieldset>'))
+    expect(fieldset).toContain(fr['agents.horizon.group'])
+    const inputs = inputsOf(fieldset)
+    expect(inputs.map((tag) => attr(tag, 'data-testid'))).toEqual(VOI_HORIZONS.map((h) => `ag-horizon-${h}`))
+    expect(VOI_HORIZONS).toEqual([10, 50, 200])
+    for (const tag of inputs) {
+      expect(attr(tag, 'type')).toBe('radio')
+      expect(attr(tag, 'name')).toBe('ag-horizon')
+    }
+    expect(inputs.filter((tag) => /\schecked\b/.test(tag)).map((tag) => attr(tag, 'data-testid'))).toEqual(['ag-horizon-50'])
+    // Libelles : agents.horizon.option, et la note sous le groupe.
+    for (const h of VOI_HORIZONS) expect(fieldset).toContain(fr['agents.horizon.option'].replace('{h}', String(h)))
+    expect(fieldset).toContain(fr['agents.horizon.note'])
+  })
+
+  it('aucun champ de saisie libre dans la page des agents : toute entree est une pastille radio, ou le curseur de main natif', async () => {
+    freshGame()
+    await playAndFlush(2)
+    revealLive()
+    for (const tag of inputsOf(html())) expect(attr(tag, 'type'), tag).toMatch(/^(radio|range)$/)
+    const card = cardOf(html(), 'voi')
+    expect(inputsOf(card).every((tag) => attr(tag, 'type') === 'radio')).toBe(true)
+    expect(card).not.toMatch(/type="(text|number|search)"/)
+  })
+
+  it('chaque pastille est une cible de 44 px (la source la declare) et la carte VOI porte la definition de l\'horizon courant', () => {
+    const source = readFileSync(new URL('../src/ui/HorizonPicker.svelte', import.meta.url), 'utf8')
+    expect(source).toMatch(/min-height:\s*var\(--touch-min\)/)
+    expect(source).toMatch(/min-width:\s*var\(--touch-min\)/)
+    const card = cardOf(html(), 'voi')
+    expect(flat(textOf(card))).toContain(flat(fr['agents.horizon.def'].replace('{h}', '50')))
+  })
+
+  it('l\'horizon repond a setHorizon : la pastille cochee, la regle et la definition citent le nouvel horizon', async () => {
+    freshGame()
+    await playAndFlush(3)
+    setHorizon(200)
+    await agentsReady()
+    const card = cardOf(html(), 'voi')
+    const checked = inputsOf(card).filter((tag) => /\schecked\b/.test(tag))
+    expect(checked.map((tag) => attr(tag, 'data-testid'))).toEqual(['ag-horizon-200'])
+    expect(flat(textOf(card))).toContain(flat(fr['agents.a.voi.rule'].replace('{h}', '200')))
+    expect(flat(textOf(card))).toContain(flat(fr['agents.horizon.def'].replace('{h}', '200')))
+    expect(flat(textOf(card))).not.toContain(flat(fr['agents.horizon.def'].replace('{h}', '50')))
+  })
+
+  it('le selecteur reste utilisable avant la revelation et n\'ajoute aucune donnee : pas de data-value, pas de data-source', async () => {
+    freshGame()
+    await playAndFlush(3)
+    expect(live.revealed).toBe(false)
+    setHorizon(10)
+    await agentsReady()
+    const out = html()
+    expect(out).toContain('data-testid="ag-horizon-10"')
+    expect(out).not.toContain('data-value')
+    expect(out).not.toContain('data-source')
+    expect(out).not.toContain('ag-vals-')
+  })
+
+  it('le source appelle setHorizon( au changement d\'une pastille', () => {
+    const source = readFileSync(new URL('../src/ui/HorizonPicker.svelte', import.meta.url), 'utf8')
+    expect(source).toContain('setHorizon(')
+  })
+})
+
+describe('rejeu de l\'agent VOI apres un changement d\'horizon (D-11)', () => {
+  it('pendant le rejeu, la carte VOI est aria-busy avec une <progress> determinee ; les quatre autres cartes ne le sont pas ; a la fin tout s\'efface', async () => {
+    const gate = gatedIo()
+    resetLive()
+    resetLivePlay({ scripts: stageTwoScripts(live.seed, 24), schedule: (task) => task() })
+    resetAgents({ io: gate.io })
+    await playAndFlush(5)
+    revealLive()
+    expect(cardOf(html(), 'voi')).not.toContain('aria-busy')
+    gate.hold()
+    setHorizon(200)
+    const during = html()
+    const voi = cardOf(during, 'voi')
+    expect(voi).toContain('aria-busy="true"')
+    const progress = /<progress\b[^>]*>/.exec(voi)
+    expect(progress).not.toBeNull()
+    expect(attr(progress![0], 'max')).toBe('5')
+    expect(attr(progress![0], 'value')).toBe('0')
+    expect(attr(progress![0], 'aria-label')).not.toBeNull()
+    for (const agent of ['plugin', 'bayes', 'eps', 'ts'] as const) {
+      expect(cardOf(during, agent), agent).not.toContain('aria-busy')
+      expect(cardOf(during, agent), agent).not.toContain('<progress')
+    }
+    // La carte VOI cite deja 200 (regle et pastille), et aucune de ses decisions n'est montree tant qu'elle rejoue.
+    expect(flat(textOf(voi))).toContain(flat(fr['agents.a.voi.rule'].replace('{h}', '200')))
+    expect(voi).not.toContain('ag-vals-voi')
+    gate.release()
+    await agentsReady()
+    const after = cardOf(html(), 'voi')
+    expect(after).not.toContain('aria-busy')
+    expect(after).not.toContain('<progress')
+    expect(after).toContain('data-testid="ag-vals-voi"')
+  })
+
+  it('une seule annonce du rejeu : agents.horizon.changed dans la zone de statut, jamais repetee dans la carte', async () => {
+    const gate = gatedIo()
+    resetLive()
+    resetLivePlay({ scripts: stageTwoScripts(live.seed, 24), schedule: (task) => task() })
+    resetAgents({ io: gate.io })
+    await playAndFlush(4)
+    revealLive()
+    gate.hold()
+    setHorizon(10)
+    const out = html()
+    const announced = fr['agents.horizon.changed'].replace('{h}', '10').replace('{k}', '4')
+    expect(out.split(announced).length - 1).toBe(1)
+    expect(out.slice(out.indexOf('data-testid="ag-status"'))).toContain(announced)
+    gate.release()
+    await agentsReady()
+  })
+})
+
+describe('le nom de l\'agent VOI n\'apparait jamais sans son horizon (D-11)', () => {
+  it('dans tout #agents, le nom n\'est que dans la carte VOI, a cote de ses pastilles d\'horizon, et sa legende le suit de son horizon', async () => {
+    for (const lang of ['fr', 'en'] as const) {
+      setLocale(lang)
+      const dict = lang === 'fr' ? fr : en
+      freshGame()
+      await playAndFlush(3)
+      revealLive()
+      for (const h of [50, 200] as const) {
+        setHorizon(h)
+        await agentsReady()
+        const out = html()
+        const card = cardOf(out, 'voi')
+        const name = dict['agents.a.voi.name']
+        expect(out.replace(card, ''), `${lang} ${h}`).not.toContain(name)
+        const withHorizon = dict['agents.horizon.option'].replace('{h}', String(h))
+        expect(card, `${lang} ${h}`).toContain(withHorizon)
+        // Chaque autre occurrence du nom (la legende de la table) porte l'horizon dans le meme element.
+        const occurrences = [...card.matchAll(new RegExp(`<caption\\b[^>]*>([^<]*)</caption>`, 'g'))].map((m) => m[1]!)
+        expect(occurrences.length).toBe(1)
+        expect(occurrences[0]!).toContain(name)
+        expect(occurrences[0]!).toContain(withHorizon)
+      }
+    }
   })
 })
