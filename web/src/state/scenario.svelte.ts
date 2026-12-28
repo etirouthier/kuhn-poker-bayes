@@ -29,13 +29,16 @@ import {
   type ProfileName,
 } from '../core/kuhn/presets'
 
+/** Valeur d'ouverture d'alpha (k/12) : la visite guidee y revient pour la preparation du module 1 (D-18). */
+export const DEFAULT_ALPHA_K = 2
+
 export const scenario = $state({
-  alphaK: 2,
+  alphaK: DEFAULT_ALPHA_K,
   display: 'fraction' as 'fraction' | 'decimal',
   c2: 'D' as Card,
   a1: 'mise' as 'mise' | 'check',
   profile: 'nash' as ProfileName,
-  cursors: nashCursors(2) as Cursors,
+  cursors: nashCursors(DEFAULT_ALPHA_K) as Cursors,
   p2: copyCursors(NASH_P2_CURSORS),
   a2: 'suit' as A2,
   a3: null as 'suit' | 'couche' | null,

@@ -4,14 +4,16 @@
    * esperances de J2 dans EvTable). Le choix du profil de J1 (ProfilePicker) vient dans .calc-inputs, apres
    * PokerTable ; la CPD de J1 est celle des curseurs du scenario (currentP1), en rationnels (INF-01).
    * Aucune valeur de toute la partie (D-14). Le scenario est lu ici, jamais ecrit.
+   * La visite guidee du module 1 (WEB-09) ouvre la section, sous le lead ; `.calc-inputs` en est la premiere cible (`data-tour`).
    */
   import { actionValues, bayesTable, bestResponse } from '../core/kuhn/calculator'
   import { kuhnNetwork, NASH_P2 } from '../core/kuhn/network'
   import { RationalField } from '../core/num/field'
-    import { t } from '../state/locale.svelte'
+  import { t } from '../state/locale.svelte'
   import { currentP1, scenario } from '../state/scenario.svelte'
   import BayesTable from './BayesTable.svelte'
   import EvTable from './EvTable.svelte'
+  import GuidedTour from './GuidedTour.svelte'
   import PokerTable from './PokerTable.svelte'
   import ProfilePicker from './ProfilePicker.svelte'
 
@@ -24,8 +26,9 @@
 <section id="calculateur" aria-labelledby="calculateur-title">
   <h2 id="calculateur-title">{t('calc.title')}</h2>
   <p class="lead">{t('calc.lead')}</p>
+  <GuidedTour module="m1" />
   <div class="layout">
-    <div class="calc-inputs">
+    <div class="calc-inputs" data-tour="calculator" id="tour-target-calculator">
       <PokerTable />
       <ProfilePicker />
     </div>
