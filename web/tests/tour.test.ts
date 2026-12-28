@@ -10,25 +10,29 @@ import { TOUR_MODULES, TOUR_OPTIONS, TOUR_STEPS, tourStorageKey } from '../src/c
 import { en } from '../src/i18n/en'
 import { fr } from '../src/i18n/fr'
 import { setLocale } from '../src/state/locale.svelte'
-import { scenario, setCursor } from '../src/state/scenario.svelte'
+import { DEFAULT_ALPHA_K, scenario, selectProfile, setA1, setAlpha, setCursor } from '../src/state/scenario.svelte'
 import {
   checkGuess,
   chooseOption,
   closeTour,
   dropStaleGuess,
+  enterStep,
   finishTour,
   guessStale,
   guessVerdict,
   markSeen,
   nextStep,
+  prepareTour,
   prevStep,
   readSeen,
+  restoreTour,
   retryGuess,
   toggleTour,
   tourLocked,
   tourStatus,
   tourView,
 } from '../src/state/tour.svelte'
+import App from '../src/App.svelte'
 import Calculator from '../src/ui/Calculator.svelte'
 import GuidedTour from '../src/ui/GuidedTour.svelte'
 
@@ -75,6 +79,9 @@ function resetTours() {
     tourView[m].choice = null
     tourView[m].checked = false
     tourView[m].answer = null
+    tourView[m].saved = null
+    tourView[m].prepared = null
+    tourView[m].prepDone = false
     tourStatus[m] = ''
   }
   scenario.alphaK = 2
@@ -500,5 +507,257 @@ describe('devinette : rendu de GuessQuestion dans l\'encart (rendu serveur)', ()
     const answer = /data-testid="tour-guess-answer-m1"[\s\S]*?<\/p>/.exec(out)?.[0] ?? ''
     expect(answer).toContain('data-value="3/4"')
     expect(answer).toContain(en['tour.m1.a.up'].split('{prior}')[0]!)
+  })
+})
+
+// ---- Cibles du module 1, preparation de la page et retablissement (D-18) ----
+
+/** Le reglage de l'apprenant avant la visite : J2 Roi, J1 a checke, J1 bluffeur. */
+function learnerSetting(): void {
+  scenario.c2 = 'R'
+  setA1('check')
+  selectProfile('bluffeur')
+}
+
+describe('preparation de la page (D-18)', () => {
+  it('prepareTour regle J2 Dame, J1 mise, J1 Nash au alpha d\'ouverture, et memorise le reglage anterieur', () => {
+    learnerSetting()
+    expect(prepareTour('m1')).toBe(true)
+    expect(scenario.c2).toBe('D')
+    expect(scenario.a1).toBe('mise')
+    expect(scenario.profile).toBe('nash')
+    expect(scenario.alphaK).toBe(DEFAULT_ALPHA_K)
+    expect(scenario.cursors).toEqual(nashCursors(DEFAULT_ALPHA_K))
+    expect(tourView.m1.saved).toEqual({
+      c2: 'R',
+      a1: 'check',
+      profile: 'bluffeur',
+      alphaK: DEFAULT_ALPHA_K,
+      cursors: { bet: { V: 6, D: 0, R: 6 }, call: { V: 0, D: 6, R: 12 } },
+    })
+  })
+
+  it('le reglage memorise est une copie : modifier les curseurs ensuite ne le change pas', () => {
+    learnerSetting()
+    prepareTour('m1')
+    setCursor('bet', 'V', 1)
+    expect(tourView.m1.saved!.cursors.bet.V).toBe(6)
+    expect(tourView.m1.prepared!.cursors.bet.V).toBe(DEFAULT_ALPHA_K)
+  })
+
+  it('un alpha different de l\'ouverture est ramene a la valeur d\'ouverture, puis retabli', () => {
+    setAlpha(4)
+    prepareTour('m1')
+    expect(scenario.alphaK).toBe(DEFAULT_ALPHA_K)
+    restoreTour('m1')
+    expect(scenario.alphaK).toBe(4)
+    expect(scenario.cursors).toEqual(nashCursors(4))
+  })
+
+  it('restoreTour rend la carte, le coup et le profil de l\'apprenant et annonce le retablissement', () => {
+    learnerSetting()
+    prepareTour('m1')
+    restoreTour('m1')
+    expect(scenario.c2).toBe('R')
+    expect(scenario.a1).toBe('check')
+    expect(scenario.profile).toBe('bluffeur')
+    expect(scenario.cursors).toEqual({ bet: { V: 6, D: 0, R: 6 }, call: { V: 0, D: 6, R: 12 } })
+    expect(tourStatus.m1).toBe(fr['tour.prep.restored'])
+    expect(tourView.m1.saved).toBeNull()
+    expect(tourView.m1.prepared).toBeNull()
+  })
+
+  it('un profil libre (curseurs a la main) est retabli tel quel, curseur par curseur', () => {
+    setCursor('bet', 'V', 5)
+    setCursor('bet', 'R', 7)
+    setCursor('call', 'D', 3)
+    const before = JSON.parse(JSON.stringify(scenario.cursors)) as typeof scenario.cursors
+    prepareTour('m1')
+    expect(scenario.profile).toBe('nash')
+    restoreTour('m1')
+    expect(scenario.profile).toBe('libre')
+    expect(scenario.cursors).toEqual(before)
+  })
+
+  it('si l\'apprenant change la carte de J2 apres la preparation, restoreTour garde sa carte et retablit le reste', () => {
+    learnerSetting()
+    prepareTour('m1')
+    scenario.c2 = 'V'
+    restoreTour('m1')
+    expect(scenario.c2).toBe('V')
+    expect(scenario.a1).toBe('check')
+    expect(scenario.profile).toBe('bluffeur')
+  })
+
+  it('si l\'apprenant change le profil apres la preparation, restoreTour garde son profil et retablit le reste', () => {
+    learnerSetting()
+    prepareTour('m1')
+    selectProfile('collant')
+    restoreTour('m1')
+    expect(scenario.profile).toBe('collant')
+    expect(scenario.c2).toBe('R')
+    expect(scenario.a1).toBe('check')
+  })
+
+  it('si l\'apprenant change le coup de J1 apres la preparation, restoreTour garde ce coup', () => {
+    learnerSetting()
+    prepareTour('m1')
+    setA1('check')
+    restoreTour('m1')
+    expect(scenario.a1).toBe('check')
+    expect(scenario.c2).toBe('R')
+  })
+
+  it('sans reglage memorise, restoreTour ne change rien et n\'annonce rien', () => {
+    scenario.c2 = 'V'
+    restoreTour('m1')
+    expect(scenario.c2).toBe('V')
+    expect(tourStatus.m1).toBe('')
+  })
+
+  it('la visite n\'ecrit le scenario que par ses fonctions : le point de vue exterieur n\'est pas touche', () => {
+    const p2 = JSON.stringify(scenario.p2)
+    learnerSetting()
+    prepareTour('m1')
+    restoreTour('m1')
+    expect(JSON.stringify(scenario.p2)).toBe(p2)
+  })
+})
+
+describe('entree sur une etape : la preparation a lieu au passage sur l\'etape qui prepare, une seule fois', () => {
+  it('ouverte a l\'etape 1 : enterStep prepare la page', () => {
+    learnerSetting()
+    expect(enterStep('m1')).toBe(true)
+    expect(scenario.c2).toBe('D')
+    expect(tourView.m1.saved).not.toBeNull()
+  })
+
+  it('jamais avant : sur une etape qui ne prepare pas, ou visite repliee, rien n\'est regle', () => {
+    learnerSetting()
+    tourView.m1.step = 1
+    expect(enterStep('m1')).toBe(false)
+    tourView.m1.step = 0
+    tourView.m1.open = false
+    expect(enterStep('m1')).toBe(false)
+    expect(scenario.c2).toBe('R')
+    expect(tourView.m1.saved).toBeNull()
+  })
+
+  it('revenir a l\'etape 1 pendant la meme ouverture ne regle pas la page une seconde fois', () => {
+    learnerSetting()
+    enterStep('m1')
+    nextStep('m1')
+    scenario.c2 = 'V'
+    prevStep('m1')
+    expect(scenario.c2).toBe('V')
+    expect(tourView.m1.saved!.c2).toBe('R')
+  })
+
+  it('apres « Retablir », rester sur l\'etape ne re-regle pas la page', () => {
+    learnerSetting()
+    enterStep('m1')
+    restoreTour('m1')
+    expect(enterStep('m1')).toBe(false)
+    expect(scenario.c2).toBe('R')
+  })
+
+  it('replier ou terminer la visite oublie le reglage memorise : la page reste telle quelle', () => {
+    learnerSetting()
+    enterStep('m1')
+    finishTour('m1')
+    expect(scenario.c2).toBe('D')
+    expect(tourView.m1.saved).toBeNull()
+    expect(tourView.m1.prepDone).toBe(false)
+  })
+
+  it('une nouvelle ouverture prepare de nouveau, avec le reglage du moment', () => {
+    learnerSetting()
+    enterStep('m1')
+    closeTour('m1')
+    scenario.c2 = 'V'
+    toggleTour('m1')
+    expect(tourView.m1.saved!.c2).toBe('V')
+    expect(scenario.c2).toBe('D')
+  })
+
+  it('suivant puis precedent jusqu\'a l\'etape 1 prepare la page quand elle ne l\'etait pas', () => {
+    tourView.m1.step = 1
+    learnerSetting()
+    prevStep('m1')
+    expect(tourView.m1.step).toBe(0)
+    expect(scenario.c2).toBe('D')
+  })
+})
+
+describe('cibles du module 1 dans la page (rendu serveur)', () => {
+  const page = (): string => render(App).body
+  const count = (out: string, needle: string): number => out.split(needle).length - 1
+
+  it('chaque cible tour:* existe une fois, avec data-tour et id tour-target-*', () => {
+    const out = page()
+    for (const value of ['calculator', 'bayes', 'ev']) {
+      expect(count(out, `data-tour="${value}"`), `data-tour ${value}`).toBe(1)
+      expect(count(out, `id="tour-target-${value}"`), `id ${value}`).toBe(1)
+    }
+  })
+
+  it('la cible ancre #inference existe une fois', () => {
+    expect(count(page(), 'id="inference"')).toBe(1)
+  })
+
+  it('les cibles sont l\'element racine de la table de Bayes et du bloc des esperances, sans autre changement', () => {
+    const out = page()
+    expect(out).toMatch(/<div[^>]*class="bayes[^"]*"[^>]*data-tour="bayes"[^>]*id="tour-target-bayes"/)
+    expect(out).toMatch(/<div[^>]*class="ev[^"]*"[^>]*data-tour="ev"[^>]*id="tour-target-ev"/)
+  })
+
+  it('aucune surbrillance au rendu serveur, et tous les lien « Aller a » du module pointent une cible existante', () => {
+    const out = page()
+    expect(out).not.toContain('data-tour-target')
+    for (const step of TOUR_STEPS.m1) {
+      const id = step.target.kind === 'tour' ? `tour-target-${step.target.value}` : step.target.id
+      expect(count(out, `id="${id}"`), `cible ${id}`).toBe(1)
+    }
+  })
+})
+
+describe('encart : annonce de la preparation et bouton de retablissement (rendu serveur)', () => {
+  const html = (): string => render(GuidedTour, { props: { module: 'm1' } }).body
+
+  it('a l\'etape qui prepare : la liste des changements est annoncee avant, construite par le code', () => {
+    const out = html()
+    expect(out).toContain('data-testid="tour-prep-notice-m1"')
+    expect(out).toContain('J2 a la carte Dame, J1 a joué « mise » et suit la stratégie de Nash')
+    expect(out).toContain('Vous gardez ce réglage à la fin.')
+  })
+
+  it('la liste suit la langue', () => {
+    setLocale('en')
+    const out = html()
+    expect(out).toContain(en['tour.prep.notice'].split('{changes}')[0]!)
+    expect(out).toContain('P2 holds the Queen')
+  })
+
+  it('pas d\'annonce de preparation sur une etape qui ne regle rien', () => {
+    tourView.m1.step = 2
+    expect(html()).not.toContain('data-testid="tour-prep-notice-m1"')
+  })
+
+  it('« Retablir mon reglage » : absent tant que rien n\'est memorise, present ensuite, absent a l\'etape suivante repliee', () => {
+    expect(html()).not.toContain('data-testid="tour-restore-m1"')
+    learnerSetting()
+    prepareTour('m1')
+    const out = html()
+    expect(out).toMatch(/<button[^>]*data-testid="tour-restore-m1"/)
+    expect(out).toContain(fr['tour.prep.restore'])
+    tourView.m1.open = false
+    expect(html()).not.toContain('data-testid="tour-restore-m1"')
+  })
+
+  it('le bouton reste visible aux etapes suivantes tant que la visite est ouverte (D-18)', () => {
+    learnerSetting()
+    prepareTour('m1')
+    tourView.m1.step = 2
+    expect(html()).toMatch(/<button[^>]*data-testid="tour-restore-m1"/)
   })
 })

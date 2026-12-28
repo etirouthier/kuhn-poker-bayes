@@ -14,7 +14,8 @@
  * La visite lit le scenario et l'ecrit par ses fonctions publiques seulement.
  */
 import { bayesTable } from '../core/kuhn/calculator'
-import { CARDS, kuhnNetwork, NASH_P2 } from '../core/kuhn/network'
+import { CARDS, kuhnNetwork, NASH_P2, type Card } from '../core/kuhn/network'
+import type { Cursors, ProfileName } from '../core/kuhn/presets'
 import { RationalField } from '../core/num/field'
 import { Rational } from '../core/num/rational'
 import { answerM1 } from '../core/tour/answers'
@@ -68,7 +69,10 @@ export type TourAnswer = {
   rationals: Record<string, Rational>
 }
 
-/** Etat d'une visite : ouverte ou repliee, etape courante (0 = premiere) et devinette de l'etape. */
+/** Reglage de la page du module 1 : la carte de J2, le coup de J1 et le profil de J1 (alpha, curseurs). Copie profonde. */
+export type M1Setting = { c2: Card; a1: 'mise' | 'check'; profile: ProfileName; alphaK: number; cursors: Cursors }
+
+/** Etat d'une visite : ouverte ou repliee, etape courante (0 = premiere), devinette de l'etape et reglage de la page. */
 export type TourViewState = {
   open: boolean
   step: number
@@ -77,11 +81,27 @@ export type TourViewState = {
   answer: TourAnswer | null
   /** Reglage de la page au moment du calcul de la reponse (voir `guessStale`). */
   situation: string
+  /** Reglage de l'apprenant avant la preparation (D-18) : `null` tant que la visite n'a rien regle. */
+  saved: M1Setting | null
+  /** Reglage que la preparation a pose : `restoreTour` ne touche un champ que s'il vaut encore cette valeur. */
+  prepared: M1Setting | null
+  /** La page a deja ete preparee pendant cette ouverture : la visite ne la regle qu'une fois. */
+  prepDone: boolean
 }
 
 function initialView(m: TourModule): TourViewState {
   // Lue avant le premier rendu : aucun clignotement ouvert puis replie (D-17).
-  return { open: !readSeen(m), step: 0, choice: null, checked: false, answer: null, situation: '' }
+  return {
+    open: !readSeen(m),
+    step: 0,
+    choice: null,
+    checked: false,
+    answer: null,
+    situation: '',
+    saved: null,
+    prepared: null,
+    prepDone: false,
+  }
 }
 
 export const tourView = $state<Record<TourModule, TourViewState>>({
@@ -262,4 +282,20 @@ export function guessStale(m: TourModule): boolean {
 /** Retire une reponse perimee : la devinette redevient modifiable, le choix est garde. */
 export function dropStaleGuess(m: TourModule): void {
   if (guessStale(m)) retryGuess(m)
+}
+
+// ---- Preparation de la page et retablissement (D-18) : RED stubs (plan 05-04, task 3), replaced in the GREEN commit ----
+
+export function prepareTour(m: TourModule): boolean {
+  void m
+  return false
+}
+
+export function enterStep(m: TourModule): boolean {
+  void m
+  return false
+}
+
+export function restoreTour(m: TourModule): void {
+  void m
 }
