@@ -35,7 +35,7 @@ import {
   type TourStep,
 } from '../core/tour/steps'
 import type { MessageKey } from '../i18n/fr'
-import { formatCount, formatFloat, formatLevel } from '../ui/format'
+import { formatCount, formatLevel } from '../ui/format'
 import {
   HIST_PAGE_SIZE,
   estSituationKey,
@@ -99,6 +99,8 @@ export type TourAnswer = {
   params: Record<string, string>
   refs: Record<string, MessageKey>
   rationals: Record<string, Rational>
+  /** Les parametres qui sont des flottants calcules (log-vraisemblances) : rendus par `Flt` avec leur « ≈ », jamais en texte nu. */
+  floats?: Record<string, number>
 }
 
 /** Reglage de la page du module 1 : la carte de J2, le coup de J1 et le profil de J1 (alpha, curseurs). Copie profonde. */
@@ -274,18 +276,14 @@ function answerForM2(): TourAnswer | null {
     correct: up ? 'up' : null,
     key: up ? 'tour.m2.a.up' : 'tour.m2.a.other',
     params: {
-      get first() {
-        return formatFloat(a.first, 2, locale.lang)
-      },
-      get last() {
-        return formatFloat(a.last, 2, locale.lang)
-      },
       get it() {
         return formatCount(a.it, locale.lang)
       },
     },
     refs: {},
     rationals: {},
+    // Des flottants : la justification les rend par `Flt` (« ≈ »), pas comme du texte exact (WR-B05).
+    floats: { first: a.first, last: a.last },
   }
 }
 

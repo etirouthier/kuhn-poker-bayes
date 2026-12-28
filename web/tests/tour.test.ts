@@ -915,8 +915,7 @@ describe('devinette du module 2 : le store la calcule sur la trace EM de la page
     const answer = tourView.m2.answer!
     expect(answer.correct).toBe('up')
     expect(answer.key).toBe('tour.m2.a.up')
-    expect(answer.params.first).toBe(formatFloat(trace[0]!.loglik, 2, 'fr'))
-    expect(answer.params.last).toBe(formatFloat(trace[trace.length - 1]!.loglik, 2, 'fr'))
+    expect(answer.floats).toEqual({ first: trace[0]!.loglik, last: trace[trace.length - 1]!.loglik })
     expect(answer.params.it).toBe(formatCount(trace.length - 1, 'fr'))
     expect(guessVerdict('m2')).toBe('match')
   })
@@ -928,14 +927,23 @@ describe('devinette du module 2 : le store la calcule sur la trace EM de la page
     expect(tourView.m2.answer!.correct).toBe('up')
   })
 
-  it('les nombres suivent la langue sans perdre la reponse (separateur decimal)', () => {
+  it('les nombres suivent la langue sans perdre la reponse (separateur decimal) et portent leur « ≈ » (WR-B05)', () => {
     const trace = estimation().em.trace
+    tourView.m2.step = 2
     chooseOption('m2', 'up')
     checkGuess('m2')
+    const html = (): string => render(GuidedTour, { props: { module: 'm2' } }).body
+    const fr = html()
+    const frAnswer = /data-testid="tour-guess-answer-m2"[\s\S]*?<\/p>/.exec(fr)?.[0] ?? ''
+    expect(frAnswer).toContain(formatFloat(trace[0]!.loglik, 2, 'fr'))
     setLocale('en')
-    expect(tourView.m2.answer!.params.first).toBe(formatFloat(trace[0]!.loglik, 2, 'en'))
-    expect(tourView.m2.answer!.params.first).toContain('.')
-    expect(tourView.m2.answer!.params.first).not.toContain(',')
+    expect(tourView.m2.answer!.floats!.first).toBe(trace[0]!.loglik)
+    const en = html()
+    const enAnswer = /data-testid="tour-guess-answer-m2"[\s\S]*?<\/p>/.exec(en)?.[0] ?? ''
+    expect(enAnswer).toContain(formatFloat(trace[0]!.loglik, 2, 'en'))
+    // Chaque log-vraisemblance est un flottant calcule : « ≈ » et data-kind="float", jamais un texte nu.
+    expect((enAnswer.match(/data-kind="float"/g) ?? []).length).toBe(2)
+    expect((enAnswer.match(/≈/g) ?? []).length).toBeGreaterThanOrEqual(2)
   })
 
   it('trace qui baisserait (trace truquee) : aucune option n\'est juste, « autre » est affichee, jamais un verdict', () => {
@@ -950,8 +958,7 @@ describe('devinette du module 2 : le store la calcule sur la trace EM de la page
     expect(answer.correct).toBeNull()
     expect(answer.key).toBe('tour.m2.a.other')
     expect(guessVerdict('m2')).toBeNull()
-    expect(answer.params.first).toBe(formatFloat(-10, 2, 'fr'))
-    expect(answer.params.last).toBe(formatFloat(-9.5, 2, 'fr'))
+    expect(answer.floats).toEqual({ first: -10, last: -9.5 })
     expect(answer.params.it).toBe('2')
   })
 
@@ -984,7 +991,8 @@ describe('devinette du module 2 : le store la calcule sur la trace EM de la page
     const answer = tourView.m2.answer!
     expect(answer.rationals).toEqual({})
     expect(answer.refs).toEqual({})
-    expect(Object.keys(answer.params).sort()).toEqual(['first', 'it', 'last'])
+    expect(Object.keys(answer.params)).toEqual(['it'])
+    expect(Object.keys(answer.floats!).sort()).toEqual(['first', 'last'])
   })
 })
 

@@ -5,7 +5,7 @@
    * « Voir le calcul » reste `aria-disabled` tant qu'aucune option n'est cochee (et, au module 3, tant que les deux posteriors lus ne
    * sont pas calcules : le texte du calcul en cours le dit) ; apres le calcul, les options sont verrouillees,
    * chacune porte son texte (« Votre reponse », « Bonne reponse », avec une icone : jamais la couleur seule), puis la justification
-   * rend les nombres exacts par `Frac`. Ni score, ni serie, ni classement. Tout l'etat vient du store ; la reponse (`answer`)
+   * rend les nombres exacts par `Frac` et les flottants calcules (log-vraisemblances du module 2) par `Flt`, avec leur « ≈ ». Ni score, ni serie, ni classement. Tout l'etat vient du store ; la reponse (`answer`)
    * est nulle tant que la devinette n'est pas verifiee.
    */
   import { TOUR_M3_HANDS, TOUR_OPTIONS } from '../core/tour/steps'
@@ -23,6 +23,7 @@
     type TourAnswer,
   } from '../state/tour.svelte'
   import { formatCount, messageParts } from './format'
+  import Flt from './Flt.svelte'
   import Frac from './Frac.svelte'
 
   type Props = {
@@ -44,7 +45,7 @@
   const ready = $derived(picked && computable)
 
   /** Texte de la justification : les parametres de nom de carte ou d'action traduits, les nombres laisses a `Frac`. */
-  const slots = $derived(answer === null ? [] : Object.keys(answer.rationals))
+  const slots = $derived(answer === null ? [] : [...Object.keys(answer.rationals), ...Object.keys(answer.floats ?? {})])
   const justification = $derived(
     answer === null
       ? []
@@ -119,7 +120,7 @@
   {#if answer !== null}
     <p class="answer" data-testid="tour-guess-answer-{module}">
       {#each justification as part, i (i)}
-        {#if 'slot' in part}<Frac value={answer.rationals[part.slot]!} />{:else}{part.text}{/if}
+        {#if 'slot' in part}{#if answer.floats !== undefined && part.slot in answer.floats}<Flt value={answer.floats[part.slot]!} digits={2} kind="loglik" />{:else}<Frac value={answer.rationals[part.slot]!} />{/if}{:else}{part.text}{/if}
       {/each}
     </p>
   {/if}
