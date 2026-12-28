@@ -1,17 +1,34 @@
 /**
  * Store des visites guidees (WEB-09, D-15 a D-18). Un petit etat par module : visite ouverte ou repliee, etape courante,
- * annonce de la zone `role="status"`. L'etat vit au niveau du module : il survit a la bascule de langue (le texte
- * affiche vient de `t()`, jamais de l'etat).
+ * devinette de l'etape, annonce de la zone `role="status"`. L'etat vit au niveau du module : il survit a la bascule de langue
+ * (le texte affiche vient de `t()`, jamais de l'etat, sauf l'annonce qui est le texte de l'instant).
  *
  * Memoire « vue » (D-17) : la cle `kuhn.tour.{module}.v1` du navigateur recoit la chaine "1" a la premiere ouverture ; toute autre
  * valeur vaut « non vue ». Lecture et ecriture sont gardees (`typeof window`, `try/catch`) : un stockage absent, bloque ou qui
  * leve laisse la visite s'ouvrir a chaque venue, sans message. C'est le seul fichier de l'application qui touche au stockage
  * du navigateur (garde statique de `live-static.test.ts`), et il n'y ecrit rien d'autre qu'un booleen par module (T-05-09).
+ *
+ * Devinette (D-16, T-05-10) : la bonne reponse est calculee au clic sur « Voir le calcul », a partir de la table de Bayes exacte de
+ * la page (memes entrees que `Calculator.svelte`), jamais ecrite d'avance. Une reponse devenue perimee (le reglage de la page a
+ * change depuis) est detectee et retiree : le calcul affiche ne contredit jamais la table a l'ecran.
+ * La visite lit le scenario et l'ecrit par ses fonctions publiques seulement.
  */
-import { TOUR_STEPS, tourStorageKey, type TourModule, type TourStep } from '../core/tour/steps'
-import type { Rational } from '../core/num/rational'
+import { bayesTable } from '../core/kuhn/calculator'
+import { CARDS, kuhnNetwork, NASH_P2 } from '../core/kuhn/network'
+import { RationalField } from '../core/num/field'
+import { Rational } from '../core/num/rational'
+import { answerM1 } from '../core/tour/answers'
+import {
+  TOUR_M1_CONTEXT,
+  TOUR_OPTIONS,
+  TOUR_STEPS,
+  tourStorageKey,
+  type TourModule,
+  type TourStep,
+} from '../core/tour/steps'
 import type { MessageKey } from '../i18n/fr'
 import { locale, t } from './locale.svelte'
+import { currentP1, scenario } from './scenario.svelte'
 
 /** Valeur ecrite pour « visite vue » : la seule que `readSeen` reconnait. */
 const SEEN = '1'
@@ -39,7 +56,8 @@ export function markSeen(m: TourModule): void {
 /**
  * Reponse calculee d'une devinette (D-16) : l'option juste, les cles du texte de justification et les nombres exacts du moteur.
  * `rationals` : les parametres rendus par `Frac` ; `refs` : les parametres qui sont un nom de carte ou d'action, traduits au
- * rendu (la reponse survit a la bascule de langue) ; `params` : les autres parametres, en texte.
+ * rendu (la reponse survit a la bascule de langue) ; `params` : les autres parametres, en texte. `also` : les autres options
+ * qui sont vraies elles aussi (jamais marquees comme fausses).
  */
 export type TourAnswer = {
   correct: string | null
@@ -57,11 +75,13 @@ export type TourViewState = {
   choice: string | null
   checked: boolean
   answer: TourAnswer | null
+  /** Reglage de la page au moment du calcul de la reponse (voir `guessStale`). */
+  situation: string
 }
 
 function initialView(m: TourModule): TourViewState {
   // Lue avant le premier rendu : aucun clignotement ouvert puis replie (D-17).
-  return { open: !readSeen(m), step: 0, choice: null, checked: false, answer: null }
+  return { open: !readSeen(m), step: 0, choice: null, checked: false, answer: null, situation: '' }
 }
 
 export const tourView = $state<Record<TourModule, TourViewState>>({
@@ -70,7 +90,7 @@ export const tourView = $state<Record<TourModule, TourViewState>>({
   m3: initialView('m3'),
 })
 
-/** Annonce courante de chaque visite (zone `role="status"`) : « Etape k sur n : titre », la fin de visite, le reglage retabli. */
+/** Annonce courante de chaque visite (zone `role="status"`) : « Etape k sur n : titre », la fin de visite, le motif d'un refus. */
 export const tourStatus = $state<Record<TourModule, string>>({ m1: '', m2: '', m3: '' })
 
 /** Les etapes d'un module, dans l'ordre fixe. */
@@ -129,38 +149,117 @@ export function finishTour(m: TourModule): void {
   tourStatus[m] = t('tour.done')
 }
 
-// ---- Devinette (D-16) : RED stubs (plan 05-04, task 2), replaced by the real functions in the GREEN commit ----
+// ---- Devinette (D-16, T-05-10) ----
 
-export function chooseOption(m: TourModule, id: string): boolean {
-  void m
-  void id
-  return false
-}
-
-export function checkGuess(m: TourModule): boolean {
-  void m
-  return false
-}
-
-export function retryGuess(m: TourModule): void {
-  void m
-}
-
-export function guessVerdict(m: TourModule): 'match' | 'miss' | null {
-  void m
-  return null
-}
-
-export function guessStale(m: TourModule): boolean {
-  void m
-  return false
-}
-
-export function dropStaleGuess(m: TourModule): void {
-  void m
-}
-
+/**
+ * Une partie en cours verrouille la visite du module 3 (plan 05-08 la definit) : les modules 1 et 2 n'ont rien a verrouiller,
+ * leur visite ne depend d'aucune partie.
+ */
 export function tourLocked(m: TourModule): boolean {
   void m
   return false
+}
+
+/** Cartes que J1 peut tenir, dans l'ordre des cartes : les deux autres que celle de J2. Le module 1 en nomme deux (`c1a`, `c1b`). */
+function otherCards(): [(typeof CARDS)[number], (typeof CARDS)[number]] {
+  const [a, b] = CARDS.filter((c) => c !== scenario.c2)
+  return [a!, b!]
+}
+
+/** Noms de cartes de la question du module 1, du reglage actuel de la page (J2 et les deux cartes que J1 peut tenir). */
+export function questionRefs(m: TourModule): Record<string, MessageKey> {
+  if (m !== 'm1') return {}
+  const [c1a, c1b] = otherCards()
+  return { c2: `card.${scenario.c2}.name`, c1a: `card.${c1a}.name`, c1b: `card.${c1b}.name` }
+}
+
+/**
+ * Le reglage de la page dont depend la reponse : la carte de J2 et la CPD de J1 (profil, curseurs). Le module 1 pose la question
+ * pour une mise de J1 : le coup observe n'en fait pas partie.
+ */
+function situationKey(m: TourModule): string {
+  if (m !== 'm1') return ''
+  return `${scenario.c2}|${scenario.profile}|${JSON.stringify(scenario.cursors)}`
+}
+
+/**
+ * La reponse du module sur la page telle qu'elle est maintenant. Module 1 : la table de Bayes exacte, construite comme
+ * `Calculator.svelte` (J1 selon les curseurs du scenario, J2 Nash), pour la mise de J1 que la question nomme.
+ * Les modules 2 et 3 ont leur reponse dans leurs plans (05-06, 05-08) : `null` ici.
+ */
+function answerFor(m: TourModule): TourAnswer | null {
+  if (m !== 'm1') return null
+  const [c1a, c1b] = otherCards()
+  const net = kuhnNetwork(RationalField, currentP1(), NASH_P2)
+  const table = bayesTable(net, scenario.c2, TOUR_M1_CONTEXT.a1)
+  const refs = questionRefs('m1')
+  const answer = answerM1(table, c1a, c1b)
+  if (answer === null) {
+    // Observation impossible : aucune loi de repli, le texte de l'etat impossible tient lieu de justification.
+    return { correct: null, key: 'bayes.impossible', params: {}, refs: { ...refs, action: `action.${TOUR_M1_CONTEXT.a1}` }, rationals: {} }
+  }
+  return {
+    correct: answer.id,
+    // Quand la mise rend la carte certaine, « elle devient egale a 1 » est vrai aussi : l'option n'est pas donnee pour fausse.
+    ...(answer.id === 'up' && answer.post.eq(Rational.ONE) ? { also: ['sure'] } : {}),
+    key: `tour.m1.a.${answer.id}` as MessageKey,
+    params: {},
+    refs,
+    rationals: { prior: answer.prior, post: answer.post },
+  }
+}
+
+/** Coche une option ; refuse (faux) une option inconnue de la question ou une devinette deja verifiee. */
+export function chooseOption(m: TourModule, id: string): boolean {
+  if (tourView[m].checked || !TOUR_OPTIONS[m].includes(id)) return false
+  tourView[m].choice = id
+  return true
+}
+
+/**
+ * « Voir le calcul » : calcule la reponse sur la page telle qu'elle est et verrouille les options. Sans choix, rien ne change et le
+ * motif est annonce ; deja verifiee, rien n'est recalcule (une seule annonce de verdict).
+ */
+export function checkGuess(m: TourModule): boolean {
+  const view = tourView[m]
+  if (view.checked) return false
+  if (view.choice === null) {
+    tourStatus[m] = t('tour.guess.pick')
+    return false
+  }
+  const answer = answerFor(m)
+  if (answer === null) return false
+  view.answer = answer
+  view.situation = situationKey(m)
+  view.checked = true
+  return true
+}
+
+/** « Changer de reponse » : deverrouille et efface le retour ; le choix reste coche pour etre modifie. */
+export function retryGuess(m: TourModule): void {
+  tourView[m].checked = false
+  tourView[m].answer = null
+  tourStatus[m] = ''
+}
+
+/** Les options vraies d'une reponse : la bonne et celles qui sont vraies aussi. */
+export function acceptedOptions(answer: TourAnswer): readonly string[] {
+  return answer.correct === null ? [] : [answer.correct, ...(answer.also ?? [])]
+}
+
+/** Verdict de la devinette verifiee : « deviné juste » ou « pas celle-là » ; `null` avant la verification et sans reponse possible. */
+export function guessVerdict(m: TourModule): 'match' | 'miss' | null {
+  const { checked, answer, choice } = tourView[m]
+  if (!checked || answer === null || answer.correct === null || choice === null) return null
+  return acceptedOptions(answer).includes(choice) ? 'match' : 'miss'
+}
+
+/** Vrai quand la page a change depuis le calcul de la reponse : elle ne dirait plus ce que montre la table a l'ecran. */
+export function guessStale(m: TourModule): boolean {
+  return tourView[m].checked && tourView[m].situation !== situationKey(m)
+}
+
+/** Retire une reponse perimee : la devinette redevient modifiable, le choix est garde. */
+export function dropStaleGuess(m: TourModule): void {
+  if (guessStale(m)) retryGuess(m)
 }

@@ -9,21 +9,26 @@
   import { tick } from 'svelte'
   import { targetId } from '../core/tour/steps'
   import type { TourModule } from '../core/tour/steps'
+  import type { MessageKey } from '../i18n/fr'
   import { t } from '../state/locale.svelte'
   import { scenario } from '../state/scenario.svelte'
   import {
     closeTour,
     currentStep,
+    dropStaleGuess,
     finishTour,
     markSeen,
     nextStep,
     prevStep,
+    questionRefs,
     stepKey,
     stepsOf,
     toggleTour,
+    tourLocked,
     tourStatus,
     tourView,
   } from '../state/tour.svelte'
+  import GuessQuestion from './GuessQuestion.svelte'
 
   let { module }: { module: TourModule } = $props()
 
@@ -33,6 +38,12 @@
   const isFirst = $derived(view.step === 0)
   const isLast = $derived(view.step === steps.length - 1)
   const target = $derived(targetId(step.target))
+  const locked = $derived(tourLocked(module))
+  // Les noms de cartes de la question : ceux de la reponse calculee quand elle existe (la question ne change pas sous les yeux
+  // de l'apprenant), sinon ceux de la page.
+  const questionParams = $derived(
+    Object.fromEntries(Object.entries(view.answer?.refs ?? questionRefs(module)).map(([name, key]) => [name, t(key)])),
+  )
 
   let toggleButton: HTMLButtonElement | undefined = $state()
 
@@ -63,6 +74,11 @@
     closeTour(module)
     void focusToggle()
   }
+
+  // Une reponse calculee n'est gardee que tant que la page montre le meme calcul : sinon elle est retiree (le choix reste).
+  $effect(() => {
+    dropStaleGuess(module)
+  })
 
   // La visite ouverte est notee comme vue (une seule ecriture d'un booleen, gardee dans le store).
   $effect(() => {
@@ -117,9 +133,16 @@
 
   <div id="tour-body-{module}" class="body" hidden={!view.open}>
     {#if view.open}
+      {#if locked}
+        <p class="locked" data-testid="tour-locked-top-{module}">{t('tour.locked')}</p>
+      {/if}
       <h4 data-testid="tour-step-title-{module}">{t(stepKey(module, step, 'title'))}</h4>
       {#if !step.question}
         <p class="text" data-testid="tour-text-{module}">{t(stepKey(module, step, 'text'))}</p>
+      {:else if locked}
+        <p class="text" data-testid="tour-locked-{module}">{t('tour.guess.locked')}</p>
+      {:else}
+        <GuessQuestion {module} questionKey={`tour.${module}.q` as MessageKey} {questionParams} answer={view.answer} />
       {/if}
 
       <a class="ctl goto" href="#{target}" data-testid="tour-goto-{module}">
@@ -194,7 +217,8 @@
     font-weight: var(--weight-semibold);
     line-height: var(--lh-heading);
   }
-  .text {
+  .text,
+  .locked {
     margin: 0 0 var(--space-sm);
   }
   .nav {

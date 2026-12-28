@@ -10,7 +10,7 @@ import { TOUR_MODULES, TOUR_OPTIONS, TOUR_STEPS, tourStorageKey } from '../src/c
 import { en } from '../src/i18n/en'
 import { fr } from '../src/i18n/fr'
 import { setLocale } from '../src/state/locale.svelte'
-import { scenario, setA1, setCursor } from '../src/state/scenario.svelte'
+import { scenario, setCursor } from '../src/state/scenario.svelte'
 import {
   checkGuess,
   chooseOption,
