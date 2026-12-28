@@ -920,7 +920,7 @@ export const en = {
   'agents.a.voi.name': 'Value of information',
   'agents.a.voi.short': 'Info',
   'agents.a.voi.short.h': 'Info ({h})',
-  'agents.a.voi.rule': 'Adds to each action’s predictive value a bonus: what the hand would teach it would improve its expected gain per hand, counted over the {h} hands it assumes remain (rolling horizon).',
+  'agents.a.voi.rule': 'Adds to each action’s predictive value a bonus: what the hand would teach it would improve its expected gain per hand, counted over the {h} − 1 hands that follow the current one (rolling horizon of {h} hands, the current one included).',
   'agents.eps.fixed': 'ε = {eps} (fixed)',
   'agents.eps.note': 'The ε draw comes from a random stream of the agent’s own, separate from the deals: it changes neither the deals nor the other agents’ draws.',
   'agents.horizon.group': 'Horizon of the value-of-information agent',

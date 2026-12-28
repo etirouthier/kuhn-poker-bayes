@@ -757,7 +757,7 @@ describe('HorizonPicker : pastilles fermees sur VOI_HORIZONS, aucune saisie libr
     const card = cardOf(html(), 'voi')
     const checked = inputsOf(card).filter((tag) => /\schecked\b/.test(tag))
     expect(checked.map((tag) => attr(tag, 'data-testid'))).toEqual(['ag-horizon-200'])
-    expect(flat(textOf(card))).toContain(flat(fr['agents.a.voi.rule'].replace('{h}', '200')))
+    expect(flat(textOf(card))).toContain(flat(fr['agents.a.voi.rule'].replaceAll('{h}', '200')))
     expect(flat(textOf(card))).toContain(flat(fr['agents.horizon.def'].replace('{h}', '200')))
     expect(flat(textOf(card))).not.toContain(flat(fr['agents.horizon.def'].replace('{h}', '50')))
   })
@@ -805,7 +805,7 @@ describe('rejeu de l\'agent VOI apres un changement d\'horizon (D-11)', () => {
       expect(cardOf(during, agent), agent).not.toContain('<progress')
     }
     // La carte VOI cite deja 200 (regle et pastille), et aucune de ses decisions n'est montree tant qu'elle rejoue.
-    expect(flat(textOf(voi))).toContain(flat(fr['agents.a.voi.rule'].replace('{h}', '200')))
+    expect(flat(textOf(voi))).toContain(flat(fr['agents.a.voi.rule'].replaceAll('{h}', '200')))
     expect(voi).not.toContain('ag-vals-voi')
     gate.release()
     await agentsReady()

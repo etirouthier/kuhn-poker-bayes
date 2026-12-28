@@ -944,7 +944,7 @@ export const fr = {
   'agents.a.voi.name': 'Valeur de l’information',
   'agents.a.voi.short': 'Info',
   'agents.a.voi.short.h': 'Info ({h})',
-  'agents.a.voi.rule': 'Ajoute à la valeur prédictive de chaque action un bonus : ce que la main lui apprendrait améliorerait son gain attendu par main, compté sur les {h} mains qu’il croit lui rester (horizon glissant).',
+  'agents.a.voi.rule': 'Ajoute à la valeur prédictive de chaque action un bonus : ce que la main lui apprendrait améliorerait son gain attendu par main, compté sur les {h} − 1 mains qui suivent la main en cours (horizon glissant de {h} mains, main en cours comprise).',
   'agents.eps.fixed': 'ε = {eps} (fixe)',
   'agents.eps.note': 'Le tirage ε vient d’un flux aléatoire propre à l’agent, séparé des donnes : il ne change ni les donnes ni les tirages des autres agents.',
   'agents.horizon.group': 'Horizon de l’agent valeur de l’information',
