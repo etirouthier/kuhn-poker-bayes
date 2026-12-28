@@ -5,22 +5,29 @@
    * jamais sans lui dans la meme carte), « aucun reglage » sinon. Avant « Reveler J1 », aucune donnee d'agent n'est rendue :
    * Agents.svelte ne passe ni `record` ni `error`. Apres, `record` (la decision de l'agent a la main affichee, rendue par
    * `agentRecords`) donne la main de J2, l'action jouee et le gain de la main ; l'action jouee decrit ce que l'agent a fait, ce
-   * n'est pas une recommandation : ni gras, ni couleur, ni fond (D-05, T-05-36). Le snippet optionnel `children` est rendu entre
-   * la ligne de la main et son gain : les plans suivants y posent le panneau « pourquoi cette action ».
+   * n'est pas une recommandation : ni gras, ni couleur, ni fond (D-05, T-05-36). Sous la ligne jouee, le panneau « pourquoi cette
+   * action » (plan 05-09, LIVE-08) : la table des valeurs de l'agent, la phrase de sa raison (`agents.why.*`, celle que le moteur renvoie,
+   * jamais deduite ici), le gain, le decompte des coups d'exploration et, pour l'epsilon-glouton et Thompson, la divulgation de leur
+   * tirage. Chaque nombre de la phrase est rendu par son composant marque (`PosteriorNumber`, `DrawNumber`), jamais en texte nu.
+   * Le snippet optionnel `children` reste rendu entre la phrase et le gain.
    */
   import type { Snippet } from 'svelte'
   import { AGENT_BASE_GREEDY, AGENT_EPS, type AgentId, type VoiHorizon } from '../core/agents/constants'
   import { Rational } from '../core/num/rational'
   import type { AgentHandRecord } from '../state/agents.svelte'
   import { locale, t } from '../state/locale.svelte'
+  import AgentValueTable from './AgentValueTable.svelte'
+  import DrawNumber from './DrawNumber.svelte'
   import { decimalSeparator, formatCount, messageParts } from './format'
   import Frac from './Frac.svelte'
+  import PosteriorNumber from './PosteriorNumber.svelte'
 
   let {
     agent,
     horizon,
     record = null,
     error = null,
+    exploreCount = null,
     children,
   }: {
     agent: AgentId
@@ -29,6 +36,8 @@
     record?: AgentHandRecord | null
     /** Agent arrete sur une erreur a la main `k` (de 1) ; ses donnees ne sont pas rendues, les autres cartes continuent. */
     error?: { k: number } | null
+    /** Coups d'exploration jusqu'a la main affichee ; `null` pour les deux gloutons (affiches « — ») et avant la revelation. */
+    exploreCount?: number | null
     children?: Snippet
   } = $props()
 
@@ -53,6 +62,30 @@
         }),
   )
   const gainParts = $derived(messageParts(t('agents.hand.gain'), ['gain']))
+
+  /** Les deux entrees de la main (a deux actions legales) : celle de l'action jouee et l'autre, dans l'ordre de `record.entries`. */
+  const playedEntry = $derived(record?.entries.find((e) => e.action === record.played) ?? null)
+  const otherEntry = $derived(record?.entries.find((e) => e.action !== record.played) ?? null)
+
+  /**
+   * La phrase de la raison renvoyee par le moteur. `{action}`, `{eps}` et `{h}` sont du texte (un mot, un reglage exact, un effectif) ;
+   * `{v1}`, `{v2}`, `{u}` et `{bonus}` sont des nombres : ils sont decoupes pour recevoir leur composant marque.
+   */
+  const whyParts = $derived(
+    record === null
+      ? []
+      : messageParts(
+          t(`agents.why.${record.reason}`, { action: t(`action.${record.played}`), eps, h: formatCount(horizon, lang) }),
+          ['v1', 'v2', 'u', 'bonus'],
+        ),
+  )
+  /** Le bonus que la phrase du VOI cite : celui de l'action jouee quand elle explore, celui de l'autre action quand le bonus ne l'a pas emporte. */
+  const bonusEntry = $derived(record?.reason === 'voi.explore' ? playedEntry : otherEntry)
+  const exploreText = $derived(
+    record === null
+      ? ''
+      : t('agents.explore.count', { k: formatCount(handNumber, lang), count: exploreCount === null ? '—' : formatCount(exploreCount, lang) }),
+  )
 </script>
 
 <article class="card" aria-labelledby={nameId} data-testid={`ag-card-${agent}`} data-agent={agent}>
@@ -78,12 +111,32 @@
         <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
         <span>« {t(`action.${record.played}`)} » {t('agents.played')}</span>
       </p>
+      <AgentValueTable {agent} {record} {horizon} />
+      <p class="why" data-testid={`ag-why-${agent}`} data-reason={record.reason}>
+        {#each whyParts as part}
+          {#if 'slot' in part}
+            {#if part.slot === 'u'}
+              {#if record.draw !== null && record.draw.kind === 'eps'}<DrawNumber value={record.draw.uEps} testid={`ag-why-${agent}-u`} />{/if}
+            {:else if part.slot === 'bonus'}
+              <PosteriorNumber value={bonusEntry?.bonus ?? null} method={record.method} testid={`ag-why-${agent}-bonus`} />
+            {:else}
+              {@const entry = part.slot === 'v1' ? playedEntry : otherEntry}
+              {#if agent === 'ts' && entry !== null}
+                <DrawNumber value={entry.value} testid={`ag-why-${agent}-${part.slot}`} />
+              {:else}
+                <PosteriorNumber value={entry?.value ?? null} method={record.method} signed testid={`ag-why-${agent}-${part.slot}`} />
+              {/if}
+            {/if}
+          {:else}{part.text}{/if}
+        {/each}
+      </p>
       {#if children}
         <div class="extra">{@render children()}</div>
       {/if}
       <p class="gain" data-testid={`ag-gain-${agent}`}>
         {#each gainParts as part}{#if 'slot' in part}<Frac value={Rational.of(record.gain)} signed />{:else}{part.text}{/if}{/each}
       </p>
+      <p class="explore" data-testid={`ag-explore-${agent}`} data-count={exploreCount === null ? undefined : String(exploreCount)}>{exploreText}</p>
     </div>
   {:else if children}
     <div class="extra">{@render children()}</div>
@@ -132,6 +185,12 @@
     margin: 0 0 var(--space-xs);
     font-size: var(--size-label);
     line-height: var(--lh-label);
+  }
+  /* La phrase de la raison est le point focal de la carte (Body, sous la table). */
+  .hand .why {
+    margin-top: var(--space-sm);
+    font-size: var(--size-body);
+    line-height: var(--lh-body);
   }
   /* L'action jouee decrit ce que l'agent a fait : ni gras, ni couleur, ni fond (D-05). */
   .played {

@@ -10,7 +10,7 @@
    * erreur sans masquer les quatre autres ; `agents.lag` dit que les agents rattrapent les mains jouees.
    */
   import { AGENT_IDS } from '../core/agents/constants'
-  import { agentRecords, agents, agentsStatus, shownHand } from '../state/agents.svelte'
+  import { agentRecords, agents, agentsStatus, exploreCount, shownHand } from '../state/agents.svelte'
   import { live } from '../state/live.svelte'
   import { cumulativeGains } from '../state/liveplay.svelte'
   import { locale, t } from '../state/locale.svelte'
@@ -74,9 +74,14 @@
           horizon={agents.horizon}
           record={rows?.[agent] ?? null}
           error={revealed && failed !== undefined ? failed : null}
+          exploreCount={exploreCount(agent, shown)}
         />
       {/each}
     </div>
+    {#if rows !== null}
+      <!-- La definition du coup d'exploration, une seule fois pour les cinq cartes (LIVE-07). -->
+      <p class="def" data-testid="ag-explore-def">{t('agents.explore.def')}</p>
+    {/if}
   </section>
 
   <section id="agents-gain" class="sub" aria-labelledby="agents-gain-title" data-testid="ag-gain">
@@ -185,6 +190,10 @@
   }
   .masked p {
     margin: 0;
+  }
+  .def {
+    margin: var(--space-md) 0 0;
+    color: var(--text-muted);
   }
   .cards {
     display: grid;

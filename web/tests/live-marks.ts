@@ -2,7 +2,7 @@
  * Helper des tests de section du module 3 (T-04-05) : retrouve, dans un rendu serveur, les flottants affiches sans la
  * marque exigee par D-10. Un flottant est une balise `data-kind="float"` ; il est marque s'il porte lui-meme, ou si
  * l'un de ses ancetres porte, `data-source="posterior"` avec `data-method` (PosteriorNumber, PosteriorInterval) ou
- * `data-source="truth"` (TruthNumber). Parcours des balises avec une pile, sans dependance.
+ * `data-source="truth"` (TruthNumber) ou `data-source="draw"` (DrawNumber). Parcours des balises avec une pile, sans dependance.
  */
 
 const TAG = /<(\/?)([a-zA-Z][^\s/>]*)((?:"[^"]*"|'[^']*'|[^>"'])*)>/g
@@ -16,6 +16,8 @@ function attribute(attrs: string, name: string): string | null {
 function marks(attrs: string): boolean {
   const source = attribute(attrs, 'data-source')
   if (source === 'truth') return true
+  // Un tirage de regle d'agent (phase 5, `DrawNumber`) porte sa propre marque : le ticket, jamais une methode.
+  if (source === 'draw') return true
   return source === 'posterior' && attribute(attrs, 'data-method') !== null
 }
 
