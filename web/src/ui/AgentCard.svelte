@@ -8,7 +8,7 @@
   import type { Snippet } from 'svelte'
   import { AGENT_BASE_GREEDY, AGENT_EPS, type AgentId, type VoiHorizon } from '../core/agents/constants'
   import { locale, t } from '../state/locale.svelte'
-  import { formatCount, formatFloat } from './format'
+  import { decimalSeparator, formatCount } from './format'
 
   let { agent, horizon, children }: { agent: AgentId; horizon: VoiHorizon; children?: Snippet } = $props()
 
@@ -16,6 +16,11 @@
   /** Nom court de la regle gloutonne a laquelle l'epsilon-glouton revient hors exploration. */
   const base = $derived(t(`agents.a.${AGENT_BASE_GREEDY}.short`))
   const nameId = $derived(`agent-${agent}-name`)
+  /**
+   * Epsilon est un reglage exact, pas une estimation : il s'ecrit tel quel (« 0,1 ») avec le separateur de la langue, sans « ≈ »
+   * (le marqueur `Flt` est reserve aux flottants calcules, et aucun nombre n'est formate ici par `formatFloat`).
+   */
+  const eps = $derived(String(AGENT_EPS).replace('.', decimalSeparator(lang)))
 </script>
 
 <article class="card" aria-labelledby={nameId} data-testid={`ag-card-${agent}`} data-agent={agent}>
@@ -23,7 +28,7 @@
   <p class="rule">{t(`agents.a.${agent}.rule`, { base, h: formatCount(horizon, lang) })}</p>
   <div class="setting" data-testid={`ag-setting-${agent}`}>
     {#if agent === 'eps'}
-      <p>{t('agents.eps.fixed', { eps: formatFloat(AGENT_EPS, 1, lang) })}</p>
+      <p>{t('agents.eps.fixed', { eps })}</p>
       <p class="note">{t('agents.eps.note')}</p>
     {:else if agent === 'voi'}
       <p class="label">{t('agents.horizon.group')}</p>
