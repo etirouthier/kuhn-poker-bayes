@@ -15,6 +15,10 @@
  * reactivite profonde (`$state.raw`, republies a chaque changement) ; la cle de situation dit pour quelle donne, quel prior,
  * quelle graine et quelle position ils ont ete calcules : un resultat d'une autre situation n'est jamais rendu.
  * Aucun nombre maximal de mains (D-14, D-19) : les donnes se tirent par blocs de 100, sans fin.
+ *
+ * Prise des agents (phase 5, D-01, D-02) : `onStageTwo` inscrit un ecouteur que `decide` appelle a chaque main terminee, avec une
+ * `StageTwoDeal` ; la partie est alors deja verrouillee (`lockLive`). La donne ne porte ni le script ni la carte de J1 : seul
+ * `resolve(a2)`, qui ferme sur la vraie CPD ici, rend la main observee et le gain d'une action (T-05-17).
  */
 import { untrack } from 'svelte'
 import type { A1 } from '../core/kuhn/calculator'
@@ -29,7 +33,7 @@ import { learningStates, type LearnState } from '../core/posterior/learning'
 import { posteriorAt, type PosteriorResult } from '../core/posterior/posterior'
 import { PARAM_IDS, type PriorId } from '../core/posterior/priors'
 import { openStageTwo, resolveStageTwo, stageTwoScripts } from '../core/posterior/session'
-import { addCounts, toEstHand } from '../core/posterior/stats'
+import { addCounts, toEstHand, type ObservedHand } from '../core/posterior/stats'
 import { formatCount } from '../ui/format'
 import { announceLive, countsAt, live, liveStatus, liveTrueJ1, lockLive, unlockLive, type BandPoint } from './live.svelte'
 import { locale, t } from './locale.svelte'
@@ -41,6 +45,29 @@ export type Scheduler = (task: () => void) => void
 const SCRIPT_BLOCK = 100
 
 const defaultScheduler: Scheduler = (task) => void globalThis.setTimeout(task, 0)
+
+/**
+ * Une main terminee de l'etape 2, telle que la voient les agents (D-02) : la carte de J2 et l'action de J1 sont celles que J2 voit,
+ * `k` est l'indice de la main a partir de 0 (cle de tous les flux aleatoires des agents). `resolve(a2)` joue l'action `a2` de J2
+ * sur la meme donne : la main observee (sans carte de J1 hors abattage) et le gain net de J2. Ni script ni carte cachee n'en sortent.
+ */
+export type StageTwoDeal = {
+  k: number
+  c2: Card
+  a1: A1
+  resolve(a2: A2): { observed: ObservedHand; gain: number }
+}
+
+/** Ecouteur de la partie : `hand` a chaque main terminee (partie verrouillee), `reset` a chaque remise a zero. */
+export type StageTwoListener = { hand(deal: StageTwoDeal): void; reset(): void }
+
+const listeners = new Set<StageTwoListener>()
+
+/** Inscrit un ecouteur de l'etape 2 ; rend la fonction qui le retire. */
+export function onStageTwo(listener: StageTwoListener): () => void {
+  listeners.add(listener)
+  return () => void listeners.delete(listener)
+}
 
 export type PlayCurrent = { c2: Card; a1: A1; legal: readonly A2[] }
 export type PlayLast = { a2: A2; a3: 'suit' | 'couche' | null; j2: number; shownC1: Card | null }
@@ -75,6 +102,10 @@ const total = (counts: PatternCounts): number => counts.reduce((a, b) => a + b, 
 
 let scripts: HandScript[] = []
 let scriptsSeed: number | null = null
+/** Prise de test : des scripts explicites remplacent ceux du flux `play` (`resetLivePlay({ scripts })`). */
+let fixedScripts: readonly HandScript[] | null = null
+/** Action de J2 jouee par l'apprenant a chaque main terminee (`learnerContexts`) : `learnerA2[i]` est celle de la main `i`. */
+let learnerA2: A2[] = []
 /** Graine de la donne en cours : si le reglage la change avant la premiere decision, la main est redistribuee. */
 let dealtSeed = 0
 
@@ -182,6 +213,10 @@ export function currentPosterior(): PosteriorResult | null {
 // ---- Donnes ----
 
 function scriptAt(i: number, seed: number): HandScript {
+  if (fixedScripts !== null) {
+    if (i >= fixedScripts.length) throw new RangeError(`scriptAt : ${i + 1} mains demandees, ${fixedScripts.length} scripts fournis`)
+    return fixedScripts[i]!
+  }
   if (scriptsSeed !== seed) {
     scripts = []
     scriptsSeed = seed
@@ -209,6 +244,35 @@ function announceHand(always: boolean): void {
     announceLive(text)
     lastHandText = text
   }
+}
+
+/** La main `i` (de 0) comme la voient les agents ; `resolve` ferme sur la vraie CPD de J1 et le script, qui ne sortent pas d'ici. */
+function dealOf(i: number, seed: number): StageTwoDeal {
+  const j1 = liveTrueJ1()
+  const script = scriptAt(i, seed)
+  const { c2, a1 } = openStageTwo(j1, script)
+  return {
+    k: i,
+    c2,
+    a1,
+    resolve: (a2) => {
+      const out = resolveStageTwo(j1, script, a2)
+      return { observed: out.observed, gain: out.played.j2 }
+    },
+  }
+}
+
+/** Les mains terminees de l'etape 2, reconstruites depuis les scripts de la partie, dans l'ordre : `[i].k === i`. */
+export function stageTwoDeals(): readonly StageTwoDeal[] {
+  return learnerA2.map((_, i) => dealOf(i, dealtSeed))
+}
+
+/** Pour chaque main terminee : la donne vue par J2 et l'action que l'apprenant y a jouee (le regret de l'apprenant en est calcule). */
+export function learnerContexts(): readonly { k: number; c2: Card; a1: A1; a2: A2 }[] {
+  return learnerA2.map((a2, i) => {
+    const { c2, a1 } = dealOf(i, dealtSeed)
+    return { k: i, c2, a1, a2 }
+  })
 }
 
 // ---- Calcul des valeurs ----
@@ -382,6 +446,7 @@ export function decide(a2: A2): void {
   gains.you.push(resolved.played.j2)
   gains.nash.push(resolved.nash.j2)
   gains = { you: gains.you, nash: gains.nash }
+  learnerA2.push(a2)
   // Le curseur du gain revient sur la derniere main terminee : la courbe montre toujours la partie jusqu'ici.
   play.gainCursor = gains.you.length
   statsVersion += 1
@@ -393,6 +458,9 @@ export function decide(a2: A2): void {
   }
   play.phase = 'done'
   announceLive(t('live.status.result', { k: formatCount(play.hand, locale.lang), gain: signed(resolved.played.j2) }))
+  // Les agents jouent la meme donne : la partie est verrouillee, leur point de depart (le lecteur) ne bougera plus (D-01, D-19).
+  const deal = dealOf(play.hand - 1, dealtSeed)
+  for (const listener of listeners) listener.hand(deal)
   syncPlay()
 }
 
@@ -416,9 +484,11 @@ export function restartGame(): void {
   history = []
   bands = emptyBands()
   gains = { you: [], nash: [] }
+  learnerA2 = []
   statsVersion += 1
   values = null
   valuesKey = null
+  for (const listener of listeners) listener.reset()
   Object.assign(play, defaults(), { deal: play.deal })
   unlockLive()
   dealHand()
@@ -431,12 +501,15 @@ export function restartGame(): void {
  * Remet la partie a son etat d'ouverture (tests). Un calcul en cours est abandonne. `schedule` remplace le minuteur par un
  * planificateur de test jusqu'au prochain appel. Le store `live` n'est pas touche : le test appelle `resetLive` de son cote.
  */
-export function resetLivePlay(options: { schedule?: Scheduler } = {}): void {
+export function resetLivePlay(options: { schedule?: Scheduler; scripts?: readonly HandScript[] } = {}): void {
   gen += 1
   running = null
   scheduler = options.schedule ?? defaultScheduler
   scripts = []
   scriptsSeed = null
+  fixedScripts = options.scripts ?? null
+  learnerA2 = []
+  for (const listener of listeners) listener.reset()
   counts = zeros()
   history = []
   bands = emptyBands()
