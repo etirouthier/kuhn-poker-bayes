@@ -1322,6 +1322,17 @@ describe('preparation du module 3 : seulement la position du lecteur de l\'etape
   })
 
   it('« Retablir » avant la fin du calcul : le lecteur ne court plus vers la main 30', async () => {
+    // Calcul force a rendre la main apres chaque main : sinon le premier lot (25 ms) atteint parfois la main 30 a lui seul et
+    // le lecteur y est deja quand on retablit (test instable). L'horloge avance d'une seconde a chaque lecture.
+    let clock = 0
+    resetLive({
+      io: (isCancelled, onProgress) => ({
+        now: () => (clock += 1000),
+        yieldToUi: () => new Promise<void>((resolve) => setTimeout(resolve, 0)),
+        isCancelled,
+        onProgress,
+      }),
+    })
     prepareTour('m3')
     expect(live.position).toBe(0)
     restoreTour('m3')

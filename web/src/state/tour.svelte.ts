@@ -579,9 +579,10 @@ function restoreM2(): void {
 function restoreM3(): void {
   const { savedPos: saved, preparedPos: prepared } = tourView.m3
   if (saved === null || prepared === null) return
-  // Le lecteur est a la main posee par la visite, ou y court encore (le calcul vise exactement cette main).
+  // Le lecteur est a la main posee par la visite, ou attend encore qu'elle soit calculee. On lit la cible du lecteur, pas celle
+  // du calcul : un calcul deja lance vers une main plus lointaine garde sa propre cible (course observee en test).
   const arrived = live.position === prepared
-  const heading = livePlayer.waiting && live.busy && live.target === prepared
+  const heading = livePlayer.pendingTarget === prepared
   if (!live.locked && (arrived || heading)) {
     livePlayer.pause()
     livePlayer.goto(saved)

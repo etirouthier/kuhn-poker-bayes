@@ -49,6 +49,8 @@ export type Player = {
   readonly eventSeq: number
   /** Vrai tant qu'une position demandee a la porte n'est pas prete (la position affichee est restee en arriere). */
   readonly waiting: boolean
+  /** Position demandee a la porte et pas encore prete (`null` hors attente). */
+  readonly pendingTarget: number | null
   next(): void
   prev(): void
   reset(): void
@@ -198,6 +200,9 @@ export function createPlayer(total: () => number, timers: Timers = defaultTimers
     },
     get waiting() {
       return waiting
+    },
+    get pendingTarget() {
+      return waiting ? target : null
     },
     next() {
       if (isFrozen()) return
