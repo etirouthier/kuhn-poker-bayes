@@ -50,7 +50,7 @@
   }
 </script>
 
-<div class="picker">
+<div class="picker" data-tour="prior" id="tour-target-prior">
   <fieldset class="priors" aria-disabled={live.locked ? 'true' : undefined}>
     <legend>{t('live.prior.group')}</legend>
     <div class="pills">

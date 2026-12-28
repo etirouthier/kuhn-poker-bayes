@@ -85,7 +85,15 @@
   })
 </script>
 
-<div class="panel" role="group" aria-labelledby="{testidPrefix}-method-title" data-testid="{testidPrefix}-method-panel">
+<!-- Cible de la visite du module 3 : l'instance de l'etape 1 seulement (l'instance compacte `lv-s2` n'en porte pas). -->
+<div
+  class="panel"
+  role="group"
+  aria-labelledby="{testidPrefix}-method-title"
+  data-testid="{testidPrefix}-method-panel"
+  data-tour={testidPrefix === 'lv' ? 'method' : undefined}
+  id={testidPrefix === 'lv' ? 'tour-target-method' : undefined}
+>
   <h4 id="{testidPrefix}-method-title">{t('live.method.group')}</h4>
   {#if result !== null}
     <p class="badge"><MethodBadge method={result.method} /></p>

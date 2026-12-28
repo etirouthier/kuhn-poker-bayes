@@ -7,10 +7,12 @@
    * mains, panneau de methode et bascule exact -> Gibbs, six cartes (densite a la main affichee, bande au fil des mains),
    * table du posterior (avec la methode et l'etat d'apprentissage de chaque parametre) ; apres « Reveler J1 » (bouton du lecteur),
    * le rapport de revelation sous la table. Aucun nombre n'est ecrit ici : tout vient du moteur et du store.
+   * L'encart de visite guidee (`tour-m3`) est le premier element sous le texte d'introduction (WEB-09, D-15).
    * La zone de statut est unique pour le module : elle annonce les changements de prior et de graine et les calculs arretes.
    */
   import { announceLive, live, liveStatus, setLiveSeed } from '../state/live.svelte'
   import { t } from '../state/locale.svelte'
+  import GuidedTour from './GuidedTour.svelte'
   import MethodPanel from './MethodPanel.svelte'
   import ObservationPlayer from './ObservationPlayer.svelte'
   import PosteriorBoard from './PosteriorBoard.svelte'
@@ -23,6 +25,7 @@
 <section id="apprentissage" aria-labelledby="live-title">
   <h2 id="live-title">{t('live.title')}</h2>
   <p class="lead">{t('live.lead')}</p>
+  <GuidedTour module="m3" />
   <nav aria-label={t('live.nav.aria')}>
     <a href="#live-reglages">{t('live.nav.setup')}</a>
     <a href="#live-observation">{t('live.nav.obs')}</a>

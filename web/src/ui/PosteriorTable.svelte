@@ -76,7 +76,13 @@
   const symbolText = (parts: ReturnType<typeof withSubscripts>): string => parts.map((p) => p.text).join('')
 </script>
 
-<div class="block" aria-busy={live.busy ? 'true' : 'false'}>
+<!-- Cible de la visite du module 3 : l'instance de l'etape 1 seulement (l'instance compacte `lv-s2` n'en porte pas, un id est unique). -->
+<div
+  class="block"
+  aria-busy={live.busy ? 'true' : 'false'}
+  data-tour={testidPrefix === 'lv' ? 'posterior' : undefined}
+  id={testidPrefix === 'lv' ? 'tour-target-posterior' : undefined}
+>
   <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
   <div class="scroll" role="region" tabindex="0" aria-label={t('live.table.caption', { k: kk })}>
     <table data-testid="{testidPrefix}-post-table">

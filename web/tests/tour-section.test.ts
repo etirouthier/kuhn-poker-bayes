@@ -3,6 +3,7 @@ import { render } from 'svelte/server'
 import { TOUR_STEPS, targetId } from '../src/core/tour/steps'
 import App from '../src/App.svelte'
 import Estimation from '../src/ui/Estimation.svelte'
+import Live from '../src/ui/Live.svelte'
 
 // Visites guidees : cibles reelles de la page pour chaque module (WEB-09, D-15). Rendu serveur de la page entiere.
 // Le plan 05-08 etend ce fichier pour le module 3.
@@ -64,5 +65,61 @@ describe('module 2 : cibles de la visite dans la page (rendu serveur)', () => {
     const out = render(Estimation).body
     expect(out).not.toContain('<header')
     expect(out).not.toMatch(/role="(alert)?dialog"|aria-modal/)
+  })
+})
+
+describe('module 3 : cibles de la visite dans la page (rendu serveur)', () => {
+  it('data-tour="prior", "posterior" et "method" existent chacun une fois (l\'instance compacte de l\'etape 2 n\'en porte pas)', () => {
+    const out = page()
+    for (const value of ['prior', 'posterior', 'method']) {
+      expect(count(out, `data-tour="${value}"`), `data-tour ${value}`).toBe(1)
+    }
+  })
+
+  it('chaque etape pointe un element qui existe une fois : id tour-target-* ou ancre publique deja presente', () => {
+    const out = page()
+    for (const step of TOUR_STEPS.m3) {
+      expect(count(out, `id="${targetId(step.target)}"`), `cible ${targetId(step.target)}`).toBe(1)
+    }
+    expect(count(out, 'id="live-main"')).toBe(1)
+    expect(count(out, 'id="agents"')).toBe(1)
+  })
+
+  it('les cibles tour:* portent data-tour et id sur le meme element', () => {
+    const out = page()
+    for (const value of ['prior', 'posterior', 'method']) {
+      const pattern = new RegExp(`<[a-z]+ [^>]*(data-tour="${value}"[^>]*id="tour-target-${value}"|id="tour-target-${value}"[^>]*data-tour="${value}")`)
+      expect(out, value).toMatch(pattern)
+    }
+  })
+
+  it('aucun id en double dans la page', () => {
+    const ids = [...page().matchAll(/\bid="([^"]+)"/g)].map((m) => m[1]!)
+    const seen = new Set<string>()
+    const dupes = ids.filter((id) => (seen.has(id) ? true : (seen.add(id), false)))
+    expect(dupes).toEqual([])
+  })
+
+  it('l\'encart tour-m3 est le premier element de #apprentissage apres le lead, avant la navigation interne et les reglages', () => {
+    const out = render(Live).body
+    const lead = out.indexOf('class="lead')
+    const tour = out.indexOf('<section class="tour')
+    const nav = out.indexOf('<nav')
+    const setup = out.indexOf('id="live-reglages"')
+    expect(lead).toBeGreaterThan(-1)
+    expect(tour).toBeGreaterThan(lead)
+    expect(nav).toBeGreaterThan(tour)
+    expect(setup).toBeGreaterThan(tour)
+    const between = out.slice(lead, tour)
+    expect(between).not.toContain('<nav')
+    expect(between).not.toContain('<section')
+    expect(count(out, 'data-testid="tour-m3"')).toBe(1)
+  })
+
+  it('un seul encart de visite par module : tour-m3 une fois, avec sa zone de statut ; aucune surbrillance au rendu serveur', () => {
+    const out = page()
+    expect(count(out, 'data-testid="tour-m3"')).toBe(1)
+    expect(count(out, 'data-testid="tour-status-m3"')).toBe(1)
+    expect(out).not.toContain('data-tour-target')
   })
 })
