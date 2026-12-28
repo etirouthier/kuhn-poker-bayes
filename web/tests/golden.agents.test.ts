@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { cumulativeRegret, oracleValue, regretOf } from '../src/core/agents/regret'
 import { chooseGreedy } from '../src/core/agents/step'
 import { agentPosterior } from '../src/core/agents/moments'
+import { expectedGreedyValue, knowledgeGradient } from '../src/core/agents/voi'
 import { pluginValues, predictiveValues, type ActionEntry } from '../src/core/agents/values'
 import type { A1 } from '../src/core/kuhn/calculator'
 import { CARDS, legalA2, type Card, type P1Cpd } from '../src/core/kuhn/network'
@@ -88,6 +89,36 @@ describe('golden agents : moments, P et B contre Python a 1e-12', () => {
     for (const values of [predictiveValues(posterior.moments, 'D', 'check'), pluginValues(posterior.moments, 'D', 'check')]) {
       for (const u of [0, 0.5, 0.999]) expect(chooseGreedy(values, u)).toEqual({ action: 'mise' as A2, tie: false })
     }
+  })
+})
+
+describe('golden agents : F et KG contre Python a 1e-12', () => {
+  it('F de chaque posterior et KG de chaque action de chaque contexte, pour chaque jeu et chaque prior', () => {
+    let compared = 0
+    for (const dataset of fixture.datasets) {
+      const counts = countPatterns(dataset.hands)
+      for (const prior of PRIORS_IN_FIXTURE) {
+        const rec = dataset.records[prior]
+        const label = `${dataset.name} ${prior}`
+        const posterior = agentPosterior(counts, prior, 0)
+        expect(Math.abs(expectedGreedyValue(posterior.moments) - rec.f), `${label} F`).toBeLessThanOrEqual(TOL)
+        compared += 1
+        for (const ctx of rec.contexts) {
+          const where = `${label} (${ctx.c2}, ${ctx.a1})`
+          const got = knowledgeGradient(posterior, counts, prior, 0, 0, ctx.c2, ctx.a1)
+          expect(got.method, where).toBe('exact')
+          expect(Object.keys(got.kg).sort(), `${where} : actions`).toEqual(Object.keys(ctx.kg).sort())
+          for (const action of Object.keys(ctx.kg)) {
+            const v = got.kg[action as A2]!
+            expect(Math.abs(v - ctx.kg[action]!), `${where} KG ${action} : ${v} contre ${ctx.kg[action]}`).toBeLessThanOrEqual(TOL)
+            expect(v, `${where} KG ${action} >= 0`).toBeGreaterThanOrEqual(0)
+            compared += 1
+          }
+        }
+      }
+    }
+    // Par jeu et par prior : F + 6 contextes x 2 actions.
+    expect(compared).toBe(fixture.datasets.length * PRIORS_IN_FIXTURE.length * (1 + 6 * 2))
   })
 })
 

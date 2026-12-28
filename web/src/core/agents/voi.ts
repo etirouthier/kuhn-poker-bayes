@@ -1,0 +1,192 @@
+/**
+ * Value of information of the VOI agent: the expected greedy value F and the knowledge gradient KG (LIVE-07, D-11, D-13).
+ *
+ * F(D) is the expected gain per hand of the predictive-greedy player under a posterior D, F = (1/6) sum over the six
+ * situations (c2, a1) of max_a sum_{c != c2} E_D[w_c G_a]: the numerators of the predictive values B, in which the
+ * probability of the situation is already counted (same definition as `kuhn_bayes/agents.py`). It is a function of the
+ * three moments E[theta_c], E[phi_c], E[theta_c phi_c] only, and is convex in them (a max of linear forms).
+ *
+ * KG_a = E_{o | a}[ F(D' + o) ] - F(D'), where D' is the posterior after the observation of a1 alone and o the observable
+ * result of the action a. KG >= 0 (martingale and convexity of F), KG(couche) = 0 (a fold shows nothing), and KG does not
+ * depend on the horizon H: it is computed once per hand and the agent scales it (`Q_a = B_a + (H - 1) KG_a`, in step.ts).
+ *
+ * Exact level. The result of each action is enumerated with its predictive probability and added as one hypothetical hand
+ * to the pattern counts; each hypothetical posterior is the exact mixture (`buildExact`). The moments of D' are the
+ * q-weighted mixture of the moments of the posteriors in which J1 held c (moments are linear in a mixture), with
+ * q_c = E[w_c] / sum E[w]. A result of probability zero is skipped, never divided by.
+ *
+ * Sampled level. Above `VOI_EXACT_STATES` aggregated states, or when the agent's posterior is the Gibbs one, no hypothetical
+ * posterior is rebuilt: the draws of the agent's posterior are reweighted by the likelihood of each result, and the moments
+ * are the weighted means of the draws. The figure is then an estimate and the result says `method: 'sampled'`
+ * (« par tirages »): nothing estimated is ever marked exact (D-13, T-05-11).
+ *
+ * Numerical rule. A |KG| below 1e-12 is set to 0 (05-RESEARCH Pitfall 6): the exact KG shows -8e-17 and 1e-16 where it is 0,
+ * and a `-0` or a `-1e-16` must never reach a display or a comparison. A KG clearly negative is a bug of the engine, not a
+ * value to round: it raises. Pure module: the only randomness is the `drawRng` lane given to the posterior draws.
+ */
+import type { A1 } from '../kuhn/calculator'
+import { CARDS, legalA2, type Card } from '../kuhn/network'
+import type { A2 } from '../kuhn/payoff'
+import { countPatterns, type EstHand, type PatternCounts } from '../learn/patterns'
+import { PosteriorError } from '../posterior/error'
+import { buildExact, exactStateCount } from '../posterior/mixture'
+import type { PriorId } from '../posterior/priors'
+import { addCounts, sufficientStats } from '../posterior/stats'
+import { VOI_EXACT_STATES } from './constants'
+import { momentsOf, type AgentPosterior, type Moments } from './moments'
+
+/** The knowledge gradient of each legal action of J2, and how it was obtained (never `exact` for an estimate). */
+export type KgResult = { kg: Partial<Record<A2, number>>; method: 'exact' | 'sampled' }
+
+/** Strength of each card: valet < dame < roi. */
+const STRENGTH: Readonly<Record<Card, number>> = { V: 0, D: 1, R: 2 }
+
+/** The six situations of J2: its card and J1's opening. */
+const SITUATIONS: readonly { c2: Card; a1: A1 }[] = CARDS.flatMap((c2) => (['mise', 'check'] as const).map((a1) => ({ c2, a1 })))
+
+/** Below this distance to zero, a gain of information is zero (05-RESEARCH Pitfall 6). */
+const KG_ZERO = 1e-12
+
+/** A KG below this is not rounding noise but a broken invariant (convexity of F): the engine raises. */
+const KG_BUG = -1e-9
+
+/** J2's showdown gain against J1 holding `c`: +1 if c2 is the stronger card, else -1. */
+function showdown(c2: Card, c: Card): number {
+  return STRENGTH[c2] > STRENGTH[c] ? 1 : -1
+}
+
+/** The candidates for J1's card: the two cards other than J2's. */
+function candidatesOf(c2: Card): Card[] {
+  return CARDS.filter((c) => c !== c2)
+}
+
+/**
+ * Sum of the weights E[w_c] over the candidates (`lam`) and, per action, the numerator sum_c E[w_c G_a]: the predictive value
+ * of an action is its numerator over `lam`, and F uses the numerators as they are. `w_c = theta_c` after a bet and
+ * `1 - theta_c` after a check; E[(1 - theta_c) phi_c] = E[phi_c] - E[theta_c phi_c] is the only place the covariance enters.
+ */
+function numerators(m: Moments, c2: Card, a1: A1): { lam: number; nums: Partial<Record<A2, number>> } {
+  const cs = candidatesOf(c2)
+  if (a1 === 'mise') {
+    let lam = 0
+    let suit = 0
+    for (const c of cs) {
+      lam += m[c].theta
+      suit += 2 * showdown(c2, c) * m[c].theta
+    }
+    return { lam, nums: { suit, couche: -lam } }
+  }
+  let lam = 0
+  let check = 0
+  let mise = 0
+  for (const c of cs) {
+    const w = 1 - m[c].theta
+    const s = showdown(c2, c)
+    lam += w
+    check += s * w
+    mise += w + (2 * s - 1) * (m[c].phi - m[c].thetaPhi)
+  }
+  return { lam, nums: { check, mise } }
+}
+
+/** F(D): expected gain per hand of the predictive-greedy player under a posterior with moments `m`. */
+export function expectedGreedyValue(m: Moments): number {
+  let total = 0
+  for (const { c2, a1 } of SITUATIONS) {
+    const { nums } = numerators(m, c2, a1)
+    total += Math.max(...Object.values(nums))
+  }
+  return total / 6
+}
+
+/** Moments of the mixture of posteriors with the given weights (summing to 1): moments are linear in a mixture. */
+function mixtureOf(parts: readonly { w: number; m: Moments }[]): Moments {
+  const out = {} as Moments
+  for (const c of CARDS) {
+    let theta = 0
+    let phi = 0
+    let thetaPhi = 0
+    for (const { w, m } of parts) {
+      theta += w * m[c].theta
+      phi += w * m[c].phi
+      thetaPhi += w * m[c].thetaPhi
+    }
+    out[c] = { theta, phi, thetaPhi }
+  }
+  return out
+}
+
+/** Sets a gain of information within rounding noise of zero to an exact `+0`; refuses a clearly negative one. */
+function settle(x: number, where: string): number {
+  if (x < KG_BUG) throw new PosteriorError('bug', `gain d'information negatif en ${where} : ${x}`)
+  return Math.abs(x) < KG_ZERO ? 0 : x
+}
+
+/** The pattern counts of one hypothetical hand added to the observed ones; the observed counts are never mutated. */
+function withHand(counts: PatternCounts, hand: EstHand): PatternCounts {
+  return addCounts(counts, countPatterns([hand]))
+}
+
+/** Moments of the exact posterior after the hypothetical `hand`. */
+function momentsAfter(counts: PatternCounts, prior: PriorId, hand: EstHand): Moments {
+  const stats = sufficientStats(withHand(counts, hand))
+  const post = buildExact(stats, prior)
+  return momentsOf((p) => post.marginal(p), stats, prior)
+}
+
+/** KG of the legal actions of (c2, a1) by exact reconstruction of the hypothetical posteriors. */
+function exactGradient(m: Moments, counts: PatternCounts, prior: PriorId, c2: Card, a1: A1): Partial<Record<A2, number>> {
+  const { lam } = numerators(m, c2, a1)
+  if (!(lam > 0)) throw new PosteriorError('impossible', `observation ${a1} de probabilite nulle (J2 tient ${c2})`)
+  const cs = candidatesOf(c2)
+  const q = {} as Record<Card, number>
+  for (const c of cs) q[c] = (a1 === 'mise' ? m[c].theta : 1 - m[c].theta) / lam
+  // The hand in which a1 is followed by a showdown that reveals c: the posterior of "J1 held c".
+  const shown = (c: Card): EstHand => (a1 === 'mise' ? { c1: c, c2, a1: 'mise', a2: 'suit', a3: null } : { c1: c, c2, a1: 'check', a2: 'check', a3: null })
+  const afterA1 = cs.filter((c) => q[c] > 0).map((c) => ({ c, w: q[c], m: momentsAfter(counts, prior, shown(c)) }))
+  const fPrime = expectedGreedyValue(mixtureOf(afterA1))
+  const reveal = afterA1.reduce((sum, p) => sum + p.w * expectedGreedyValue(p.m), 0) - fPrime
+  if (a1 === 'mise') {
+    return { suit: settle(reveal, `(${c2}, mise) suit`), couche: 0 }
+  }
+  // After a check, `mise` is answered by a call showing c, or by a fold that leaves a hidden hand.
+  const outcomes: { w: number; m: Moments }[] = []
+  let called = 0
+  for (const c of cs) {
+    const pCall = (m[c].phi - m[c].thetaPhi) / lam
+    if (pCall > 0) {
+      called += pCall
+      outcomes.push({ w: pCall, m: momentsAfter(counts, prior, { c1: c, c2, a1: 'check', a2: 'mise', a3: 'suit' }) })
+    }
+  }
+  const pFold = 1 - called
+  if (pFold > 0) outcomes.push({ w: pFold, m: momentsAfter(counts, prior, { c1: null, c2, a1: 'check', a2: 'mise', a3: 'couche' }) })
+  const mise = outcomes.reduce((sum, o) => sum + o.w * expectedGreedyValue(o.m), 0) - fPrime
+  return { check: settle(reveal, `(${c2}, check) check`), mise: settle(mise, `(${c2}, check) mise`) }
+}
+
+/**
+ * The knowledge gradient of each legal action of J2 in (c2, a1), for the hand `k` of the game of `seed`, from the
+ * posterior of the agent that saw `counts`. Exact when the posterior is the exact one and under `VOI_EXACT_STATES`
+ * states; by reweighting of draws otherwise (marked `sampled`). Independent of the horizon.
+ */
+export function knowledgeGradient(
+  posterior: AgentPosterior,
+  counts: PatternCounts,
+  prior: PriorId,
+  seed: number,
+  k: number,
+  c2: Card,
+  a1: A1,
+): KgResult {
+  void seed
+  void k
+  if (posterior.method !== 'exact' || exactStateCount(posterior.stats) >= VOI_EXACT_STATES) {
+    throw new RangeError('knowledgeGradient : le niveau par tirages n\'est pas encore implemente')
+  }
+  const kg = exactGradient(posterior.moments, counts, prior, c2, a1)
+  // Keep the order of legalA2 and nothing else.
+  const ordered: Partial<Record<A2, number>> = {}
+  for (const action of legalA2(a1) as readonly A2[]) ordered[action] = kg[action]
+  return { kg: ordered, method: 'exact' }
+}

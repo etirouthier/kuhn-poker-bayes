@@ -24,6 +24,7 @@ import { drawRng } from '../rng'
 import { AGENT_LANES, TIE_EPS, type AgentId, type VoiHorizon } from './constants'
 import type { AgentPosterior } from './moments'
 import { pluginValues, predictiveValues, type ActionEntry } from './values'
+import { knowledgeGradient } from './voi'
 
 /**
  * Suffix of the `agents.why.*` key that explains a decision. `eps.drawn` is an epsilon draw that fired but picked the
@@ -84,10 +85,43 @@ export function chooseGreedy(entries: readonly ActionEntry[], uTie: number): { a
 }
 
 /**
+ * The value-of-information agent: `Q_a = B_a + (H - 1) KG_a`, argmax with the common tie rule. `entries[i]` carries the
+ * predictive value B, the bonus `(H - 1) KG` and the total Q. A move is an exploration move when it leaves the
+ * predictive-greedy action (EXPLORE_DEF), an equality of B excepted; the bonus is `sampled` (« par tirages ») whenever
+ * KG is an estimate, and the decision then says so.
+ */
+function voiStep(input: StepInput): AgentDecision {
+  const { k, seed, c2, a1, counts, prior, posterior, horizon } = input
+  const base = predictiveValues(posterior.moments, c2, a1)
+  const gradient = knowledgeGradient(posterior, counts, prior, seed, k, c2, a1)
+  const bonus = base.map((e) => (horizon - 1) * (gradient.kg[e.action] ?? 0))
+  const totals = base.map((e, i) => ({ action: e.action, value: e.value + bonus[i]! }))
+  const uTie = drawRng(seed, AGENT_LANES.tie, k).next()
+  const choice = chooseGreedy(totals, uTie)
+  const reference = chooseGreedy(base, uTie)
+  const explore = !reference.tie && choice.action !== reference.action
+  return {
+    agent: 'voi',
+    k,
+    c2,
+    a1,
+    method: gradient.method === 'sampled' ? 'sampled' : posterior.method,
+    entries: base.map((e, i) => ({ action: e.action, value: e.value, bonus: bonus[i]!, total: totals[i]!.value })),
+    played: choice.action,
+    tie: choice.tie,
+    explore,
+    reason: explore ? 'voi.explore' : 'voi.exploit',
+    draw: null,
+  }
+}
+
+/**
  * The decision of agent `agent` on the hand `input.k`. `plugin` plays the argmax of P and `bayes` the argmax of B, both
- * with the common tie rule. The other agents belong to plan 05-05 and raise here rather than answer with a wrong rule.
+ * with the common tie rule; `voi` adds its information bonus to B. The epsilon-greedy and Thompson agents raise here
+ * until their own streams are in place.
  */
 export function agentStep(agent: AgentId, input: StepInput): AgentDecision {
+  if (agent === 'voi') return voiStep(input)
   if (agent !== 'plugin' && agent !== 'bayes') {
     throw new RangeError(`agentStep : l'agent ${agent} n'est pas encore implemente (plan 05-05)`)
   }
