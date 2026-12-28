@@ -1,11 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { render } from 'svelte/server'
 import { AGENT_EPS, AGENT_IDS, VOI_DEFAULT_HORIZON } from '../src/core/agents/constants'
+import { agentStep } from '../src/core/agents/step'
 import { Rational } from '../src/core/num/rational'
+import { PosteriorError } from '../src/core/posterior/error'
 import { stageTwoScripts } from '../src/core/posterior/session'
 import { en } from '../src/i18n/en'
 import { fr } from '../src/i18n/fr'
-import { agentRecords, agentsReady, resetAgents } from '../src/state/agents.svelte'
+import { agentRecords, agents, agentsReady, resetAgents, setCursor } from '../src/state/agents.svelte'
 import type { BatchIo } from '../src/state/batches'
 import { live, resetLive, revealLive } from '../src/state/live.svelte'
 import { decide, learnerContexts, nextHand, play, resetLivePlay } from '../src/state/liveplay.svelte'
@@ -38,6 +40,28 @@ type IoFactory = (isCancelled: () => boolean, onProgress: (done: number, total: 
 const syncIo: IoFactory = (isCancelled, onProgress) => {
   let ticks = 0
   return { now: () => (ticks += 1), yieldToUi: () => Promise.resolve(), isCancelled, onProgress }
+}
+
+/** Executeur differe : la cession n'aboutit qu'apres `release()` (un navigateur qui n'a pas encore rendu la main). */
+function deferredIo(): { io: IoFactory; release(): void } {
+  let open = false
+  const waiting: (() => void)[] = []
+  const io: IoFactory = (isCancelled, onProgress) => {
+    let ticks = 0
+    return {
+      now: () => (ticks += 1),
+      yieldToUi: () => (open ? Promise.resolve() : new Promise<void>((resolve) => void waiting.push(resolve))),
+      isCancelled,
+      onProgress,
+    }
+  }
+  return {
+    io,
+    release: () => {
+      open = true
+      for (const w of waiting.splice(0)) w()
+    },
+  }
 }
 
 /** Partie a scripts explicites, store des agents a executeur synchrone : tout est determine par la graine. */
@@ -322,5 +346,174 @@ describe('apres « Reveler J1 » : la main, l\'action jouee et le gain de chaque
     expect(out).toContain(fr['agents.empty.title'])
     expect(out).not.toContain('ag-hand-')
     expect(out).not.toContain(fr['agents.hidden.title'])
+  })
+})
+
+/** La balise `<input>` d'un `data-testid` donne (rendu serveur). */
+function inputOf(markup: string, testid: string): string {
+  const at = markup.indexOf(`data-testid="${testid}"`)
+  if (at === -1) throw new Error(`${testid} absent`)
+  const open = markup.lastIndexOf('<input', at)
+  return markup.slice(open, markup.indexOf('>', at) + 1)
+}
+
+/** Sous-section #agents-why (de sa balise ouvrante a #agents-gain). */
+function whySection(markup: string): string {
+  const start = markup.indexOf('id="agents-why"')
+  return markup.slice(start, markup.indexOf('id="agents-gain"', start))
+}
+
+describe('curseur de main partage (LIVE-08, plan 05-14 tache 2)', () => {
+  it('apres la revelation, ag-scrub-why est un curseur natif de 0 a 3, valeur 3, etiquete, avec son texte', async () => {
+    freshGame()
+    await playAndFlush(3)
+    revealLive()
+    const out = html()
+    const tag = inputOf(out, 'ag-scrub-why')
+    expect(tag).toContain('type="range"')
+    expect(tag).toMatch(/min="0"/)
+    expect(tag).toMatch(/max="3"/)
+    expect(tag).toMatch(/value="3"/)
+    expect(tag).toContain(`aria-label="${fr['agents.cursor.label']}"`)
+    expect(whySection(out)).toContain(fr['agents.cursor.at'].replace('{k}', '3').replace('{n}', '3'))
+    // Le curseur ouvre #agents-why, avant les cartes.
+    expect(out.indexOf('data-testid="ag-scrub-why"')).toBeLessThan(out.indexOf('data-testid="ag-card-plugin"'))
+    expect(out.split('data-testid="ag-scrub-why"').length - 1).toBe(1)
+  })
+
+  it('avant la revelation, aucun curseur (meme avec des mains jouees)', async () => {
+    freshGame()
+    await playAndFlush(3)
+    expect(html()).not.toContain('ag-scrub-why')
+    expect(render(App).body).not.toContain('ag-scrub')
+  })
+
+  it('setCursor(1) montre la main 1 aux cinq cartes ; setCursor(null) suit la derniere main', async () => {
+    freshGame()
+    await playAndFlush(3)
+    revealLive()
+    setCursor(1)
+    const first = html()
+    expect(inputOf(first, 'ag-scrub-why')).toMatch(/value="1"/)
+    expect(whySection(first)).toContain(fr['agents.cursor.at'].replace('{k}', '1').replace('{n}', '3'))
+    const row = agentRecords(1)!
+    for (const agent of AGENT_IDS) {
+      const card = cardOf(first, agent)
+      expect(card, agent).toContain(`data-hand="1"`)
+      expect(card, agent).toContain(`« ${fr[`action.${row[agent]!.played}`]} » ${fr['agents.played']}`)
+    }
+    setCursor(null)
+    const last = html()
+    expect(inputOf(last, 'ag-scrub-why')).toMatch(/value="3"/)
+    for (const agent of AGENT_IDS) expect(cardOf(last, agent), agent).toContain('data-hand="3"')
+  })
+
+  it('une main de plus, le curseur au dernier suit ; un curseur deplace reste ou l\'apprenant l\'a mis', async () => {
+    freshGame()
+    await playAndFlush(2)
+    revealLive()
+    setCursor(1)
+    await playAndFlush(1)
+    expect(inputOf(html(), 'ag-scrub-why')).toMatch(/max="3"/)
+    expect(inputOf(html(), 'ag-scrub-why')).toMatch(/value="1"/)
+    setCursor(null)
+    expect(agents.cursor).toBeNull()
+    expect(inputOf(html(), 'ag-scrub-why')).toMatch(/value="3"/)
+  })
+
+  it('le curseur est borne aux mains calculees : un agent en retard limite la plage', async () => {
+    const deferred = deferredIo()
+    freshGame()
+    resetAgents({ io: deferred.io })
+    for (let i = 0; i < 2; i++) {
+      decide(play.current!.legal[i % 2]!)
+      nextHand()
+    }
+    revealLive()
+    // Aucune main calculee par tous les agents : pas de curseur, mais le retard est dit.
+    const out = html()
+    expect(out).not.toContain('ag-scrub-why')
+    deferred.release()
+    await agentsReady()
+    expect(inputOf(html(), 'ag-scrub-why')).toMatch(/max="2"/)
+  })
+})
+
+describe('etats vide, retard et erreur (D-02, LIVE-08)', () => {
+  it('sans main d\'etape 2, meme revele : agents.empty.* et aucun curseur', () => {
+    freshGame()
+    revealLive()
+    const out = html()
+    expect(out).toContain(fr['agents.empty.title'])
+    expect(out).toContain(fr['agents.empty.body'])
+    expect(out).not.toContain('ag-scrub-why')
+  })
+
+  it('agents en retard : agents.lag dans #agents-why, avec les mains calculees et les mains jouees ; plus rien une fois a jour', async () => {
+    const deferred = deferredIo()
+    freshGame()
+    resetAgents({ io: deferred.io })
+    for (let i = 0; i < 3; i++) {
+      decide(play.current!.legal[i % 2]!)
+      nextHand()
+    }
+    expect(agents.computed).toBeLessThan(3)
+    const lagging = whySection(html())
+    expect(lagging).toContain(fr['agents.lag'].replace('{k}', '0').replace('{n}', '3'))
+    deferred.release()
+    await agentsReady()
+    expect(agents.computed).toBe(3)
+    expect(whySection(html())).not.toContain(fr['agents.lag'].split('{k}')[0]!)
+  })
+
+  it('annonce de statut : une seule zone role="status" dans #agents, qui porte le texte du store', async () => {
+    const deferred = deferredIo()
+    freshGame()
+    resetAgents({ io: deferred.io })
+    for (let i = 0; i < 2; i++) {
+      decide(play.current!.legal[i % 2]!)
+      nextHand()
+    }
+    const out = html()
+    expect(out.split('role="status"').length - 1).toBe(1)
+    expect(out).toMatch(/role="status"[^>]*data-testid="ag-status"[^>]*>[^<]*Les agents/)
+    deferred.release()
+    await agentsReady()
+  })
+
+  it('un agent en erreur montre agents.err.agent dans sa carte, les quatre autres cartes restent rendues', async () => {
+    freshGame()
+    resetAgents({
+      io: syncIo,
+      step: (agent, input) => {
+        if (agent === 'ts' && input.k === 1) throw new PosteriorError('impossible', 'panne simulee')
+        return agentStep(agent, input)
+      },
+    })
+    await playAndFlush(3)
+    expect(agents.errors.ts).toEqual({ k: 2, kind: 'impossible' })
+    revealLive()
+    const out = html()
+    const err = fr['agents.err.agent'].replace('{k}', '2')
+    expect(cardOf(out, 'ts')).toContain(err)
+    expect(cardOf(out, 'ts')).not.toContain('ag-hand-ts')
+    expect(out.split(err).length - 1).toBe(1)
+    for (const agent of AGENT_IDS) {
+      if (agent === 'ts') continue
+      expect(cardOf(out, agent), agent).not.toContain(fr['agents.err.agent'].split('{k}')[0]!)
+    }
+  })
+
+  it('avant la revelation, l\'arret d\'un agent ne se lit pas non plus dans #agents (il dependrait des cartes de J1)', async () => {
+    freshGame()
+    resetAgents({
+      io: syncIo,
+      step: (agent, input) => {
+        if (agent === 'ts' && input.k === 1) throw new PosteriorError('impossible', 'panne simulee')
+        return agentStep(agent, input)
+      },
+    })
+    await playAndFlush(3)
+    expect(html()).not.toContain(fr['agents.err.agent'].split('{k}')[0]!)
   })
 })
