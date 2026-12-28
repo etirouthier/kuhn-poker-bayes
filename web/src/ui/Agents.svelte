@@ -6,17 +6,17 @@
    * section ne montre ni choix, ni valeur, ni gain d'agent (D-06 amende), et les plans suivants n'ecrivent que des nombres
    * derriere la revelation. Le seul store lu est celui de l'etape 2, en lecture seule, pour savoir si une main a ete jouee.
    */
-  import { AGENT_EPS, AGENT_IDS, VOI_DEFAULT_HORIZON } from '../core/agents/constants'
+  import { AGENT_IDS, VOI_DEFAULT_HORIZON } from '../core/agents/constants'
   import { cumulativeGains } from '../state/liveplay.svelte'
   import { locale, t } from '../state/locale.svelte'
-  import { formatCount, formatFloat } from './format'
+  import AgentCard from './AgentCard.svelte'
+  import { formatCount } from './format'
 
   const lang = $derived(locale.lang)
-  /** Aucune main jouee a l'etape 2 : l'etat vide partage `agents.empty.*` (une seule fois, en tete de #agents-why). */
+  /** Mains terminees a l'etape 2 (store en lecture seule). */
   const played = $derived(cumulativeGains().hands)
+  /** Aucune main jouee : l'etat vide partage `agents.empty.*` (une seule fois, en tete de #agents-why). */
   const empty = $derived(played === 0)
-  /** Nom court de la regle gloutonne a laquelle l'epsilon-glouton revient hors exploration. */
-  const base = $derived(t('agents.a.bayes.short'))
 </script>
 
 <section id="agents" aria-labelledby="agents-title">
@@ -39,21 +39,7 @@
     {/if}
     <div class="cards">
       {#each AGENT_IDS as agent (agent)}
-        <article class="card" aria-labelledby={`agent-${agent}-name`} data-testid={`ag-card-${agent}`} data-agent={agent}>
-          <h4 id={`agent-${agent}-name`}>{t(`agents.a.${agent}.name`)}</h4>
-          <p class="rule">{t(`agents.a.${agent}.rule`, { base, h: formatCount(VOI_DEFAULT_HORIZON, lang) })}</p>
-          <div class="setting" data-testid={`ag-setting-${agent}`}>
-            {#if agent === 'eps'}
-              <p>{t('agents.eps.fixed', { eps: formatFloat(AGENT_EPS, 1, lang) })}</p>
-              <p class="note">{t('agents.eps.note')}</p>
-            {:else if agent === 'voi'}
-              <p class="label">{t('agents.horizon.group')}</p>
-              <p data-testid="ag-horizon-voi">{t('agents.horizon.option', { h: formatCount(VOI_DEFAULT_HORIZON, lang) })}</p>
-            {:else}
-              <p>{t('agents.setting.none')}</p>
-            {/if}
-          </div>
-        </article>
+        <AgentCard {agent} horizon={VOI_DEFAULT_HORIZON} />
       {/each}
     </div>
   </section>
@@ -133,36 +119,6 @@
     grid-template-columns: minmax(0, 1fr);
     grid-auto-flow: row;
     gap: var(--space-md);
-  }
-  .card {
-    box-sizing: border-box;
-    padding: var(--space-md);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-card);
-    background: var(--panel);
-  }
-  .card h4 {
-    margin: 0 0 var(--space-xs);
-    font-size: var(--size-label);
-    font-weight: var(--weight-semibold);
-    line-height: var(--lh-label);
-  }
-  .rule {
-    margin: 0 0 var(--space-sm);
-    font-size: var(--size-label);
-    line-height: var(--lh-label);
-  }
-  .setting p {
-    margin: 0;
-    font-size: var(--size-label);
-    line-height: var(--lh-label);
-  }
-  .setting .label {
-    color: var(--text-muted);
-  }
-  .setting .note {
-    margin-top: var(--space-xs);
-    color: var(--text-muted);
   }
   @media (min-width: 640px) {
     #agents {

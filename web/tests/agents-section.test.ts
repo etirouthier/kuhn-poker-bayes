@@ -6,6 +6,7 @@ import { fr } from '../src/i18n/fr'
 import { resetLive } from '../src/state/live.svelte'
 import { resetLivePlay } from '../src/state/liveplay.svelte'
 import { setLocale } from '../src/state/locale.svelte'
+import App from '../src/App.svelte'
 import Agents from '../src/ui/Agents.svelte'
 import { formatCount, formatFloat } from '../src/ui/format'
 
@@ -147,5 +148,40 @@ describe('etat vide et information cachee (LIVE-08 empty, D-06 amende)', () => {
     expect(fr['agents.reveal.hint']).toContain('regrets')
     expect(en['agents.reveal.hint']).toContain('Reveal P1')
     expect(en['agents.reveal.hint']).toContain('regrets')
+  })
+})
+
+describe('la page : lien de navigation, ids uniques, une carte par agent (plan 05-02, tache 2)', () => {
+  it('la page entiere contient href="#agents" apres href="#jouer-j2", et la section apres #jouer-j2', () => {
+    const out = render(App).body
+    expect(out).toContain(fr['nav.agents'])
+    expect(out.indexOf('href="#agents"')).toBeGreaterThan(out.indexOf('href="#jouer-j2"'))
+    expect(out.indexOf('href="#jouer-j2"')).toBeGreaterThan(-1)
+    expect(out.indexOf('id="agents"')).toBeGreaterThan(out.indexOf('id="jouer-j2"'))
+    expect(out.split('href="#agents"').length - 1).toBe(1)
+    expect(out).not.toContain('NaN')
+  })
+
+  it('aucun id HTML en double dans la page entiere', () => {
+    const ids = [...render(App).body.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]!)
+    const seen = new Set<string>()
+    const dup = ids.filter((id) => (seen.has(id) ? true : (seen.add(id), false)))
+    expect(dup).toEqual([])
+  })
+
+  it('une seule <article> par agent dans #agents, dans l\'ordre fixe', () => {
+    const out = html()
+    const articles = [...out.matchAll(/<article\b[^>]*data-agent="([^"]+)"/g)].map((m) => m[1])
+    expect(articles).toEqual([...AGENT_IDS])
+    expect(out.split('<article').length - 1).toBe(AGENT_IDS.length)
+    for (const agent of AGENT_IDS) expect(out.split(`data-testid="ag-card-${agent}"`).length - 1).toBe(1)
+  })
+
+  it('chaque carte est nommee par son titre (aria-labelledby pointe sur un id present)', () => {
+    const out = html()
+    for (const agent of AGENT_IDS) {
+      expect(cardOf(out, agent)).toContain(`aria-labelledby="agent-${agent}-name"`)
+      expect(out).toContain(`id="agent-${agent}-name"`)
+    }
   })
 })
