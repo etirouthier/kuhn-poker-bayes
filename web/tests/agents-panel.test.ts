@@ -3,16 +3,20 @@ import { render } from 'svelte/server'
 import { AGENT_EPS, AGENT_IDS, type AgentId } from '../src/core/agents/constants'
 import type { AgentDecision } from '../src/core/agents/step'
 import { legalA2 } from '../src/core/kuhn/network'
+import { DEFAULT_SEED } from '../src/core/rng'
+import { posteriorAt, type PosteriorResult } from '../src/core/posterior/posterior'
 import { stageTwoScripts } from '../src/core/posterior/session'
 import { en } from '../src/i18n/en'
 import { fr } from '../src/i18n/fr'
 import { agentRecords, agentsReady, exploreCount, resetAgents, setCursor, type AgentHandRecord } from '../src/state/agents.svelte'
 import type { BatchIo } from '../src/state/batches'
-import { live, resetLive, revealLive } from '../src/state/live.svelte'
+import { live, livePlayer, requestPosition, resetLive, revealLive, setLiveSeed, type PosteriorEngine } from '../src/state/live.svelte'
 import { decide, learnerContexts, nextHand, play, resetLivePlay } from '../src/state/liveplay.svelte'
 import { setLocale } from '../src/state/locale.svelte'
 import AgentCard from '../src/ui/AgentCard.svelte'
 import Agents from '../src/ui/Agents.svelte'
+import DrawDisclosure from '../src/ui/DrawDisclosure.svelte'
+import DrawNumber from '../src/ui/DrawNumber.svelte'
 import { formatFloat } from '../src/ui/format'
 import { unmarkedFloats } from './live-marks'
 
@@ -392,5 +396,202 @@ describe('decompte d\'exploration par agent (LIVE-07)', () => {
         expect(flat(text), agent).toContain(flat(fr['agents.explore.count'].replace('{k}', '30').replace('{count}', String(n))))
       }
     }
+  })
+})
+
+// ---- Tirages de regle et bandeau plug-in contre bayesien (plan 05-09, tache 2) ----
+
+/** Moteur sans calcul : le posterior du prior seul avec le nombre de mains (parcourt trente positions sans attendre Gibbs). */
+function stubEngine(): PosteriorEngine {
+  const template = posteriorAt(new Array<number>(60).fill(0), 'spec', DEFAULT_SEED)
+  return (counts): PosteriorResult => ({ ...template, hands: counts.reduce((a, b) => a + b, 0) })
+}
+
+/** Executeur de test de l'etape 1 : horloge a pas fixe, cession immediate. */
+const liveIo = (isCancelled: () => boolean, onProgress: (done: number, total: number) => void): BatchIo => {
+  let ticks = 0
+  return { now: () => (ticks += 1), yieldToUi: () => Promise.resolve(), isCancelled, onProgress }
+}
+
+/**
+ * L'etat du cas concret de la recherche (05-RESEARCH, « Deux cas concrets ») : prior spec, graine 12, 30 mains d'etape 1, puis une
+ * premiere main d'etape 2 ou J2 a la Dame et J1 checke. Le plug-in y joue `check`, le bayesien `mise` (la covariance de theta_D et phi_D).
+ * La donne est un script explicite : uA1 proche de 1, donc J1 checke quelle que soit sa CPD.
+ */
+async function concreteCase(): Promise<void> {
+  resetLive({ engine: stubEngine(), io: liveIo })
+  setLiveSeed(12)
+  await requestPosition(30)
+  livePlayer.goto(30)
+  expect(live.position).toBe(30)
+  expect(live.prior).toBe('spec')
+  resetLivePlay({ scripts: [{ c1: 'V', c2: 'D', uA1: 0.9999999, uTie: 0.5, uA3: 0.5 }], schedule: (task) => task() })
+  resetAgents({ io: syncIo })
+  expect(play.current).toMatchObject({ c2: 'D', a1: 'check' })
+  decide('check')
+  await agentsReady()
+  revealLive()
+}
+
+describe('DrawNumber : un tirage de regle, marque d\'un ticket (D-05, D-13, T-05-21)', () => {
+  it('rend data-source="draw", data-value, l\'icone ticket et le texte masque agents.draw.tag dans le meme element', () => {
+    const out = render(DrawNumber, { props: { value: 0.0734, testid: 'x' } }).body
+    const tag = /<[^>]*data-testid="x"[^>]*>/.exec(out)![0]
+    expect(tag).toContain('data-source="draw"')
+    expect(attr(tag, 'data-value')).toBe('0.0734')
+    const inner = out.slice(out.indexOf(tag) + tag.length, out.lastIndexOf('</span>'))
+    expect(inner).toContain('<svg')
+    expect(inner).toContain(fr['agents.draw.tag'])
+    expect(inner).toContain('visually-hidden')
+    // Jamais une methode : ni data-method, ni badge de methode.
+    expect(out).not.toContain('data-method')
+    expect(out).not.toContain('lv-method-badge')
+    expect(unmarkedFloats(out)).toEqual([])
+  })
+
+  it('les trois decimales d\'un nombre exact, en francais et en anglais', () => {
+    expect(textOf(render(DrawNumber, { props: { value: 0.1004 } }).body)).toContain('≈ 0,100')
+    setLocale('en')
+    expect(textOf(render(DrawNumber, { props: { value: 0.1004 } }).body)).toContain('≈ 0.100')
+  })
+})
+
+describe('divulgation du tirage : repliee par defaut, epsilon-glouton et Thompson seulement (D-12)', () => {
+  it('apres la revelation, ag-draw-toggle-eps et ag-draw-toggle-ts sont repliees (aria-expanded="false", aucun tirage rendu), les trois autres cartes n\'en ont pas', async () => {
+    freshGame()
+    await playAndFlush(3)
+    revealLive()
+    const out = html()
+    for (const agent of ['eps', 'ts'] as const) {
+      const card = cardOf(out, agent)
+      const button = new RegExp(`<button\\b[^>]*data-testid="ag-draw-toggle-${agent}"[^>]*>`).exec(card)
+      expect(button, agent).not.toBeNull()
+      expect(attr(button![0], 'aria-expanded'), agent).toBe('false')
+      expect(attr(button![0], 'aria-controls'), agent).not.toBeNull()
+      expect(card, agent).toContain(fr['agents.draw.show'])
+      expect(card, agent).not.toContain(fr['agents.draw.hide'])
+      // Replie : ni le tirage, ni la table de la CPD tiree, ni la note.
+      expect(card, agent).not.toContain(fr['agents.draw.note'])
+      expect(card, agent).not.toContain(`data-testid="ag-draw-${agent}"`)
+    }
+    for (const agent of ['plugin', 'bayes', 'voi'] as const) expect(cardOf(out, agent), agent).not.toContain('ag-draw-toggle-')
+    expect(out.split('ag-draw-toggle-').length - 1).toBe(2)
+  })
+
+  it('avant la revelation, aucune divulgation de tirage', async () => {
+    freshGame()
+    await playAndFlush(3)
+    expect(html()).not.toContain('ag-draw-toggle-')
+  })
+
+  it('depliee, l\'epsilon-glouton montre agents.draw.eps (u par DrawNumber) et l\'action tiree quand le tirage est declenche, puis la note', () => {
+    const triggered = epsRecord({ uEps: 0.034, uAct: 0.7, explore: true, reason: 'eps.explore', played: 'check' })
+    const out = render(DrawDisclosure, { props: { agent: 'eps', record: triggered, open: true } }).body
+    const button = /<button\b[^>]*data-testid="ag-draw-toggle-eps"[^>]*>/.exec(out)![0]
+    expect(attr(button, 'aria-expanded')).toBe('true')
+    expect(out).toContain(fr['agents.draw.hide'])
+    const text = flat(textOf(out))
+    expect(text).toContain(flat(fr['agents.draw.eps'].split('{u}')[0]!))
+    expect(text).toContain(flat(fr['agents.draw.eps.act'].replace('{action}', 'check')))
+    expect(text).toContain(flat(fr['agents.draw.note']))
+    expect(/<[^>]*data-testid="ag-draw-eps-u"[^>]*>/.exec(out)![0]).toContain('data-source="draw"')
+    // Un tirage au-dessus de epsilon n'a pas tire d'action : pas de ligne « action tiree ».
+    const idle = render(DrawDisclosure, { props: { agent: 'eps', record: epsRecord({ uEps: 0.512, uAct: 0.2 }), open: true } }).body
+    expect(flat(textOf(idle))).not.toContain(flat(fr['agents.draw.eps.act'].split('{action}')[0]!))
+    expect(idle).toContain('data-source="draw"')
+  })
+
+  it('depliee, Thompson montre la CPD tiree : six lignes theta_V a phi_R en DrawNumber, dans une region defilante, puis la note', async () => {
+    freshGame()
+    await playAndFlush(2)
+    revealLive()
+    const record = agentRecords(2)!.ts!
+    const out = render(DrawDisclosure, { props: { agent: 'ts', record, open: true } }).body
+    expect(out).toContain(fr['agents.draw.ts.caption'].replace('{k}', '2'))
+    const rows = [...out.matchAll(/data-testid="ag-draw-ts-(theta|phi)_([VDR])"/g)].map((m) => `${m[1]}_${m[2]}`)
+    expect(rows).toEqual(['theta_V', 'theta_D', 'theta_R', 'phi_V', 'phi_D', 'phi_R'])
+    const draw = record.draw
+    expect(draw !== null && draw.kind === 'ts').toBe(true)
+    if (draw !== null && draw.kind === 'ts') {
+      for (const c of ['V', 'D', 'R'] as const) {
+        const theta = new RegExp(`<[^>]*data-testid="ag-draw-ts-theta_${c}"[^>]*>`).exec(out)![0]
+        const phi = new RegExp(`<[^>]*data-testid="ag-draw-ts-phi_${c}"[^>]*>`).exec(out)![0]
+        expect(theta).toContain('data-source="draw"')
+        expect(attr(theta, 'data-value')).toBe(String(draw.theta[c]))
+        expect(attr(phi, 'data-value')).toBe(String(draw.phi[c]))
+      }
+    }
+    expect(out).not.toContain('data-source="posterior"')
+    expect(out).toMatch(/<div[^>]*role="region"[^>]*tabindex="0"[^>]*>\s*<table/)
+    expect(flat(textOf(out))).toContain(flat(fr['agents.draw.note']))
+    expect(unmarkedFloats(out)).toEqual([])
+  })
+
+  it('les valeurs de la table de Thompson sont des tirages : DrawNumber, aucun PosteriorNumber dans ag-vals-ts', async () => {
+    freshGame()
+    await playAndFlush(3)
+    revealLive()
+    const table = tableOf(html(), 'ts')
+    expect(table).not.toContain('data-source="posterior"')
+    expect(table.split('data-source="draw"').length - 1).toBe(2)
+    expect(table).toContain(fr['agents.draw.tag'])
+  })
+})
+
+describe('bandeau plug-in contre bayesien (D-14)', () => {
+  it('cas concret : spec, graine 12, 30 mains d\'etape 1, premiere main (D, check) -> le bandeau nomme check pour le plug-in et mise pour le bayesien', async () => {
+    await concreteCase()
+    const out = html()
+    const row = agentRecords(1)!
+    expect(row.plugin!.played).toBe('check')
+    expect(row.bayes!.played).toBe('mise')
+    const banner = out.slice(out.indexOf('data-testid="ag-diff"'), out.indexOf('</p>', out.indexOf('data-testid="ag-diff"')))
+    expect(flat(textOf(banner))).toBe(flat(fr['agents.diff.banner'].replace('{a1}', 'check').replace('{a2}', 'mise')))
+    expect(banner).not.toContain(fr['agents.diff.same'])
+    expect(out.split('data-testid="ag-diff"').length - 1).toBe(1)
+  })
+
+  it('le bandeau est en tete de #agents-why : apres le curseur, avant les cartes', async () => {
+    await concreteCase()
+    const out = html()
+    const diff = out.indexOf('data-testid="ag-diff"')
+    expect(diff).toBeGreaterThan(out.indexOf('data-testid="ag-scrub-why"'))
+    expect(diff).toBeLessThan(out.indexOf('data-testid="ag-card-plugin"'))
+  })
+
+  it('en anglais, le bandeau est celui de la langue', async () => {
+    await concreteCase()
+    setLocale('en')
+    const out = html()
+    const banner = out.slice(out.indexOf('data-testid="ag-diff"'), out.indexOf('</p>', out.indexOf('data-testid="ag-diff"')))
+    expect(flat(textOf(banner))).toBe(flat(en['agents.diff.banner'].replace('{a1}', 'check').replace('{a2}', 'mise')))
+  })
+
+  it('sur une main ou les deux gloutons jouent la meme action : agents.diff.same', async () => {
+    freshGame()
+    await playAndFlush(4)
+    revealLive()
+    for (let k = 1; k <= 4; k++) {
+      const row = agentRecords(k)!
+      setCursor(k)
+      const out = html()
+      const banner = out.slice(out.indexOf('data-testid="ag-diff"'), out.indexOf('</p>', out.indexOf('data-testid="ag-diff"')))
+      if (row.plugin!.played === row.bayes!.played) {
+        expect(flat(textOf(banner)), `main ${k}`).toBe(flat(fr['agents.diff.same']))
+      } else {
+        expect(flat(textOf(banner)), `main ${k}`).toContain(flat(fr['agents.diff.banner'].split('{a1}')[0]!))
+      }
+    }
+    // Au moins une main de la partie scriptee ou ils s'accordent (le cas courant).
+    const agree = [1, 2, 3, 4].filter((k) => agentRecords(k)!.plugin!.played === agentRecords(k)!.bayes!.played)
+    expect(agree.length).toBeGreaterThan(0)
+  })
+
+  it('avant la revelation, aucun bandeau ; la revelation seule le fait paraitre', async () => {
+    freshGame()
+    await playAndFlush(3)
+    expect(html()).not.toContain('ag-diff')
+    revealLive()
+    expect(html()).toContain('data-testid="ag-diff"')
   })
 })
