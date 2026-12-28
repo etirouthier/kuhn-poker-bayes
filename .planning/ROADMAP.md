@@ -253,7 +253,40 @@ Plans:
   2. Un panneau explique pourquoi chaque agent a choisi son action à la main courante.
   3. L'apprenant compare son gain cumulé et son regret pseudo-espéré à ceux des agents sur sa partie, puis en moyenne sur de nombreux J1 tirés, avec bandes.
   4. Chacun des trois modules s'ouvre sur une courte visite guidée avec une question « devinez avant de voir », puis laisse place au bac à sable.
-**Plans**: TBD
+**Plans:** 14 plans
+
+Plans:
+**Wave 1**
+- [ ] 05-01-PLAN.md — Référence Python des agents (moments, valeurs P et B, knowledge gradient, regret, agrégats) ; fixture agents.json
+- [ ] 05-02-PLAN.md — Section #agents vide, constantes des agents, catalogue agents.* et tour.* FR/EN, gardes i18n et statiques
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- [ ] 05-03-PLAN.md — Moteur TS des agents déterministes (posterior par agent, valeurs plug-in et prédictive, choix glouton, regret)
+- [ ] 05-04-PLAN.md — Socle des visites guidées (étapes, état, localStorage, GuidedTour, devinette) et visite du module 1
+
+**Wave 3** *(blocked on Wave 2 completion)*
+- [ ] 05-05-PLAN.md — Agents qui explorent : ε-glouton, Thompson (tirage joint), VOI (knowledge gradient, exact ou par tirages) ; flux aléatoires
+- [ ] 05-06-PLAN.md — Visite du module 2 (devinette sur la courbe EM, cibles de l'estimation)
+
+**Wave 4** *(blocked on Wave 3 completion)*
+- [ ] 05-07-PLAN.md — Store des agents branché sur la partie (onStageTwo, file en lots, remise à zéro, rejeu VOI mesuré, curseur, accès gardés par la révélation)
+
+**Wave 5** *(blocked on Wave 4 completion)*
+- [ ] 05-14-PLAN.md — État visible de #agents : état « avant révélation », révélation dans #agents-gain, curseur de main partagé, action et gain de chaque agent
+- [ ] 05-10-PLAN.md — Moteur de la moyenne sur 30 J1 (Gibbs léger, Student, centiles, arrêt partiel, péremption, plafond 200)
+- [ ] 05-08-PLAN.md — Visite du module 3 (préparation de la position, verrou de partie, devinette sur les intervalles ; dépend du store des agents 05-07)
+
+**Wave 6** *(blocked on Wave 5 completion)*
+- [ ] 05-09-PLAN.md — Panneau « pourquoi cette action » : valeurs par agent, phrases, tirages, bandeau plug-in/bayésien, horizon VOI
+
+**Wave 7** *(blocked on Wave 6 completion)*
+- [ ] 05-11-PLAN.md — Gain et regret comparés après la révélation : table, regret focal, courbes, séries cochables
+
+**Wave 8** *(blocked on Wave 7 completion)*
+- [ ] 05-12-PLAN.md — Interface de la moyenne : panneau, cinq petits multiples à deux bandes, table, provenance
+
+**Wave 9** *(blocked on Wave 8 completion)*
+- [ ] 05-13-PLAN.md — Clôture : test métamorphique de non-fuite, gardes statiques, e2e agents, visites et mobile (exécutés ou reportés et nommés), éléments UAT, README
 **UI hint**: yes
 **Research flag**: Spike de définition obligatoire (VOI) : knowledge gradient myope ou horizon fini, définition de V* et de l'horizon affiché, coût des mises à jour hypothétiques ; pas d'agent VOI sans horizon explicite. Valider la définition du regret avant l'interface : regret pseudo-espéré à nombres aléatoires communs, base de comparaison (oracle, Nash ou meilleure stratégie fixe) choisie et étiquetée. Garder distincts glouton plug-in et glouton bayésien (« équivalence de certitude »).
 
@@ -268,4 +301,4 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5
 | 2. Module 1, inférence visualisée | 18/18 | In Progress | - |
 | 3. Module 2, estimation et match | 17/17 | In Progress | - |
 | 4. Module 3, posterior en ligne et partie humaine | 15/15 | In Progress | - |
-| 5. Agents, comparaison et visites guidées | 0/TBD | Not started | - |
+| 5. Agents, comparaison et visites guidées | 0/14 | Not started | - |

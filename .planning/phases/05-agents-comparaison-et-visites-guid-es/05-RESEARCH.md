@@ -489,19 +489,19 @@ Fixture `agents` : jeux de 30 mains (≈ 300 composantes) et « aucune main » �
 | A8 | Un changement d'horizon VOI se rejoue **incrémentalement** (trajectoire identique tant que l'argmax de Q ne change pas) | Decisions (AVG_BATCH, rejeu) | Moyen : un rejeu complet à des milliers de mains peut coûter une minute |
 | A9 | L'article de Ryzhov-Powell-Frazier est la bonne référence de la famille « knowledge gradient en ligne » (existence et résumé vérifiés par recherche ; contenu détaillé non lu) | State of the Art | Faible : citation seulement |
 
-## Open Questions
+## Open Questions (RESOLVED)
 
-1. **Q1 — Le masquage `strict` suffit-il pour le produit ?**
+1. **Q1 — Le masquage `strict` suffit-il pour le produit ?** — RESOLVED (2026-12-28, choix de l'utilisateur) : amendement D-06 de 05-CONTEXT.md, agents visibles seulement après « Révéler J1 », pas de masquage par main.
    - Ce qu'on sait : strict est le seul masquage prouvable ; il cache 40-85 % des mains 1-50 (selon l'apprenant) après la première main non vue (`d` médiane 4-43).
    - Ce qui manque : la préférence de l'utilisateur entre « curves tronquées pendant la partie » et « agents visibles seulement après Révéler J1 ».
    - Recommandation : garder `strict` (D-06 le demande « le masquage nécessaire ») ; si l'écran paraît trop vide en test utilisateur, le plan change seulement les drapeaux `masked` du moteur (le UI-SPEC l'a prévu).
-2. **Q2 — Quelle valeur le panneau de l'agent prédictif affiche-t-il ?**
+2. **Q2 — Quelle valeur le panneau de l'agent prédictif affiche-t-il ?** — RESOLVED : B, copie `agents.a.bayes.rule` reformulée (amendement de 05-CONTEXT.md, plan 05-02).
    - Ce qu'on sait : l'agent B = rapport d'espérances ; M (D-18, carte de l'apprenant) = moyenne de V ; P = valeur aux moyennes. Trois nombres différents.
    - Ce qui manque : le UI-SPEC (`agents.a.bayes.rule`, « valeur moyenne … sur tout le posterior ») décrit M.
    - Recommandation : afficher B et reformuler la copie (« espérance prédictive : probabilité d'abord que J1 ait chaque carte sachant son action, puis gain attendu ») ; amendement du UI-SPEC nécessaire (copie seulement).
-3. **Q3 — Plafond de 200 mains pour la moyenne** (écart avec D-09 « autant de mains que l'apprenant en a jouées »).
+3. **Q3 — Plafond de 200 mains pour la moyenne** — RESOLVED (2026-12-28, choix de l'utilisateur) : amendement D-09, 30 J1, 200 mains au plus, plafond affiché (plan 05-10). (écart avec D-09 « autant de mains que l'apprenant en a jouées »).
    - Recommandation : plafonner, dire le plafond (`agents.avg.capped`), ce que le UI-SPEC permet « seulement si le budget l'impose » ; le budget l'impose (linéaire, ≈ 17 ms × n2 par J1).
-4. **Q4 — La visite du module 3 pendant une partie verrouillée.**
+4. **Q4 — La visite du module 3 pendant une partie verrouillée.** — RESOLVED : lecture seule avec `tour.locked`, aucun effacement (plan 05-08).
    - Recommandation : étapes en lecture seule (aucun réglage), message `tour.*.locked` ; jamais d'effacement.
 
 ## Environment Availability
