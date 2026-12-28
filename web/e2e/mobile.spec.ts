@@ -16,6 +16,11 @@ const ANCHORS = [
   'match',
   'apprentissage',
   'jouer-j2',
+  // Phase 5 (plan 05-13) : la section des agents et ses trois sous-sections.
+  'agents',
+  'agents-why',
+  'agents-gain',
+  'agents-moyenne',
 ] as const
 
 async function overflow(page: Page): Promise<{ scrollWidth: number; innerWidth: number }> {
@@ -63,6 +68,7 @@ test('390 px : aucun defilement horizontal a l ouverture ni apres chaque ancre',
     fr['nav.match'],
     fr['nav.live'],
     fr['nav.liveplay'],
+    fr['nav.agents'],
   ]) {
     await nav.getByRole('link', { name, exact: true }).click()
     await expectNoHorizontalScroll(page, `apres le lien « ${name} »`)
@@ -626,5 +632,73 @@ test('390 px : le module 3 tient dans la largeur a l ouverture, apres un saut de
   await page.getByTestId('lang-toggle').click()
   await expect(page.locator('html')).toHaveAttribute('lang', 'en')
   await expectModule3Fits(page, 'en anglais')
+  expect(problems).toEqual([])
+})
+
+// ---- Phase 5, section #agents et visites guidees (WEB-09, WEB-01, plan 05-13) ----
+// Meme principe : on mesure le defilement de la page (les trois visites ouvertes, la moyenne, la revelation) ; la lisibilite des cartes, des
+// tables, des petits multiples et du contour de surbrillance au doigt reste controlee a la main (UAT de la phase 5).
+
+const AGENTS_ANCHORS = ['agents', 'agents-why', 'agents-gain', 'agents-moyenne'] as const
+
+/** Chaque ancre de la section des agents : page sans defilement horizontal, regions de table dans la fenetre. */
+async function expectAgentsFit(page: Page, where: string) {
+  for (const id of AGENTS_ANCHORS) {
+    await page.locator(`#${id}`).scrollIntoViewIfNeeded()
+    await expectNoHorizontalScroll(page, `${where}, a #${id}`)
+  }
+  const { innerWidth } = await overflow(page)
+  const regions = page.locator('#agents [role="region"]')
+  const count = await regions.count()
+  for (let i = 0; i < count; i += 1) {
+    const region = regions.nth(i)
+    if (!(await region.isVisible())) continue
+    const box = await boxOf(region, `region ${i}`)
+    expect(box.x, `${where} : region ${i} a gauche`).toBeGreaterThanOrEqual(-1)
+    expect(box.x + box.width, `${where} : region ${i} dans la fenetre`).toBeLessThanOrEqual(innerWidth + 1)
+  }
+}
+
+test('390 px : [e2e-mobile-390] #agents tient dans la largeur avec les trois visites ouvertes, apres la moyenne et apres la revelation, en francais puis en anglais', async ({
+  page,
+}) => {
+  test.setTimeout(480_000)
+  const problems = watch(page)
+  await page.goto('./')
+  // A la premiere venue, les trois visites sont ouvertes : leurs encarts et leur contour de surbrillance restent dans la largeur.
+  for (const m of ['m1', 'm2', 'm3']) await expect(page.getByTestId(`tour-${m}`)).toHaveAttribute('data-open', 'true')
+  await expectAgentsFit(page, 'a l\'ouverture, trois visites ouvertes')
+  for (const m of ['m1', 'm2', 'm3']) {
+    await page.getByTestId(`tour-${m}`).scrollIntoViewIfNeeded()
+    await expectNoHorizontalScroll(page, `avec la visite ${m} ouverte`)
+  }
+
+  // Trois mains jouees : les cartes des agents, leur etat avant la revelation.
+  const play = page.locator('#jouer-j2')
+  for (let hand = 1; hand <= 3; hand += 1) {
+    await actionsReady(page)
+    await play.locator('[data-testid^="lv-a2-"]').first().click()
+    await expect(play.getByTestId('lv-hand-result')).toBeVisible()
+    if (hand < 3) await play.getByTestId('lv-next-hand').click()
+  }
+  await expectAgentsFit(page, 'apres trois mains, avant la revelation')
+
+  // La moyenne : panneau en cours de calcul, puis table et petits multiples.
+  const agents = page.locator('#agents')
+  await agents.getByTestId('ag-avg-run').click()
+  await expect(agents.getByTestId('ag-avg-done')).toBeVisible({ timeout: 360_000 })
+  await expect(agents.locator('svg[data-testid^="ag-avgband-"]')).toHaveCount(5)
+  await expectAgentsFit(page, 'apres la moyenne')
+
+  // La revelation : cartes avec valeurs, table des agents, deux courbes.
+  await agents.getByTestId('lv-reveal-agents').click()
+  await expect(agents.getByTestId('ag-table')).toBeVisible({ timeout: 120_000 })
+  await expect(agents.getByTestId('ag-curve-gain')).toBeVisible()
+  await expectAgentsFit(page, 'apres la revelation')
+
+  // Meme parcours en anglais : textes plus longs, memes bornes.
+  await page.getByTestId('lang-toggle').click()
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en')
+  await expectAgentsFit(page, 'en anglais')
   expect(problems).toEqual([])
 })
