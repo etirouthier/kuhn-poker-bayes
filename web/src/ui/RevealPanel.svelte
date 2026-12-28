@@ -1,7 +1,7 @@
 <script lang="ts">
   /**
-   * « Reveler J1 » (D-03, D-14, LIVE-01) : un bouton neutre, deux emplacements (`lv-reveal-obs` dans #live-observation,
-   * `lv-reveal-play` dans #live-main), un seul etat (`live.revealed`). Aucune confirmation : l'apprenant clique quand il
+   * « Reveler J1 » (D-03, D-14, LIVE-01) : un bouton neutre, trois emplacements (`lv-reveal-obs` dans #live-observation,
+   * `lv-reveal-play` dans #live-main, `lv-reveal-agents` dans #agents-gain), un seul etat (`live.revealed`). Aucune confirmation : l'apprenant clique quand il
    * veut. Une fois J1 revele, le bouton cede la place au texte `live.reveal.done`, sous le meme `data-testid` ; la
    * revelation reste jusqu'a une nouvelle graine. Le texte n'est PAS un `role="status"` : les deux emplacements le montrent a la
    * fois et la zone de statut du module (`revealLive` l'y annonce) le dit deja, une seule fois (WR-B03). Le bouton est separe des controles voisins de 24 px
@@ -13,7 +13,7 @@
   import { live, revealLive } from '../state/live.svelte'
   import { t } from '../state/locale.svelte'
 
-  let { testid }: { testid: 'lv-reveal-obs' | 'lv-reveal-play' } = $props()
+  let { testid }: { testid: 'lv-reveal-obs' | 'lv-reveal-play' | 'lv-reveal-agents' } = $props()
   let done: HTMLElement | undefined = $state()
 
   async function reveal(): Promise<void> {
