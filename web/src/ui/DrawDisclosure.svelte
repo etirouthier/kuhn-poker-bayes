@@ -13,7 +13,7 @@
   import type { AgentHandRecord } from '../state/agents.svelte'
   import { locale, t } from '../state/locale.svelte'
   import DrawNumber from './DrawNumber.svelte'
-  import { decimalSeparator, formatCount, messageParts } from './format'
+  import { decimalSeparator, distinguishingDigits, formatCount, messageParts } from './format'
   import { withSubscripts } from './notation'
 
   let { agent, record, open: initiallyOpen = false }: { agent: 'eps' | 'ts'; record: AgentHandRecord; open?: boolean } = $props()
@@ -26,6 +26,8 @@
   /** Epsilon est un reglage exact : il s'ecrit tel quel, avec le separateur de la langue (comme dans la carte). */
   const eps = $derived(String(AGENT_EPS).replace('.', decimalSeparator(lang)))
   const draw = $derived(record.draw)
+  /** Decimales du tirage compare a epsilon : assez pour dire de quel cote il tombe (IN-B03). */
+  const uDigits = $derived(draw !== null && draw.kind === 'eps' ? distinguishingDigits([draw.uEps, AGENT_EPS], 3) : 3)
   /** Le tirage d'epsilon a declenche le coup au hasard : seulement alors l'action jouee est celle que le tirage a designee. */
   const triggered = $derived(draw !== null && draw.kind === 'eps' && draw.uEps < AGENT_EPS)
   const epsParts = $derived(messageParts(t('agents.draw.eps', { eps }), ['u']))
@@ -48,7 +50,7 @@
     class="toggle"
     data-testid={`ag-draw-toggle-${agent}`}
     aria-expanded={open}
-    aria-controls={regionId}
+    aria-controls={open && draw !== null ? regionId : undefined}
     onclick={() => (open = !open)}
   >
     {t(open ? 'agents.draw.hide' : 'agents.draw.show')}
@@ -57,7 +59,7 @@
     <div class="body" id={regionId} data-testid={`ag-draw-${agent}`}>
       {#if draw.kind === 'eps' && agent === 'eps'}
         <p>
-          {#each epsParts as part}{#if 'slot' in part}<DrawNumber value={draw.uEps} testid="ag-draw-eps-u" />{:else}{part.text}{/if}{/each}
+          {#each epsParts as part}{#if 'slot' in part}<DrawNumber value={draw.uEps} digits={uDigits} testid="ag-draw-eps-u" />{:else}{part.text}{/if}{/each}
         </p>
         {#if triggered}
           <p data-testid="ag-draw-eps-act">{t('agents.draw.eps.act', { action: t(`action.${record.played}`) })}</p>

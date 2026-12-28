@@ -551,7 +551,8 @@ describe('divulgation du tirage : repliee par defaut, epsilon-glouton et Thompso
       const button = new RegExp(`<button\\b[^>]*data-testid="ag-draw-toggle-${agent}"[^>]*>`).exec(card)
       expect(button, agent).not.toBeNull()
       expect(attr(button![0], 'aria-expanded'), agent).toBe('false')
-      expect(attr(button![0], 'aria-controls'), agent).not.toBeNull()
+      // Replie, la region n'existe pas : aucun aria-controls ne la designe (IN-B04).
+      expect(attr(button![0], 'aria-controls'), agent).toBeNull()
       expect(card, agent).toContain(fr['agents.draw.show'])
       expect(card, agent).not.toContain(fr['agents.draw.hide'])
       // Replie : ni le tirage, ni la table de la CPD tiree, ni la note.
@@ -583,6 +584,18 @@ describe('divulgation du tirage : repliee par defaut, epsilon-glouton et Thompso
     const idle = render(DrawDisclosure, { props: { agent: 'eps', record: epsRecord({ uEps: 0.512, uAct: 0.2 }), open: true } }).body
     expect(flat(textOf(idle))).not.toContain(flat(fr['agents.draw.eps.act'].split('{action}')[0]!))
     expect(idle).toContain('data-source="draw"')
+  })
+
+  it('IN-B04 : aria-controls ne designe la region que lorsqu\'elle existe (repliee : aucun aria-controls)', () => {
+    const record = epsRecord({ uEps: 0.034, uAct: 0.7, explore: true, reason: 'eps.explore', played: 'check' })
+    const closed = render(DrawDisclosure, { props: { agent: 'eps', record, open: false } }).body
+    const closedButton = /<button\b[^>]*data-testid="ag-draw-toggle-eps"[^>]*>/.exec(closed)![0]
+    expect(closedButton).not.toContain('aria-controls')
+    expect(closed).not.toContain('id="ag-draw-eps-body"')
+    const open = render(DrawDisclosure, { props: { agent: 'eps', record, open: true } }).body
+    const openButton = /<button\b[^>]*data-testid="ag-draw-toggle-eps"[^>]*>/.exec(open)![0]
+    expect(attr(openButton, 'aria-controls')).toBe('ag-draw-eps-body')
+    expect(open).toContain('id="ag-draw-eps-body"')
   })
 
   it('depliee, Thompson montre la CPD tiree : six lignes theta_V a phi_R en DrawNumber, dans une region defilante, puis la note', async () => {
