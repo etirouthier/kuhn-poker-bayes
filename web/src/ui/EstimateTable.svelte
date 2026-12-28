@@ -62,7 +62,7 @@
   const hasEmGap = $derived(emOk && rows.some((r) => r.em === null))
 </script>
 
-<section id="est-comparaison" class="sub" aria-labelledby="est-cmp-title">
+<section id="est-comparaison" class="sub" aria-labelledby="est-cmp-title" data-tour="compare">
   <h3 id="est-cmp-title">{t('est.cmp.title')}</h3>
   <p class="lead">{t('est.cmp.lead')}</p>
 

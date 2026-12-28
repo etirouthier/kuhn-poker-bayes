@@ -31,10 +31,12 @@ export const TOUR_STEPS: Readonly<Record<TourModule, readonly TourStep[]>> = {
     { id: 's4', target: anchor('inference'), question: false, prepares: false },
   ],
   m2: [
-    { id: 's1', target: tour('history'), question: false, prepares: true },
+    // The sub-sections of module 2 already carry a public id (the in-page navigation uses it): the steps point at those ids, and
+    // `data-tour` only marks the root for the scroll margin under the sticky banner (an element cannot have two ids).
+    { id: 's1', target: anchor('est-historique'), question: false, prepares: true },
     { id: 's2', target: anchor('est-etape-e'), question: false, prepares: false },
-    { id: 's3', target: tour('emcurve'), question: true, prepares: false },
-    { id: 's4', target: tour('compare'), question: false, prepares: false },
+    { id: 's3', target: anchor('est-em'), question: true, prepares: false },
+    { id: 's4', target: anchor('est-comparaison'), question: false, prepares: false },
   ],
   m3: [
     { id: 's1', target: tour('prior'), question: false, prepares: false },

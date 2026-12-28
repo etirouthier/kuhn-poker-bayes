@@ -59,7 +59,7 @@
   }
 </script>
 
-<section id="est-historique" class="sub" aria-labelledby="est-hist-title">
+<section id="est-historique" class="sub" aria-labelledby="est-hist-title" data-tour="history">
   <h3 id="est-hist-title">{t('est.hist.title')}</h3>
   <p class="lead">{t('est.hist.lead')}</p>
   <p class="summary" data-testid="est-hist-summary" data-hidden={hiddenTotal} data-total={total}>

@@ -1082,10 +1082,10 @@ describe('encart du module 2 (rendu serveur)', () => {
 
   it('quatre etapes dans l\'ordre fixe : historique, panneau de l\'etape E, courbe (question), table de comparaison', () => {
     expect(TOUR_STEPS.m2.map((s) => (s.target.kind === 'tour' ? s.target.value : s.target.id))).toEqual([
-      'history',
+      'est-historique',
       'est-etape-e',
-      'emcurve',
-      'compare',
+      'est-em',
+      'est-comparaison',
     ])
     expect(TOUR_STEPS.m2.map((s) => s.question)).toEqual([false, false, true, false])
     expect(TOUR_STEPS.m2.map((s) => s.prepares)).toEqual([true, false, false, false])
