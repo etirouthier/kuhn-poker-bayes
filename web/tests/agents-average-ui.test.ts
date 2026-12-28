@@ -140,12 +140,14 @@ describe('#agents-moyenne : la table « par tirages » a la main du curseur', ()
     expect([...at].sort((a, b) => a - b)).toEqual(at)
     expect((section.match(/data-testid="ag-avg-row-/g) ?? []).length).toBe(AGENT_IDS.length + 1)
     // Chaque nombre de la moyenne porte sa nature et sa methode, jamais « exact ».
+    // Les intervalles sont portes par leurs deux bornes (plan 05-13 : seule `SimNumber` emet la nature « simulation »).
     for (const id of AGENT_IDS) {
-      for (const cell of ['mean', 'ci', 'spread']) {
+      for (const cell of ['mean', 'ci-lo', 'ci-hi', 'spread-lo', 'spread-hi']) {
         const tag = tagOf(rowOf(section, id), `ag-avg-cell-${id}-${cell}`)!
         expect(tag, `${id} ${cell}`).toContain('data-source="simulation"')
         expect(tag, `${id} ${cell}`).toContain('data-method="sampled"')
       }
+      for (const cell of ['ci', 'spread']) expect(tagOf(rowOf(section, id), `ag-avg-cell-${id}-${cell}`), `${id} ${cell}`).not.toBeNull()
     }
     expect(section).not.toContain('data-method="exact"')
     expect(section).not.toContain('data-method="gibbs"')

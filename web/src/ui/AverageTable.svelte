@@ -71,10 +71,10 @@
                 {#if point === null || point.lo === null || point.hi === null}
                   <span class="nodata" data-kind="none" data-testid="ag-avg-cell-{agent}-ci">{t('est.nodata')}</span>
                 {:else}
-                  <span class="range" data-testid="ag-avg-cell-{agent}-ci" data-source="simulation" data-method="sampled">
-                    <SimNumber value={point.lo} signed={metric === 'gain'} />
+                  <span class="range" data-testid="ag-avg-cell-{agent}-ci">
+                    <SimNumber value={point.lo} signed={metric === 'gain'} testid="ag-avg-cell-{agent}-ci-lo" />
                     <span aria-hidden="true">–</span>
-                    <SimNumber value={point.hi} signed={metric === 'gain'} />
+                    <SimNumber value={point.hi} signed={metric === 'gain'} testid="ag-avg-cell-{agent}-ci-hi" />
                   </span>
                 {/if}
               </td>
@@ -82,10 +82,10 @@
                 {#if point === null || point.p05 === null || point.p95 === null}
                   <span class="nodata" data-kind="none" data-testid="ag-avg-cell-{agent}-spread">{t('est.nodata')}</span>
                 {:else}
-                  <span class="range" data-testid="ag-avg-cell-{agent}-spread" data-source="simulation" data-method="sampled">
-                    <SimNumber value={point.p05} signed={metric === 'gain'} />
+                  <span class="range" data-testid="ag-avg-cell-{agent}-spread">
+                    <SimNumber value={point.p05} signed={metric === 'gain'} testid="ag-avg-cell-{agent}-spread-lo" />
                     <span aria-hidden="true">–</span>
-                    <SimNumber value={point.p95} signed={metric === 'gain'} />
+                    <SimNumber value={point.p95} signed={metric === 'gain'} testid="ag-avg-cell-{agent}-spread-hi" />
                   </span>
                 {/if}
               </td>

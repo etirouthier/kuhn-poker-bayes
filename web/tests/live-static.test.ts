@@ -13,10 +13,18 @@ const UI = fileURLToPath(new URL('../src/ui', import.meta.url))
 const STATE = fileURLToPath(new URL('../src/state', import.meta.url))
 
 /** Les composants du module : ceux qui lisent un store du module, et les composants de presentation qu'ils composent. */
-const STORE_IMPORT = /from\s+'\.\.\/state\/live(?:play)?(?:\.svelte)?'/
+// Phase 5 (plan 05-13) : les composants qui lisent les stores des agents ou de la visite sont des composants du module, au meme titre.
+const STORE_IMPORT = /from\s+'\.\.\/state\/(?:live(?:play)?|agents|tour)(?:\.svelte)?'/
 const PRESENTATION = ['ActionIntervals.svelte', 'ActionValueCard.svelte', 'ObservedHandCard.svelte']
 /** Composants de graphique : ni transition ni animation CSS, meme de 120 ms (aucune densite, bande ou courbe ne s'anime). */
-const CHARTS = ['PosteriorDensity.svelte', 'PosteriorBand.svelte', 'LiveGainCurve.svelte', 'ActionIntervals.svelte']
+const CHARTS = [
+  'PosteriorDensity.svelte',
+  'PosteriorBand.svelte',
+  'LiveGainCurve.svelte',
+  'ActionIntervals.svelte',
+  'AgentCurve.svelte',
+  'AverageBand.svelte',
+]
 
 type Source = { name: string; markup: string; style: string }
 
@@ -78,8 +86,19 @@ describe('module 3 : gardes statiques (tabindex, boite modale, animation, region
 
   it('les sources du module se lisent (le test ne passe pas a vide)', () => {
     const names = all.map((s) => s.name)
-    expect(all.length).toBeGreaterThanOrEqual(15)
-    for (const needed of ['Live.svelte', 'LivePlay.svelte', 'LiveHand.svelte', 'PosteriorTable.svelte', 'ActionIntervals.svelte', 'PosteriorDensity.svelte']) {
+    expect(all.length).toBeGreaterThanOrEqual(30) // 21 composants des phases 3 et 4, plus ceux des agents et de la visite (phase 5)
+    for (const needed of [
+      'Live.svelte',
+      'LivePlay.svelte',
+      'LiveHand.svelte',
+      'PosteriorTable.svelte',
+      'ActionIntervals.svelte',
+      'PosteriorDensity.svelte',
+      'Agents.svelte',
+      'AgentTable.svelte',
+      'AverageTable.svelte',
+      'GuidedTour.svelte',
+    ]) {
       expect(names, needed).toContain(needed)
     }
     for (const chart of CHARTS) expect(names, chart).toContain(chart)
@@ -117,7 +136,59 @@ const PHASE5_RULES = {
   trueJ1: 'appel de la vraie CPD non revelee de J1',
   html: 'HTML brut',
   storage: 'localStorage hors du store de la visite',
+  nature: 'nature de nombre emise hors de son composant',
+  natureDynamique: 'nature de nombre calculee (data-source non litteral)',
+  tri: 'tri d\'une liste d\'agents ou de la moyenne',
 } as const
+
+/**
+ * Chaque nature de nombre n'est emise que par son composant (T-05-33) : un nombre qui se dit « tirage », « oracle », « simulation » ou
+ * « masque » sans passer par le composant qui fixe sa marque (methode, badge, absence de valeur) usurpe sa nature. `simulation` : les bornes
+ * d'un intervalle de la moyenne sont chacune une `SimNumber`, l'enveloppe de l'intervalle n'a pas de nature.
+ */
+const NATURE_OWNER = {
+  draw: 'DrawNumber.svelte',
+  oracle: 'OracleNumber.svelte',
+  simulation: 'SimNumber.svelte',
+  masked: 'MaskedValue.svelte',
+} as const
+
+/** Composants d'agent ou de moyenne : l'ordre des cinq agents est fixe (D-12), aucune liste n'y est triee. */
+const NO_SORT = /^(?:Agent\w*|Average\w*)\.svelte$|^averageBand\.ts$/
+
+/** Le code d'un fichier sans ses commentaires (HTML, bloc, ligne). */
+function stripComments(text: string): string {
+  return text.replace(/<!--[\s\S]*?-->/g, '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/[^\n]*/g, '$1')
+}
+
+/** Les regles de nature de nombre violees par un fichier de `ui/` : un `data-source` litteral hors de son composant, ou non litteral. */
+function natureViolations(file: string, text: string): string[] {
+  const hits = new Set<string>()
+  const code = stripComments(text)
+  for (const [nature, owner] of Object.entries(NATURE_OWNER)) {
+    if (file !== owner && new RegExp(`data-source\\s*=\\s*["']${nature}["']`).test(code)) hits.add(PHASE5_RULES.nature)
+  }
+  if (/data-source\s*=\s*\{/.test(code)) hits.add(PHASE5_RULES.natureDynamique)
+  return [...hits]
+}
+
+/** La regle « pas de tri » : `.sort(` ou `.toSorted(` dans un composant d'agent ou de moyenne. */
+function sortViolations(file: string, text: string): string[] {
+  if (!NO_SORT.test(file)) return []
+  return /\.(?:sort|toSorted)\s*\(/.test(stripComments(text)) ? [PHASE5_RULES.tri] : []
+}
+
+/** Les fichiers de `ui/` et de `ui/charts/` qui peuvent porter une nature de nombre ou trier une liste. */
+function uiFiles(): { name: string; text: string }[] {
+  const out: { name: string; text: string }[] = []
+  for (const dir of [UI, join(UI, 'charts')]) {
+    for (const entry of readdirSync(dir)) {
+      if (!/\.(?:svelte|ts)$/.test(entry)) continue
+      out.push({ name: entry, text: readFileSync(join(dir, entry), 'utf8') })
+    }
+  }
+  return out
+}
 
 /** Les regles de la phase 5 violees par un fichier, `file` etant son nom (le store de la visite a le droit a localStorage). */
 function phase5Violations(file: string, text: string): string[] {
@@ -128,6 +199,8 @@ function phase5Violations(file: string, text: string): string[] {
   if (/\bliveTrueJ1\b/.test(code)) hits.add(PHASE5_RULES.trueJ1)
   if (new RegExp('\\{@' + 'html').test(code)) hits.add(PHASE5_RULES.html)
   if (/\blocalStorage\b/.test(code) && file !== 'tour.svelte.ts') hits.add(PHASE5_RULES.storage)
+  for (const rule of natureViolations(file, text)) hits.add(rule)
+  for (const rule of sortViolations(file, text)) hits.add(rule)
   return [...hits]
 }
 
@@ -175,6 +248,54 @@ describe('phase 5 : gardes statiques des composants et stores des agents et de l
   })
 })
 
+describe('phase 5 : natures de nombre et ordre des agents (plan 05-13, D-13, D-07, T-05-33)', () => {
+  const files = uiFiles()
+
+  it('chaque nature a son composant, qui l\'emet bel et bien (la garde ne passe pas a vide)', () => {
+    for (const [nature, owner] of Object.entries(NATURE_OWNER)) {
+      const own = files.find((f) => f.name === owner)
+      expect(own, owner).toBeDefined()
+      expect(own!.text, owner).toMatch(new RegExp(`data-source="${nature}"`))
+      // Le proprietaire est, lui, hors de reproche : la regle ne vise que les autres fichiers.
+      expect(natureViolations(owner, own!.text), owner).toEqual([])
+    }
+    expect(files.length).toBeGreaterThanOrEqual(80)
+  })
+
+  it('aucun fichier de ui/ n\'emet « tirage », « oracle », « simulation » ou « masque » hors de son composant, et aucune nature n\'est calculee', () => {
+    const found: string[] = []
+    for (const f of files) for (const rule of natureViolations(f.name, f.text)) found.push(`${f.name} : ${rule}`)
+    expect(found).toEqual([])
+  })
+
+  it('les composants d\'agent et de moyenne sont reconnus, et aucun ne trie une liste', () => {
+    const concerned = files.filter((f) => NO_SORT.test(f.name))
+    const names = concerned.map((f) => f.name)
+    for (const needed of ['Agents.svelte', 'AgentCard.svelte', 'AgentTable.svelte', 'AgentCurve.svelte', 'AverageTable.svelte', 'AverageBand.svelte', 'averageBand.ts']) {
+      expect(names, needed).toContain(needed)
+    }
+    expect(concerned.length).toBeGreaterThanOrEqual(10)
+    const found: string[] = []
+    for (const f of concerned) for (const rule of sortViolations(f.name, f.text)) found.push(`${f.name} : ${rule}`)
+    expect(found).toEqual([])
+  })
+
+  it('AgentCurve et AverageBand sont des graphiques reconnus : role img, ni transition ni animation', () => {
+    for (const name of ['AgentCurve.svelte', 'AverageBand.svelte']) {
+      const file = files.find((f) => f.name === name)!
+      const source = split(name, file.text)
+      expect(source.markup, name).toMatch(/role="img"/)
+      expect(violations(source, true), name).toEqual([])
+    }
+  })
+
+  it('chaque table des agents et de la moyenne est dans une region defilante focalisable', () => {
+    const tables = files.filter((f) => /^(?:Agent|Average)\w*\.svelte$/.test(f.name) && /<table\b/.test(f.text))
+    expect(tables.map((f) => f.name)).toEqual(expect.arrayContaining(['AgentTable.svelte', 'AgentValueTable.svelte', 'AverageTable.svelte']))
+    for (const f of tables) expect(violations(split(f.name, f.text), false), f.name).not.toContain(RULES.tableHorsRegion)
+  })
+})
+
 describe('phase 5 : le detecteur detecte chaque regle (test negatif sur des fichiers temporaires)', () => {
   const dir = mkdtempSync(join(tmpdir(), 'agents-static-'))
   afterAll(() => rmSync(dir, { recursive: true, force: true }))
@@ -206,6 +327,33 @@ describe('phase 5 : le detecteur detecte chaque regle (test negatif sur des fich
     expect(check('agents.svelte.ts', body)).toContain(PHASE5_RULES.storage)
     expect(check('GuidedTour.svelte', '<script>' + body + '</script>')).toContain(PHASE5_RULES.storage)
     expect(check('tour.svelte.ts', body)).toEqual([])
+  })
+
+  it('une nature de nombre emise hors de son composant (tirage, oracle, simulation, masque)', () => {
+    for (const nature of ['draw', 'oracle', 'simulation', 'masked']) {
+      const body = '<span data-source="' + nature + '" data-value="1">1</span>'
+      expect(check('AgentBad5.svelte', body), nature).toContain(PHASE5_RULES.nature)
+    }
+    // Le proprietaire de la nature la porte sans faute, mais pas une autre : SimNumber emet « simulation », pas « oracle ».
+    expect(check('SimNumber.svelte', '<span data-source="simulation">1</span>')).toEqual([])
+    expect(check('SimNumber.svelte', '<span data-source="or' + 'acle">1</span>')).toContain(PHASE5_RULES.nature)
+    expect(check('OracleNumber.svelte', '<span data-source="oracle">1</span>')).toEqual([])
+    // Les natures qui ne sont pas gardees (jeu, posterior, verite) et un commentaire ne sont pas des fautes.
+    expect(check('AgentOk2.svelte', '<span data-source="game">1</span><!-- data-source="simulation" -->')).toEqual([])
+  })
+
+  it('une nature de nombre calculee (data-source non litteral)', () => {
+    expect(check('AgentBad6.svelte', '<span data-source={kind}>1</span>')).toContain(PHASE5_RULES.natureDynamique)
+    expect(check('AgentOk3.svelte', '<span data-source="game">1</span>')).toEqual([])
+  })
+
+  it('un tri dans un composant d\'agent ou de moyenne (permis ailleurs)', () => {
+    expect(check('AgentBad7.svelte', '<script>const a = ids.so' + 'rt()</script>')).toContain(PHASE5_RULES.tri)
+    expect(check('AverageBad.svelte', '<script>const a = ids.toSor' + 'ted((x, y) => x - y)</script>')).toContain(PHASE5_RULES.tri)
+    expect(check('averageBand.ts', 'const a = xs.so' + 'rt((p, q) => p - q)')).toContain(PHASE5_RULES.tri)
+    // Hors d'un composant d'agent ou de moyenne, et dans un commentaire, un tri n'est pas la faute visee.
+    expect(check('Posterior.svelte', '<script>const a = ids.so' + 'rt()</script>')).toEqual([])
+    expect(check('AgentOk4.svelte', '<script>// trie avec .so' + 'rt( jamais\nconst a = 1</script>')).toEqual([])
   })
 
   it('une source sans faute n\'est rien detecte', () => {
