@@ -16,6 +16,7 @@ import {
   exploreCount,
   learnerRegretSeries,
   oracleGainSeries,
+  recordListenerFailure,
   regretSeries,
   resetAgents,
   setCursor,
@@ -25,7 +26,7 @@ import {
 } from '../src/state/agents.svelte'
 import type { BatchIo } from '../src/state/batches'
 import { countsAt, live, livePlayer, requestPosition, resetLive, revealLive, revealedJ1 } from '../src/state/live.svelte'
-import { decide, learnerContexts, nextHand, play, resetLivePlay, restartGame, stageTwoDeals } from '../src/state/liveplay.svelte'
+import { decide, learnerContexts, nextHand, onStageTwo, play, resetLivePlay, restartGame, stageTwoDeals } from '../src/state/liveplay.svelte'
 import { setLocale } from '../src/state/locale.svelte'
 
 // Store des agents : chaque main terminee par l'apprenant est rejouee par les cinq agents sur la meme donne, a partir du posterior
@@ -264,6 +265,49 @@ describe('file en lots : decide ne attend pas les agents, retard, erreurs, remis
     expect(agents.errors.ts!.k).toBe(2)
     expect(agentRecords(7)!.ts).toBeUndefined()
     expect(agentRecords(7)!.voi).toBeDefined()
+  })
+
+  it('WR-A03 : un ecouteur qui leve ne casse ni decide, ni la partie, ni les ecouteurs suivants ; l\'erreur lui est rendue', () => {
+    const failures: { error: unknown; k: number | null }[] = []
+    let later = 0
+    const stop = onStageTwo({
+      hand() {
+        throw new Error('panne de l\'ecouteur')
+      },
+      reset() {
+        throw new Error('panne de la remise a zero')
+      },
+      fail(error, deal) {
+        failures.push({ error, k: deal === null ? null : deal.k })
+      },
+    })
+    const stopLater = onStageTwo({ hand: () => void (later += 1), reset: () => undefined })
+    try {
+      expect(() => decide(play.current!.legal[0]!)).not.toThrow()
+      // La main de l'apprenant est bien terminee (phase, gain, verrou) et syncPlay a tourne : on peut passer a la suivante.
+      expect(play.phase).toBe('done')
+      expect(play.started).toBe(true)
+      expect(stageTwoDeals().length).toBe(1)
+      expect(later).toBe(1)
+      expect(failures.map((f) => f.k)).toEqual([0])
+      expect((failures[0]!.error as Error).message).toBe('panne de l\'ecouteur')
+      expect(() => nextHand()).not.toThrow()
+      expect(play.hand).toBe(2)
+      expect(() => restartGame()).not.toThrow()
+      expect(failures.map((f) => f.k)).toEqual([0, null])
+      expect(play.hand).toBe(1)
+    } finally {
+      stop()
+      stopLater()
+    }
+  })
+
+  it('WR-A03 : recordListenerFailure arrete les agents encore actifs a cette main, avec la nature de l\'erreur (jamais avant la revelation)', () => {
+    recordListenerFailure(new PosteriorError('impossible', 'panne simulee'), { k: 3, c2: 'D', a1: 'check', resolve: () => { throw new Error('inutile') } })
+    for (const a of AGENT_IDS) expect(agents.errors[a], a).toEqual({ k: 4, kind: 'impossible' })
+    recordListenerFailure(new Error('autre'), null)
+    for (const a of AGENT_IDS) expect(agents.errors[a], a).toEqual({ k: 4, kind: 'impossible' })
+    expect(agentRecords(1)).toBeNull()
   })
 
   it('restartGame vide aussi la file, le curseur et le retard : rien n\'arrive de l\'ancienne partie', async () => {

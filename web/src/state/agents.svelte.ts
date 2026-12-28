@@ -385,7 +385,21 @@ function reset(): void {
   agents.avg = { ...avgDefaults(), metric: agents.avg.metric }
 }
 
+/**
+ * Consigne une panne de l'ecouteur (la main n'a pas pu etre prise en compte, ou la remise a zero a echoue) : les agents qui n'etaient
+ * pas deja arretes s'arretent a cette main (`k` de 1), avec la nature de l'erreur. La partie de l'apprenant n'en est pas touchee ;
+ * l'erreur n'est montree qu'apres « Reveler J1 », comme toute erreur d'agent.
+ */
+export function recordListenerFailure(error: unknown, deal: StageTwoDeal | null): void {
+  const kind = error instanceof PosteriorError ? error.kind : 'bug'
+  const k = (deal === null ? deals.length : deal.k) + 1
+  const next = { ...agents.errors }
+  for (const a of AGENT_IDS) if (next[a] === undefined) next[a] = { k, kind }
+  agents.errors = next
+}
+
 onStageTwo({
+  fail: recordListenerFailure,
   hand(deal) {
     if (game === null) {
       // Premiere main : la partie est verrouillee, la position du lecteur est figee ; on copie le depart tout de suite.

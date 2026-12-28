@@ -58,10 +58,29 @@ export type StageTwoDeal = {
   resolve(a2: A2): { observed: ObservedHand; gain: number }
 }
 
-/** Ecouteur de la partie : `hand` a chaque main terminee (partie verrouillee), `reset` a chaque remise a zero. */
-export type StageTwoListener = { hand(deal: StageTwoDeal): void; reset(): void }
+/**
+ * Ecouteur de la partie : `hand` a chaque main terminee (partie verrouillee), `reset` a chaque remise a zero. Si l'un des deux
+ * leve une exception, la partie de l'apprenant continue (D-02 : il n'attend jamais les agents, et ils ne le cassent pas) et `fail`,
+ * s'il existe, recoit l'erreur et la donne (`null` pour une remise a zero) pour la consigner du cote de l'ecouteur.
+ */
+export type StageTwoListener = { hand(deal: StageTwoDeal): void; reset(): void; fail?(error: unknown, deal: StageTwoDeal | null): void }
 
 const listeners = new Set<StageTwoListener>()
+
+/** Appelle chaque ecouteur sans qu'aucun ne puisse interrompre la partie de l'apprenant ni les ecouteurs suivants. */
+function notifyListeners(call: (listener: StageTwoListener) => void, deal: StageTwoDeal | null): void {
+  for (const listener of [...listeners]) {
+    try {
+      call(listener)
+    } catch (error) {
+      try {
+        listener.fail?.(error, deal)
+      } catch {
+        // Rien de plus a faire : la partie de l'apprenant continue.
+      }
+    }
+  }
+}
 
 /** Inscrit un ecouteur de l'etape 2 ; rend la fonction qui le retire. */
 export function onStageTwo(listener: StageTwoListener): () => void {
@@ -462,7 +481,7 @@ export function decide(a2: A2): void {
   announceLive(t('live.status.result', { k: formatCount(play.hand, locale.lang), gain: signed(resolved.played.j2) }))
   // Les agents jouent la meme donne : la partie est verrouillee, leur point de depart (le lecteur) ne bougera plus (D-01, D-19).
   const deal = dealOf(play.hand - 1, dealtSeed)
-  for (const listener of listeners) listener.hand(deal)
+  notifyListeners((listener) => listener.hand(deal), deal)
   syncPlay()
 }
 
@@ -490,7 +509,7 @@ export function restartGame(): void {
   statsVersion += 1
   values = null
   valuesKey = null
-  for (const listener of listeners) listener.reset()
+  notifyListeners((listener) => listener.reset(), null)
   Object.assign(play, defaults(), { deal: play.deal })
   unlockLive()
   dealHand()
@@ -511,7 +530,7 @@ export function resetLivePlay(options: { schedule?: Scheduler; scripts?: readonl
   scriptsSeed = null
   fixedScripts = options.scripts ?? null
   learnerA2 = []
-  for (const listener of listeners) listener.reset()
+  notifyListeners((listener) => listener.reset(), null)
   counts = zeros()
   history = []
   bands = emptyBands()
