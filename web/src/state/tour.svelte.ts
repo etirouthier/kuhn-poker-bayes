@@ -12,15 +12,22 @@
  * la page (memes entrees que `Calculator.svelte`), jamais ecrite d'avance. Une reponse devenue perimee (le reglage de la page a
  * change depuis) est detectee et retiree : le calcul affiche ne contredit jamais la table a l'ecran.
  * La visite lit le scenario et l'ecrit par ses fonctions publiques seulement.
+ *
+ * Module 3 (D-18, T-05-19, T-05-20) : la visite ne touche jamais a une partie. Elle n'importe du store du module 3 que le verrou,
+ * le lecteur de l'etape 1, `requestPosition` et la lecture des posteriors : ni `revealLive`, ni `decide`, ni `nextHand`, ni
+ * `restartGame`, ni `setLiveSeed`, ni `setLivePrior`, ni la vraie CPD de J1. Sa seule preparation est la position du lecteur.
  */
 import { bayesTable } from '../core/kuhn/calculator'
 import { CARDS, kuhnNetwork, NASH_P2, type Card } from '../core/kuhn/network'
 import type { Cursors, ProfileName } from '../core/kuhn/presets'
 import { RationalField } from '../core/num/field'
 import { Rational } from '../core/num/rational'
-import { answerM1, answerM2 } from '../core/tour/answers'
+import { PARAM_IDS } from '../core/posterior/priors'
+import { CREDIBLE_LEVEL } from '../core/posterior/constants'
+import { answerM1, answerM2, answerM3 } from '../core/tour/answers'
 import {
   TOUR_M1_CONTEXT,
+  TOUR_M3_HANDS,
   TOUR_OPTIONS,
   TOUR_STEPS,
   tourStorageKey,
@@ -28,7 +35,7 @@ import {
   type TourStep,
 } from '../core/tour/steps'
 import type { MessageKey } from '../i18n/fr'
-import { formatCount, formatFloat } from '../ui/format'
+import { formatCount, formatFloat, formatLevel } from '../ui/format'
 import {
   HIST_PAGE_SIZE,
   estSituationKey,
@@ -44,6 +51,7 @@ import {
   setReveal,
   type HistFilter,
 } from './estimation.svelte'
+import { live, livePlayer, posteriorAtPosition, requestPosition } from './live.svelte'
 import { locale, t } from './locale.svelte'
 import {
   DEFAULT_ALPHA_K,
@@ -118,6 +126,9 @@ export type TourViewState = {
   /** Pendants du module 2 de `saved` et `prepared` (le reglage de la page n'a pas la meme forme). */
   savedM2: M2Setting | null
   preparedM2: M2Setting | null
+  /** Pendants du module 3 : la position du lecteur de l'etape 1 avant la visite, et celle que la visite a posee. */
+  savedPos: number | null
+  preparedPos: number | null
   /** La page a deja ete preparee pendant cette ouverture : la visite ne la regle qu'une fois. */
   prepDone: boolean
 }
@@ -135,6 +146,8 @@ function initialView(m: TourModule): TourViewState {
     prepared: null,
     savedM2: null,
     preparedM2: null,
+    savedPos: null,
+    preparedPos: null,
     prepDone: false,
   }
 }
@@ -214,12 +227,11 @@ export function finishTour(m: TourModule): void {
 // ---- Devinette (D-16, T-05-10) ----
 
 /**
- * Une partie en cours verrouille la visite du module 3 (plan 05-08 la definit) : les modules 1 et 2 n'ont rien a verrouiller,
- * leur visite ne depend d'aucune partie.
+ * Une partie en cours verrouille la visite du module 3 (D-18) : la visite ne regle alors rien et la question qui demande de
+ * deplacer le lecteur est remplacee. Les modules 1 et 2 n'ont rien a verrouiller, leur visite ne depend d'aucune partie.
  */
 export function tourLocked(m: TourModule): boolean {
-  void m
-  return false
+  return m === 'm3' && live.locked
 }
 
 /** Cartes que J1 peut tenir, dans l'ordre des cartes : les deux autres que celle de J2. Le module 1 en nomme deux (`c1a`, `c1b`). */
@@ -242,6 +254,8 @@ export function questionRefs(m: TourModule): Record<string, MessageKey> {
 function situationKey(m: TourModule): string {
   // Module 2 : la reponse porte sur la trace EM de l'historique ; tout ce qui change l'historique la rend perimee.
   if (m === 'm2') return estSituationKey()
+  // Module 3 : la reponse porte sur les posteriors du prior et de la graine de la page.
+  if (m === 'm3') return `${live.seed}|${live.prior}`
   if (m !== 'm1') return ''
   return `${scenario.c2}|${scenario.profile}|${JSON.stringify(scenario.cursors)}`
 }
@@ -276,12 +290,58 @@ function answerForM2(): TourAnswer | null {
 }
 
 /**
+ * Module 3 (D-16) : la reponse vient des largeurs d'intervalle des deux posteriors de la page, aux mains 0 et {n}, sous le prior
+ * de l'apprenant. `null` tant que l'un des deux n'est pas calcule : « Voir le calcul » reste alors inactif. Ces largeurs ne sont
+ * que des comptes observes : ni la carte cachee ni la vraie CPD de J1 n'y entrent (T-05-20).
+ */
+function answerForM3(): TourAnswer | null {
+  const first = posteriorAtPosition(0)
+  const last = posteriorAtPosition(TOUR_M3_HANDS)
+  if (first === null || last === null) return null
+  const widths = (r: NonNullable<typeof first>) => Object.fromEntries(PARAM_IDS.map((p) => [p, r.params[p].width])) as Record<(typeof PARAM_IDS)[number], number>
+  const a = answerM3(widths(first), widths(last))
+  return {
+    correct: a.id,
+    key: `tour.m3.a.${a.id}` as MessageKey,
+    params: {
+      get k() {
+        return formatCount(a.k, locale.lang)
+      },
+      get total() {
+        return formatCount(a.total, locale.lang)
+      },
+      get n() {
+        return formatCount(TOUR_M3_HANDS, locale.lang)
+      },
+    },
+    refs: {},
+    rationals: {},
+  }
+}
+
+/**
+ * Vrai quand la reponse de la devinette peut etre calculee sur la page telle qu'elle est : toujours pour les modules 1 et 2, et
+ * pour le module 3 quand les posteriors des mains 0 et {n} sont calcules (« Voir le calcul » reste `aria-disabled` sinon).
+ */
+export function answerReady(m: TourModule): boolean {
+  if (m !== 'm3') return true
+  return posteriorAtPosition(0) !== null && posteriorAtPosition(TOUR_M3_HANDS) !== null
+}
+
+/** Nombre de mains lues par la question du module 3, en texte dans la langue ; vide pour les autres modules. */
+export function questionNumbers(m: TourModule): Record<string, string> {
+  if (m !== 'm3') return {}
+  return { n: formatCount(TOUR_M3_HANDS, locale.lang), level: formatLevel(CREDIBLE_LEVEL, locale.lang) }
+}
+
+/**
  * La reponse du module sur la page telle qu'elle est maintenant. Module 1 : la table de Bayes exacte, construite comme
  * `Calculator.svelte` (J1 selon les curseurs du scenario, J2 Nash), pour la mise de J1 que la question nomme.
- * Module 2 : la trace EM de la page (`answerForM2`). Le module 3 a sa reponse dans son plan (05-08) : `null` ici.
+ * Module 2 : la trace EM de la page (`answerForM2`). Module 3 : les largeurs d'intervalle des posteriors (`answerForM3`).
  */
-function answerFor(m: TourModule): TourAnswer | null {
+export function answerFor(m: TourModule): TourAnswer | null {
   if (m === 'm2') return answerForM2()
+  if (m === 'm3') return answerForM3()
   if (m !== 'm1') return null
   const [c1a, c1b] = otherCards()
   const net = kuhnNetwork(RationalField, currentP1(), NASH_P2)
@@ -316,7 +376,7 @@ export function chooseOption(m: TourModule, id: string): boolean {
  */
 export function checkGuess(m: TourModule): boolean {
   const view = tourView[m]
-  if (view.checked) return false
+  if (view.checked || tourLocked(m)) return false
   if (view.choice === null) {
     tourStatus[m] = t('tour.guess.pick')
     return false
@@ -382,6 +442,7 @@ export function prepareChanges(m: TourModule): string {
     const first = hiddenHands()[0]
     return first === undefined ? '' : t('tour.prep.m2', { deal: formatCount(first.n, locale.lang) })
   }
+  if (m === 'm3') return tourLocked('m3') ? '' : t('tour.prep.m3', { n: formatCount(TOUR_M3_HANDS, locale.lang) })
   if (m !== 'm1') return ''
   return t('tour.prep.m1', { c2: t(`card.${TOUR_M1_CONTEXT.c2}.name`), a1: t(`action.${TOUR_M1_CONTEXT.a1}`) })
 }
@@ -389,6 +450,7 @@ export function prepareChanges(m: TourModule): string {
 /** Vrai quand la visite a memorise un reglage de l'apprenant a rendre (le bouton « Retablir » est alors propose). */
 export function hasSavedSetting(m: TourModule): boolean {
   if (m === 'm2') return tourView.m2.savedM2 !== null
+  if (m === 'm3') return tourView.m3.savedPos !== null
   return tourView[m].saved !== null
 }
 
@@ -419,12 +481,29 @@ function prepareM2(): boolean {
 }
 
 /**
+ * Module 3 (D-18) : le lecteur de l'etape 1 passe a la main {n}, rien d'autre. Sur une partie verrouillee, rien n'est regle ni
+ * memorise. Le lecteur est mis en pause, le posterior de la main {n} demande (le calcul va jusque-la) puis le lecteur y est place :
+ * il s'y rend des que le calcul l'a produit. Ni la graine, ni le prior, ni la revelation, ni la partie ne sont touches.
+ */
+function prepareM3(): boolean {
+  if (tourLocked('m3')) return false
+  const view = tourView.m3
+  view.savedPos = live.position
+  livePlayer.pause()
+  void requestPosition(TOUR_M3_HANDS)
+  livePlayer.goto(TOUR_M3_HANDS)
+  view.preparedPos = TOUR_M3_HANDS
+  return true
+}
+
+/**
  * Prepare la page pour l'etape qui le demande : memorise le reglage de l'apprenant, puis regle par les fonctions publiques du
  * scenario. Module 1 : J2 tient la Dame, J1 a mise, J1 suit Nash au alpha d'ouverture. Module 2 : une donne a carte cachee
  * (`prepareM2`). Le module 3 a sa preparation dans son plan (05-08). Faux quand le module ne regle rien.
  */
 export function prepareTour(m: TourModule): boolean {
   if (m === 'm2') return prepareM2()
+  if (m === 'm3') return prepareM3()
   if (m !== 'm1') return false
   const view = tourView.m1
   view.saved = copySetting()
@@ -453,6 +532,8 @@ function forgetPreparation(m: TourModule): void {
   tourView[m].prepared = null
   tourView[m].savedM2 = null
   tourView[m].preparedM2 = null
+  tourView[m].savedPos = null
+  tourView[m].preparedPos = null
   tourView[m].prepDone = false
 }
 
@@ -489,11 +570,31 @@ function restoreM2(): void {
 }
 
 /**
+ * Retablissement du module 3 : le lecteur retrouve sa position d'avant, mais seulement s'il est encore a la main {n} que la
+ * visite avait posee (l'apprenant l'a deplace : sa position est a lui) et si aucune partie ne le fige.
+ */
+function restoreM3(): void {
+  const { savedPos: saved, preparedPos: prepared } = tourView.m3
+  if (saved === null || prepared === null) return
+  // Le lecteur est a la main posee par la visite, ou y court encore (le calcul vise exactement cette main).
+  const arrived = live.position === prepared
+  const heading = livePlayer.waiting && live.busy && live.target === prepared
+  if (!live.locked && (arrived || heading)) {
+    livePlayer.pause()
+    livePlayer.goto(saved)
+  }
+  tourView.m3.savedPos = null
+  tourView.m3.preparedPos = null
+  tourStatus.m3 = t('tour.prep.restored')
+}
+
+/**
  * « Retablir mon reglage » : remet chaque champ memorise, mais seulement s'il vaut encore la valeur que la preparation avait posee
  * (ce que l'apprenant a change depuis est a lui). Le profil de J1 est un seul champ : profil et curseurs doivent etre intacts.
  */
 export function restoreTour(m: TourModule): void {
   if (m === 'm2') return restoreM2()
+  if (m === 'm3') return restoreM3()
   const { saved, prepared } = tourView[m]
   if (m !== 'm1' || saved === null || prepared === null) return
   const sameC2 = scenario.c2 === prepared.c2

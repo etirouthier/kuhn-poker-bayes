@@ -1,12 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { readFileSync } from 'node:fs'
 import { render } from 'svelte/server'
 import { bayesTable } from '../src/core/kuhn/calculator'
 import { kuhnNetwork, NASH_P2 } from '../src/core/kuhn/network'
 import { nashCursors, toP1Cpd, type Cursors } from '../src/core/kuhn/presets'
 import { RationalField } from '../src/core/num/field'
 import { Rational } from '../src/core/num/rational'
-import { answerM1, answerM2 } from '../src/core/tour/answers'
-import { TOUR_MODULES, TOUR_OPTIONS, TOUR_STEPS, tourStorageKey } from '../src/core/tour/steps'
+import { CREDIBLE_LEVEL } from '../src/core/posterior/constants'
+import { PARAM_IDS } from '../src/core/posterior/priors'
+import { answerM1, answerM2, answerM3 } from '../src/core/tour/answers'
+import { TOUR_M3_HANDS, TOUR_MODULES, TOUR_OPTIONS, TOUR_STEPS, tourStorageKey } from '../src/core/tour/steps'
 import { en } from '../src/i18n/en'
 import { fr } from '../src/i18n/fr'
 import {
@@ -26,9 +29,22 @@ import {
   setHistPage,
   setReveal,
 } from '../src/state/estimation.svelte'
+import {
+  countsAt,
+  live,
+  livePlayer,
+  posteriorAtPosition,
+  requestPosition,
+  resetLive,
+  revealLive,
+  setLivePrior,
+} from '../src/state/live.svelte'
+import { decide, gainSeries, nextHand, play, resetLivePlay } from '../src/state/liveplay.svelte'
 import { setLocale } from '../src/state/locale.svelte'
 import { DEFAULT_ALPHA_K, scenario, selectProfile, setA1, setAlpha, setCursor } from '../src/state/scenario.svelte'
 import {
+  answerFor,
+  answerReady,
   checkGuess,
   chooseOption,
   closeTour,
@@ -37,8 +53,10 @@ import {
   finishTour,
   guessStale,
   guessVerdict,
+  hasSavedSetting,
   markSeen,
   nextStep,
+  prepareChanges,
   prepareTour,
   prevStep,
   readSeen,
@@ -52,7 +70,32 @@ import {
 import App from '../src/App.svelte'
 import Calculator from '../src/ui/Calculator.svelte'
 import GuidedTour from '../src/ui/GuidedTour.svelte'
-import { formatCount, formatFloat } from '../src/ui/format'
+import { formatCount, formatFloat, formatLevel } from '../src/ui/format'
+
+// Espions sur les fonctions qui jouent, revelent ou changent la graine et le prior : la visite du module 3 ne doit jamais les
+// appeler (T-05-19). Chacun appelle l'original, pour que le test puisse jouer une vraie partie par ailleurs.
+const gameSpies = vi.hoisted(() => ({
+  revealLive: vi.fn(),
+  setLiveSeed: vi.fn(),
+  setLivePrior: vi.fn(),
+  decide: vi.fn(),
+  nextHand: vi.fn(),
+  restartGame: vi.fn(),
+}))
+vi.mock('../src/state/live.svelte', async (importOriginal) => {
+  const real = await importOriginal<typeof import('../src/state/live.svelte')>()
+  gameSpies.revealLive.mockImplementation(real.revealLive)
+  gameSpies.setLiveSeed.mockImplementation(real.setLiveSeed)
+  gameSpies.setLivePrior.mockImplementation(real.setLivePrior)
+  return { ...real, revealLive: gameSpies.revealLive, setLiveSeed: gameSpies.setLiveSeed, setLivePrior: gameSpies.setLivePrior }
+})
+vi.mock('../src/state/liveplay.svelte', async (importOriginal) => {
+  const real = await importOriginal<typeof import('../src/state/liveplay.svelte')>()
+  gameSpies.decide.mockImplementation(real.decide)
+  gameSpies.nextHand.mockImplementation(real.nextHand)
+  gameSpies.restartGame.mockImplementation(real.restartGame)
+  return { ...real, decide: gameSpies.decide, nextHand: gameSpies.nextHand, restartGame: gameSpies.restartGame }
+})
 
 // Trace EM truquee, pour verifier la reponse du module 2 sur une trace qui baisserait (T-05-15) : le reste du store est l'original.
 const doctored = vi.hoisted(() => ({ trace: null as { k: number; loglik: number }[] | null }))
@@ -115,10 +158,15 @@ function resetTours() {
     tourView[m].prepared = null
     tourView[m].savedM2 = null
     tourView[m].preparedM2 = null
+    tourView[m].savedPos = null
+    tourView[m].preparedPos = null
     tourView[m].prepDone = false
     tourStatus[m] = ''
   }
   doctored.trace = null
+  resetLive()
+  resetLivePlay()
+  for (const spy of Object.values(gameSpies)) spy.mockClear()
   resetEstimation()
   scenario.alphaK = 2
   scenario.display = 'fraction'
@@ -1138,5 +1186,319 @@ describe('encart du module 2 (rendu serveur)', () => {
     expect(out).toContain(formatFloat(trace[0]!.loglik, 2, 'fr'))
     expect(out).toContain(formatFloat(trace[trace.length - 1]!.loglik, 2, 'fr'))
     expect(out).toContain('data-testid="tour-right-m2-up"')
+  })
+})
+
+// ---- Module 3 (plan 05-08) : verrou, preparation de la position, devinette sur les posteriors de la page ----
+
+const widthsOf = (r: ReturnType<typeof posteriorAtPosition>) =>
+  Object.fromEntries(PARAM_IDS.map((p) => [p, r!.params[p].width])) as Record<(typeof PARAM_IDS)[number], number>
+
+/** Nombre de paramètres dont l'intervalle est strictement plus étroit à la main 30 qu'à la main 0, compté sans `answerM3`. */
+function directShrunk(): number {
+  const w0 = widthsOf(posteriorAtPosition(0))
+  const wn = widthsOf(posteriorAtPosition(TOUR_M3_HANDS))
+  return PARAM_IDS.filter((p) => wn[p] < w0[p]).length
+}
+
+/** Joue de vraies mains (premiere action legale) : la partie commence et le verrou est pose. Les espions repartent de zero. */
+function startGame(hands = 1): void {
+  for (let i = 0; i < hands; i++) {
+    decide(play.current!.legal[0]!)
+    nextHand()
+  }
+  for (const spy of Object.values(gameSpies)) spy.mockClear()
+}
+
+describe('answerM3 : la reponse compte les intervalles qui retrecissent (D-16, T-05-20)', () => {
+  const six = (v: number[]) => Object.fromEntries(PARAM_IDS.map((p, i) => [p, v[i]!])) as Record<(typeof PARAM_IDS)[number], number>
+
+  it('six largeurs plus petites : « all », k = 6', () => {
+    expect(answerM3(six([1, 1, 1, 1, 1, 1]), six([0.5, 0.5, 0.5, 0.5, 0.5, 0.5]))).toEqual({ id: 'all', k: 6, total: 6 })
+  })
+
+  it('trois plus petites, trois egales : « some », k = 3 (l\'egalite ne compte pas comme un retrecissement)', () => {
+    expect(answerM3(six([1, 1, 1, 1, 1, 1]), six([0.5, 0.5, 0.5, 1, 1, 1]))).toEqual({ id: 'some', k: 3, total: 6 })
+  })
+
+  it('aucune plus petite : « none », k = 0 ; une largeur plus grande n\'est pas un retrecissement', () => {
+    expect(answerM3(six([1, 1, 1, 1, 1, 1]), six([1, 1, 1, 1, 1, 1]))).toEqual({ id: 'none', k: 0, total: 6 })
+    expect(answerM3(six([1, 1, 1, 1, 1, 1]), six([2, 2, 2, 2, 2, 2]))).toEqual({ id: 'none', k: 0, total: 6 })
+  })
+
+  it('une largeur non finie est une erreur d\'appel, jamais un verdict', () => {
+    expect(() => answerM3(six([1, 1, 1, 1, 1, Number.NaN]), six([1, 1, 1, 1, 1, 1]))).toThrow(RangeError)
+  })
+})
+
+describe('preparation du module 3 : seulement la position du lecteur de l\'etape 1 (D-18, T-05-19)', () => {
+  it('partie non verrouillee : la visite n\'est pas verrouillee et la preparation met le lecteur a la main 30', async () => {
+    expect(tourLocked('m3')).toBe(false)
+    expect(prepareTour('m3')).toBe(true)
+    await requestPosition(TOUR_M3_HANDS)
+    expect(live.position).toBe(TOUR_M3_HANDS)
+  })
+
+  it('la graine, le prior, la revelation et la partie restent inchanges ; aucune fonction de jeu n\'est appelee', async () => {
+    const state = () => ({ seed: live.seed, prior: live.prior, revealed: live.revealed, locked: live.locked, started: play.started, hand: play.hand })
+    const before = state()
+    prepareTour('m3')
+    await requestPosition(TOUR_M3_HANDS)
+    expect(state()).toEqual(before)
+    for (const [name, spy] of Object.entries(gameSpies)) expect(spy, name).not.toHaveBeenCalled()
+  })
+
+  it('une lecture en cours est mise en pause avant de deplacer le lecteur', async () => {
+    livePlayer.play()
+    expect(livePlayer.playing).toBe(true)
+    prepareTour('m3')
+    expect(livePlayer.playing).toBe(false)
+    await requestPosition(TOUR_M3_HANDS)
+  })
+
+  it('la liste des changements annoncee nomme la main visee ; elle suit la langue', () => {
+    expect(prepareChanges('m3')).toBe(fr['tour.prep.m3'].replace('{n}', formatCount(TOUR_M3_HANDS, 'fr')))
+    setLocale('en')
+    expect(prepareChanges('m3')).toBe(en['tour.prep.m3'].replace('{n}', formatCount(TOUR_M3_HANDS, 'en')))
+  })
+
+  it('« Retablir mon reglage » remet la position d\'avant si l\'apprenant ne l\'a pas changee', async () => {
+    await requestPosition(12)
+    livePlayer.goto(12)
+    expect(hasSavedSetting('m3')).toBe(false)
+    prepareTour('m3')
+    expect(hasSavedSetting('m3')).toBe(true)
+    await requestPosition(TOUR_M3_HANDS)
+    expect(live.position).toBe(TOUR_M3_HANDS)
+    restoreTour('m3')
+    expect(live.position).toBe(12)
+    expect(hasSavedSetting('m3')).toBe(false)
+    expect(tourStatus.m3).toBe(fr['tour.prep.restored'])
+  })
+
+  it('une position que l\'apprenant a deplacee depuis la preparation reste a lui', async () => {
+    await requestPosition(12)
+    livePlayer.goto(12)
+    prepareTour('m3')
+    await requestPosition(TOUR_M3_HANDS)
+    livePlayer.goto(20)
+    restoreTour('m3')
+    expect(live.position).toBe(20)
+  })
+
+  it('« Retablir » avant la fin du calcul : le lecteur ne court plus vers la main 30', async () => {
+    prepareTour('m3')
+    expect(live.position).toBe(0)
+    restoreTour('m3')
+    await requestPosition(TOUR_M3_HANDS)
+    expect(live.position).toBe(0)
+  })
+
+  it('enterStep(m3) ne prepare que l\'etape 2 (la devinette) et une seule fois par ouverture', async () => {
+    expect(enterStep('m3')).toBe(false)
+    expect(live.position).toBe(0)
+    tourView.m3.step = 1
+    expect(enterStep('m3')).toBe(true)
+    expect(enterStep('m3')).toBe(false)
+    await requestPosition(TOUR_M3_HANDS)
+    expect(live.position).toBe(TOUR_M3_HANDS)
+  })
+
+  it('replier la visite oublie le reglage memorise ; les modules 1 et 2 ne sont pas touches', () => {
+    prepareTour('m3')
+    closeTour('m3')
+    expect(hasSavedSetting('m3')).toBe(false)
+    expect(hasSavedSetting('m1')).toBe(false)
+    expect(hasSavedSetting('m2')).toBe(false)
+  })
+})
+
+describe('module 3 : une partie jouee verrouille la visite, rien n\'est efface (D-18, T-05-19)', () => {
+  it('apres une decision jouee : tourLocked(m3) est vrai ; modules 1 et 2 jamais verrouilles', () => {
+    startGame()
+    expect(live.locked).toBe(true)
+    expect(tourLocked('m3')).toBe(true)
+    expect(tourLocked('m1')).toBe(false)
+    expect(tourLocked('m2')).toBe(false)
+  })
+
+  it('prepareTour(m3) et enterStep ne changent rien sur une partie verrouillee ; rien n\'est memorise ni annonce', () => {
+    startGame()
+    tourView.m3.step = 1
+    expect(prepareTour('m3')).toBe(false)
+    expect(enterStep('m3')).toBe(false)
+    expect(hasSavedSetting('m3')).toBe(false)
+    expect(prepareChanges('m3')).toBe('')
+  })
+
+  it('les mains jouees, la position, les comptes de depart des agents et les gains sont identiques apres les cinq etapes', async () => {
+    await requestPosition(15)
+    livePlayer.goto(15)
+    startGame(3)
+    const snapshot = () => ({
+      position: live.position,
+      counts: [...countsAt(live.position)],
+      hand: play.hand,
+      phase: play.phase,
+      gains: JSON.stringify(gainSeries()),
+      seed: live.seed,
+      prior: live.prior,
+      revealed: live.revealed,
+    })
+    const before = snapshot()
+    tourView.m3.open = true
+    for (let i = 0; i < TOUR_STEPS.m3.length; i++) {
+      tourView.m3.step = i
+      enterStep('m3')
+      chooseOption('m3', 'all')
+      checkGuess('m3')
+      if (i < TOUR_STEPS.m3.length - 1) nextStep('m3')
+    }
+    restoreTour('m3')
+    finishTour('m3')
+    await requestPosition(TOUR_M3_HANDS)
+    expect(snapshot()).toEqual(before)
+    for (const [name, spy] of Object.entries(gameSpies)) expect(spy, name).not.toHaveBeenCalled()
+  })
+
+  it('aucune devinette ne se calcule sur une partie verrouillee : « Voir le calcul » ne fait rien', async () => {
+    await requestPosition(TOUR_M3_HANDS)
+    startGame()
+    chooseOption('m3', 'all')
+    expect(checkGuess('m3')).toBe(false)
+    expect(tourView.m3.checked).toBe(false)
+  })
+})
+
+describe('devinette du module 3 : calculee sur les posteriors de la page (D-16)', () => {
+  it('« Voir le calcul » reste inactif tant que les deux posteriors ne sont pas calcules', async () => {
+    expect(answerReady('m3')).toBe(false)
+    expect(answerFor('m3')).toBeNull()
+    chooseOption('m3', 'all')
+    expect(checkGuess('m3')).toBe(false)
+    expect(tourView.m3.checked).toBe(false)
+    await requestPosition(TOUR_M3_HANDS)
+    expect(answerReady('m3')).toBe(true)
+  })
+
+  it('graine 2026, prior « spec » : la reponse est le decompte direct des largeurs aux mains 0 et 30', async () => {
+    expect(live.seed).toBe(2026)
+    expect(live.prior).toBe('spec')
+    await requestPosition(TOUR_M3_HANDS)
+    const shrunk = directShrunk()
+    const id = shrunk === 6 ? 'all' : shrunk === 0 ? 'none' : 'some'
+    chooseOption('m3', id)
+    expect(checkGuess('m3')).toBe(true)
+    expect(tourView.m3.answer?.correct).toBe(id)
+    expect(tourView.m3.answer?.key).toBe(`tour.m3.a.${id}`)
+    expect(guessVerdict('m3')).toBe('match')
+    expect(tourView.m3.answer?.params.k).toBe(formatCount(shrunk, 'fr'))
+    expect(tourView.m3.answer?.params.total).toBe('6')
+    expect(tourView.m3.answer?.params.n).toBe(formatCount(TOUR_M3_HANDS, 'fr'))
+  })
+
+  it('une autre option est « pas celle-la » ; la reponse suit la langue sans changer', async () => {
+    await requestPosition(TOUR_M3_HANDS)
+    const right = answerFor('m3')!.correct!
+    const wrong = TOUR_OPTIONS.m3.find((o) => o !== right)!
+    chooseOption('m3', wrong)
+    checkGuess('m3')
+    expect(guessVerdict('m3')).toBe('miss')
+    setLocale('en')
+    expect(tourView.m3.answer?.correct).toBe(right)
+    expect(tourView.m3.answer?.params.n).toBe(formatCount(TOUR_M3_HANDS, 'en'))
+  })
+
+  it('la reponse ne depend que des comptes observes : la meme avant et apres la revelation de J1', async () => {
+    await requestPosition(TOUR_M3_HANDS)
+    const before = answerFor('m3')!.correct
+    revealLive()
+    expect(answerFor('m3')!.correct).toBe(before)
+  })
+
+  it('la reponse devient perimee quand le prior change : retiree, le choix est garde', async () => {
+    await requestPosition(TOUR_M3_HANDS)
+    chooseOption('m3', 'all')
+    checkGuess('m3')
+    expect(guessStale('m3')).toBe(false)
+    setLivePrior('flat')
+    expect(guessStale('m3')).toBe(true)
+    dropStaleGuess('m3')
+    expect(tourView.m3.checked).toBe(false)
+    expect(tourView.m3.choice).toBe('all')
+  })
+
+  it('tour.svelte.ts n\'importe du store du module 3 ni fonction de jeu, ni revelation, ni graine, ni prior, ni vraie CPD', () => {
+    const src = readFileSync(new URL('../src/state/tour.svelte.ts', import.meta.url), 'utf8')
+    const imports = [...src.matchAll(/import\s*\{([^}]*)\}\s*from\s*'\.\/live(?:play)?\.svelte'/g)].flatMap((m) =>
+      m[1]!.split(',').map((x) => x.trim()),
+    )
+    expect(imports.length).toBeGreaterThan(0)
+    for (const forbidden of ['revealLive', 'revealedJ1', 'revealedTruth', 'liveTrueJ1', 'decide', 'nextHand', 'restartGame', 'setLiveSeed', 'setLivePrior', 'lockLive', 'unlockLive']) {
+      expect(imports, forbidden).not.toContain(forbidden)
+    }
+  })
+})
+
+describe('encart du module 3 (rendu serveur)', () => {
+  const html = (): string => render(GuidedTour, { props: { module: 'm3' } }).body
+
+  it('cinq etapes dans l\'ordre fixe : prior, posterior (question), methode, main en cours, agents', () => {
+    expect(TOUR_STEPS.m3.map((s) => (s.target.kind === 'tour' ? s.target.value : s.target.id))).toEqual([
+      'prior',
+      'posterior',
+      'method',
+      'live-main',
+      'agents',
+    ])
+    expect(TOUR_STEPS.m3.map((s) => s.question)).toEqual([false, true, false, false, false])
+    expect(TOUR_STEPS.m3.map((s) => s.prepares)).toEqual([false, true, false, false, false])
+  })
+
+  it('l\'etape 2 annonce la preparation, nomme la main et le niveau dans la question, options dans l\'ordre fixe', () => {
+    tourView.m3.step = 1
+    const out = html()
+    expect(out).toContain('data-testid="tour-prep-notice-m3"')
+    expect(out).toContain(fr['tour.prep.m3'].replace('{n}', formatCount(TOUR_M3_HANDS, 'fr')))
+    expect(out).toContain(fr['tour.m3.q'].replace('{n}', formatCount(TOUR_M3_HANDS, 'fr')).replace('{level}', formatLevel(CREDIBLE_LEVEL, 'fr')))
+    expect(out).not.toContain('{n}')
+    expect(out).not.toContain('{level}')
+    let from = -1
+    for (const id of TOUR_OPTIONS.m3) {
+      const at = out.indexOf(`data-testid="tour-option-m3-${id}"`)
+      expect(at, `option ${id}`).toBeGreaterThan(from)
+      from = at
+    }
+    expect(out).not.toMatch(/<input[^>]*checked/)
+    expect(out).not.toContain('data-testid="tour-guess-answer-m3"')
+  })
+
+  it('« Voir le calcul » est aria-disabled tant que les posteriors ne sont pas calcules, meme avec une option cochee', () => {
+    tourView.m3.step = 1
+    tourView.m3.choice = 'all'
+    const button = html().match(/<button[^>]*data-testid="tour-check-m3"[^>]*>/)
+    expect(button?.[0]).toContain('aria-disabled="true"')
+  })
+
+  it('apres le calcul : « Voir le calcul » est actif et la justification cite les nombres de la page', async () => {
+    await requestPosition(TOUR_M3_HANDS)
+    tourView.m3.step = 1
+    tourView.m3.choice = 'all'
+    expect(html().match(/<button[^>]*data-testid="tour-check-m3"[^>]*>/)?.[0]).not.toContain('aria-disabled')
+    checkGuess('m3')
+    const out = html()
+    expect(out).toContain('data-testid="tour-guess-answer-m3"')
+    expect(out).toContain(formatCount(TOUR_M3_HANDS, 'fr'))
+  })
+
+  it('partie verrouillee : tour.locked, la question est remplacee par tour.guess.locked, aucune devinette ni preparation', () => {
+    startGame()
+    tourView.m3.step = 1
+    const out = html()
+    expect(out).toContain('data-testid="tour-locked-top-m3"')
+    expect(out).toContain('data-testid="tour-locked-m3"')
+    expect(out).not.toContain('data-testid="tour-guess-m3"')
+    expect(out).not.toContain('data-testid="tour-prep-notice-m3"')
+    expect(out).not.toContain('data-testid="tour-restore-m3"')
   })
 })

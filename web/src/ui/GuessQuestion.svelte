@@ -2,17 +2,19 @@
   /**
    * « Devinez avant de voir » (WEB-09, D-16) : une question a choix multiple dont la bonne reponse est CALCULEE par le moteur
    * (`state/tour.svelte.ts`), jamais ecrite d'avance. Options natives dans l'ordre fixe de `TOUR_OPTIONS`, aucune pre-cochee ;
-   * « Voir le calcul » reste `aria-disabled` tant qu'aucune option n'est cochee ; apres le calcul, les options sont verrouillees,
+   * « Voir le calcul » reste `aria-disabled` tant qu'aucune option n'est cochee (et, au module 3, tant que les deux posteriors lus ne
+   * sont pas calcules : le texte du calcul en cours le dit) ; apres le calcul, les options sont verrouillees,
    * chacune porte son texte (« Votre reponse », « Bonne reponse », avec une icone : jamais la couleur seule), puis la justification
    * rend les nombres exacts par `Frac`. Ni score, ni serie, ni classement. Tout l'etat vient du store ; la reponse (`answer`)
    * est nulle tant que la devinette n'est pas verifiee.
    */
-  import { TOUR_OPTIONS } from '../core/tour/steps'
+  import { TOUR_M3_HANDS, TOUR_OPTIONS } from '../core/tour/steps'
   import type { TourModule } from '../core/tour/steps'
   import type { MessageKey } from '../i18n/fr'
-  import { t } from '../state/locale.svelte'
+  import { locale, t } from '../state/locale.svelte'
   import {
     acceptedOptions,
+    answerReady,
     checkGuess,
     chooseOption,
     guessVerdict,
@@ -20,7 +22,7 @@
     tourView,
     type TourAnswer,
   } from '../state/tour.svelte'
-  import { messageParts } from './format'
+  import { formatCount, messageParts } from './format'
   import Frac from './Frac.svelte'
 
   type Props = {
@@ -36,7 +38,10 @@
   const options = $derived(TOUR_OPTIONS[module])
   const accepted = $derived(answer === null ? [] : acceptedOptions(answer))
   const verdict = $derived(guessVerdict(module))
-  const ready = $derived(view.choice !== null)
+  const picked = $derived(view.choice !== null)
+  // Module 3 : le calcul n'est offert que quand les deux posteriors de la page sont calcules.
+  const computable = $derived(answerReady(module))
+  const ready = $derived(picked && computable)
 
   /** Texte de la justification : les parametres de nom de carte ou d'action traduits, les nombres laisses a `Frac`. */
   const slots = $derived(answer === null ? [] : Object.keys(answer.rationals))
@@ -136,7 +141,9 @@
         {t('tour.guess.check')}
       </button>
       {#if !ready}
-        <span class="hint" id="tour-pick-{module}">{t('tour.guess.pick')}</span>
+        <span class="hint" id="tour-pick-{module}">
+          {picked ? t('live.busy', { k: formatCount(TOUR_M3_HANDS, locale.lang) }) : t('tour.guess.pick')}
+        </span>
       {/if}
     {/if}
   </div>

@@ -1,11 +1,14 @@
 /**
  * Answers of the tour questions (WEB-09, D-16), computed from the exact numbers of the engine on the prepared page, never
  * written down by hand. Pure module: no browser API, no import of state, ui or i18n, and no access to the hidden card of J1
- * (the module-1 question has none). The module-3 answer comes with its own plan.
+ * (the module-1 question has none). The module-3 answer reads credible-interval widths only: never the hidden card of J1 nor
+ * the true CPD of J1.
  */
 import type { BayesTableResult } from '../kuhn/calculator'
 import type { Card } from '../kuhn/network'
+import type { ParamName } from '../match/prepared'
 import type { Rational } from '../num/rational'
+import { PARAM_IDS } from '../posterior/priors'
 
 /** Verdict of the module-1 question and the two exact numbers that justify it. */
 export type AnswerM1 = { id: 'up' | 'down' | 'same'; prior: Rational; post: Rational }
@@ -49,4 +52,23 @@ export function answerM2(trace: readonly { loglik: number }[]): AnswerM2 {
     if (k + 1 < trace.length && trace[k + 1]!.loglik < cur - EM_MONOTONE_TOL * Math.max(1, Math.abs(cur))) monotone = false
   }
   return { id: monotone ? 'up' : 'other', first: trace[0]!.loglik, last: trace[trace.length - 1]!.loglik, it: trace.length - 1 }
+}
+
+/** Verdict of the module-3 question: how many of the six parameters have a narrower credible interval after the hands. */
+export type AnswerM3 = { id: 'all' | 'some' | 'none'; k: number; total: number }
+
+/**
+ * Module 3: from hand 0 to hand n under the learner's prior, do the credible intervals of the six parameters shrink? `w0` and `wn`
+ * are the interval widths at the two positions. A parameter shrinks only when its width is strictly smaller: an equal width (a
+ * parameter that saw no occasion to learn) does not count. `all` when the six shrink, `none` when none does, `some` otherwise. It
+ * receives widths only: it cannot read the hidden card of any hand nor the true CPD of J1. A non-finite width is a caller bug.
+ */
+export function answerM3(w0: Record<ParamName, number>, wn: Record<ParamName, number>): AnswerM3 {
+  let k = 0
+  for (const p of PARAM_IDS) {
+    if (!Number.isFinite(w0[p]) || !Number.isFinite(wn[p])) throw new RangeError(`answerM3 : largeur non finie pour ${p}`)
+    if (wn[p] < w0[p]) k += 1
+  }
+  const total = PARAM_IDS.length
+  return { id: k === total ? 'all' : k === 0 ? 'none' : 'some', k, total }
 }

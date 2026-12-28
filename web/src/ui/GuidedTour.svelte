@@ -23,6 +23,7 @@
     nextStep,
     prepareChanges,
     prevStep,
+    questionNumbers,
     questionRefs,
     restoreTour,
     stepKey,
@@ -48,9 +49,11 @@
   const announcesPrep = $derived(step.prepares && !locked && prepareChanges(module) !== '')
   // Les noms de cartes de la question : ceux de la reponse calculee quand elle existe (la question ne change pas sous les yeux
   // de l'apprenant), sinon ceux de la page.
-  const questionParams = $derived(
-    Object.fromEntries(Object.entries(view.answer?.refs ?? questionRefs(module)).map(([name, key]) => [name, t(key)])),
-  )
+  const questionParams = $derived({
+    ...Object.fromEntries(Object.entries(view.answer?.refs ?? questionRefs(module)).map(([name, key]) => [name, t(key)])),
+    // Nombres de la question (module 3 : la main visee et le niveau des intervalles), formates dans la langue du lecteur.
+    ...questionNumbers(module),
+  })
 
   let toggleButton: HTMLButtonElement | undefined = $state()
 
