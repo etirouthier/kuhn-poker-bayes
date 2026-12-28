@@ -10,7 +10,7 @@
    * erreur sans masquer les quatre autres ; `agents.lag` dit que les agents rattrapent les mains jouees.
    */
   import { AGENT_IDS } from '../core/agents/constants'
-  import { agentRecords, agents, agentsStatus, shownHand } from '../state/agents.svelte'
+  import { agentRecords, agents, agentsStatus, exploreCount, shownHand } from '../state/agents.svelte'
   import { live } from '../state/live.svelte'
   import { cumulativeGains } from '../state/liveplay.svelte'
   import { locale, t } from '../state/locale.svelte'
@@ -32,6 +32,19 @@
   const rows = $derived(agentRecords(shown))
   /** Les agents n'ont pas fini de jouer les mains terminees (un nombre de mains : il ne depend d'aucune carte cachee). */
   const lagging = $derived(played > agents.computed)
+  /**
+   * Bandeau plug-in contre bayesien (D-14) : les deux actions jouees a la main montree, lues dans les decisions des agents (le moteur a
+   * deja applique la regle d'egalite commune : un desaccord est une vraie difference d'action). Absent tant qu'un des deux gloutons
+   * n'a pas joue cette main (retard ou arret).
+   */
+  const plug = $derived(rows?.plugin?.played ?? null)
+  const bayes = $derived(rows?.bayes?.played ?? null)
+  /**
+   * L'agent VOI rejoue ou rattrape : la file tourne et n'a pas fini les mains terminees. Seuls des comptes de mains (ceux de `agents.lag`,
+   * deja visibles avant la revelation) : aucune decision d'agent. Apres un changement d'horizon, seul l'agent VOI est en retard, donc
+   * `agents.computed` est sa progression ; a une main nouvelle, tous les agents calculent et le VOI, le plus lourd, le dit aussi.
+   */
+  const replay = $derived(agents.busy && agents.computed < played ? { done: agents.computed, total: played } : null)
 </script>
 
 <section id="agents" aria-labelledby="agents-title">
@@ -55,6 +68,14 @@
       {#if revealed && agents.computed >= 1}
         <HandCursor testid="ag-scrub-why" />
       {/if}
+      {#if plug !== null && bayes !== null}
+        <p class="diff" data-testid="ag-diff" data-diff={plug === bayes ? 'same' : 'differ'}>
+          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9" /><path d="M12 11v6M12 7.5v.01" /></svg>
+          <span>
+            {#if plug === bayes}{t('agents.diff.same')}{:else}{t('agents.diff.banner', { a1: t(`action.${plug}`), a2: t(`action.${bayes}`) })}{/if}
+          </span>
+        </p>
+      {/if}
       {#if lagging}
         <p class="lag" data-testid="ag-lag">{t('agents.lag', { k: formatCount(agents.computed, lang), n: formatCount(played, lang) })}</p>
       {/if}
@@ -74,9 +95,15 @@
           horizon={agents.horizon}
           record={rows?.[agent] ?? null}
           error={revealed && failed !== undefined ? failed : null}
+          exploreCount={exploreCount(agent, shown)}
+          busy={agent === 'voi' ? replay : null}
         />
       {/each}
     </div>
+    {#if rows !== null}
+      <!-- La definition du coup d'exploration, une seule fois pour les cinq cartes (LIVE-07). -->
+      <p class="def" data-testid="ag-explore-def">{t('agents.explore.def')}</p>
+    {/if}
   </section>
 
   <section id="agents-gain" class="sub" aria-labelledby="agents-gain-title" data-testid="ag-gain">
@@ -185,6 +212,30 @@
   }
   .masked p {
     margin: 0;
+  }
+  /* Une information, pas une alerte : panneau neutre, icone et texte, ni accent ni couleur d'etat. */
+  .diff {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-sm);
+    margin: 0 0 var(--space-md);
+    padding: var(--space-md);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-card);
+    background: var(--panel);
+  }
+  .diff svg {
+    flex: none;
+    margin-top: 2px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .def {
+    margin: var(--space-md) 0 0;
+    color: var(--text-muted);
   }
   .cards {
     display: grid;
