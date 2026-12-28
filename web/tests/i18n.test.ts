@@ -107,10 +107,10 @@ describe('dictionnaires : aucun nombre du jeu dans les textes du module (Pitfall
     expect(keys.filter((key) => key.startsWith('mt.')).length).toBeGreaterThan(50)
   })
 
-  it('couvre aussi les textes de la phase 5 (agents, visites guidees) : 139 cles agents., 87 cles tour., nav.agents', () => {
+  it('couvre aussi les textes de la phase 5 (agents, visites guidees) : 139 cles agents., 89 cles tour., nav.agents', () => {
     expect(keys).toContain('nav.agents')
     expect(keys.filter((key) => key.startsWith('agents.')).length).toBe(139)
-    expect(keys.filter((key) => key.startsWith('tour.')).length).toBe(87)
+    expect(keys.filter((key) => key.startsWith('tour.')).length).toBe(89)
   })
 
   it('aucune valeur ne contient de chiffre hors des nombres isoles 0 et 1, en francais et en anglais', () => {
@@ -438,7 +438,7 @@ const TOUR_KEYS = [
   'tour.m2.a.up', 'tour.m2.a.other', 'tour.m3.s1.title', 'tour.m3.s1.text', 'tour.m3.s1.target', 'tour.m3.s2.title',
   'tour.m3.s2.target', 'tour.m3.s3.title', 'tour.m3.s3.text', 'tour.m3.s3.target', 'tour.m3.s4.title',
   'tour.m3.s4.text', 'tour.m3.s4.target', 'tour.m3.s5.title', 'tour.m3.s5.text', 'tour.m3.s5.target', 'tour.m3.q',
-  'tour.m3.o.all', 'tour.m3.o.some', 'tour.m3.o.none', 'tour.m3.a.all', 'tour.m3.a.some', 'tour.m3.a.none',
+  'tour.m3.o.all', 'tour.m3.o.some', 'tour.m3.o.none', 'tour.m3.a.all', 'tour.m3.a.some', 'tour.m3.a.some.grew', 'tour.m3.a.none', 'tour.m3.a.none.grew',
 ] as const
 
 // D-13 de la phase 4, etendu aux textes agents. et tour. (plan 05-02) : la seule expression admise est la definition du regret,
@@ -454,9 +454,9 @@ function forbiddenOutsideOracle(text: string): string[] {
 describe('catalogue de la phase 5 (05-UI-SPEC, amendements du 2026-12-28)', () => {
   const phaseKeys = (prefix: string) => (Object.keys(fr) as (keyof typeof fr)[]).filter((key) => key.startsWith(prefix))
 
-  it('les listes de reference sont completes et sans doublon : 139 cles agents., 87 cles tour.', () => {
+  it('les listes de reference sont completes et sans doublon : 139 cles agents., 89 cles tour.', () => {
     expect(AGENTS_KEYS.length).toBe(139)
-    expect(TOUR_KEYS.length).toBe(87)
+    expect(TOUR_KEYS.length).toBe(89)
     expect(new Set(AGENTS_KEYS).size).toBe(AGENTS_KEYS.length)
     expect(new Set(TOUR_KEYS).size).toBe(TOUR_KEYS.length)
     expect(AGENTS_KEYS.every((key) => key.startsWith('agents.'))).toBe(true)
@@ -477,7 +477,7 @@ describe('catalogue de la phase 5 (05-UI-SPEC, amendements du 2026-12-28)', () =
     expect(phaseKeys('agents.').filter((key) => !agents.has(key))).toEqual([])
     expect(phaseKeys('tour.').filter((key) => !tour.has(key))).toEqual([])
     expect(phaseKeys('agents.').length).toBe(139)
-    expect(phaseKeys('tour.').length).toBe(87)
+    expect(phaseKeys('tour.').length).toBe(89)
   })
 
   it('D-06 amende : plus de masquage main par main ; les cles de la revelation et de la peremption de depart existent', () => {

@@ -1201,6 +1201,13 @@ function directShrunk(): number {
   return PARAM_IDS.filter((p) => wn[p] < w0[p]).length
 }
 
+/** Nombre de paramètres dont l'intervalle est strictement plus large à la main 30 qu'à la main 0, compté sans `answerM3`. */
+function directGrew(): number {
+  const w0 = widthsOf(posteriorAtPosition(0))
+  const wn = widthsOf(posteriorAtPosition(TOUR_M3_HANDS))
+  return PARAM_IDS.filter((p) => wn[p] > w0[p]).length
+}
+
 /** Joue de vraies mains (premiere action legale) : la partie commence et le verrou est pose. Les espions repartent de zero. */
 function startGame(hands = 1): void {
   for (let i = 0; i < hands; i++) {
@@ -1214,16 +1221,23 @@ describe('answerM3 : la reponse compte les intervalles qui retrecissent (D-16, T
   const six = (v: number[]) => Object.fromEntries(PARAM_IDS.map((p, i) => [p, v[i]!])) as Record<(typeof PARAM_IDS)[number], number>
 
   it('six largeurs plus petites : « all », k = 6', () => {
-    expect(answerM3(six([1, 1, 1, 1, 1, 1]), six([0.5, 0.5, 0.5, 0.5, 0.5, 0.5]))).toEqual({ id: 'all', k: 6, total: 6 })
+    expect(answerM3(six([1, 1, 1, 1, 1, 1]), six([0.5, 0.5, 0.5, 0.5, 0.5, 0.5]))).toEqual({ id: 'all', k: 6, total: 6, grew: 0, same: 0 })
   })
 
   it('trois plus petites, trois egales : « some », k = 3 (l\'egalite ne compte pas comme un retrecissement)', () => {
-    expect(answerM3(six([1, 1, 1, 1, 1, 1]), six([0.5, 0.5, 0.5, 1, 1, 1]))).toEqual({ id: 'some', k: 3, total: 6 })
+    expect(answerM3(six([1, 1, 1, 1, 1, 1]), six([0.5, 0.5, 0.5, 1, 1, 1]))).toEqual({ id: 'some', k: 3, total: 6, grew: 0, same: 3 })
   })
 
-  it('aucune plus petite : « none », k = 0 ; une largeur plus grande n\'est pas un retrecissement', () => {
-    expect(answerM3(six([1, 1, 1, 1, 1, 1]), six([1, 1, 1, 1, 1, 1]))).toEqual({ id: 'none', k: 0, total: 6 })
-    expect(answerM3(six([1, 1, 1, 1, 1, 1]), six([2, 2, 2, 2, 2, 2]))).toEqual({ id: 'none', k: 0, total: 6 })
+  it('aucune plus petite : « none », k = 0 ; une largeur plus grande n\'est pas un retrecissement mais est comptee a part', () => {
+    expect(answerM3(six([1, 1, 1, 1, 1, 1]), six([1, 1, 1, 1, 1, 1]))).toEqual({ id: 'none', k: 0, total: 6, grew: 0, same: 6 })
+    // Prior decale : les donnees contredisent le prior, les six intervalles s'elargissent (CR-B01 de la revue de la phase 5).
+    expect(answerM3(six([1, 1, 1, 1, 1, 1]), six([2, 2, 2, 2, 2, 2]))).toEqual({ id: 'none', k: 0, total: 6, grew: 6, same: 0 })
+  })
+
+  it('un melange rétréci / élargi / égal : « some », les trois comptes somment a 6', () => {
+    const a = answerM3(six([1, 1, 1, 1, 1, 1]), six([0.5, 0.5, 2, 2, 1, 1]))
+    expect(a).toEqual({ id: 'some', k: 2, total: 6, grew: 2, same: 2 })
+    expect(a.k + a.grew + a.same).toBe(a.total)
   })
 
   it('une largeur non finie est une erreur d\'appel, jamais un verdict', () => {
@@ -1390,11 +1404,31 @@ describe('devinette du module 3 : calculee sur les posteriors de la page (D-16)'
     chooseOption('m3', id)
     expect(checkGuess('m3')).toBe(true)
     expect(tourView.m3.answer?.correct).toBe(id)
-    expect(tourView.m3.answer?.key).toBe(`tour.m3.a.${id}`)
+    expect(tourView.m3.answer?.key).toBe(id !== 'all' && directGrew() > 0 ? `tour.m3.a.${id}.grew` : `tour.m3.a.${id}`)
     expect(guessVerdict('m3')).toBe('match')
     expect(tourView.m3.answer?.params.k).toBe(formatCount(shrunk, 'fr'))
     expect(tourView.m3.answer?.params.total).toBe('6')
     expect(tourView.m3.answer?.params.n).toBe(formatCount(TOUR_M3_HANDS, 'fr'))
+  })
+
+  it('prior decale : si des intervalles s\'elargissent, la justification le dit et ne pretend jamais qu\'ils ne bougent pas', async () => {
+    for (const prior of ['wrong', 'flat', 'spec'] as const) {
+      setLivePrior(prior)
+      await requestPosition(TOUR_M3_HANDS)
+      const shrunk = directShrunk()
+      const grew = directGrew()
+      const id = shrunk === 6 ? 'all' : shrunk === 0 ? 'none' : 'some'
+      const answer = tourView.m3.answer ?? answerFor('m3')!
+      expect(answer.correct, prior).toBe(id)
+      expect(answer.params.grew, prior).toBe(formatCount(grew, 'fr'))
+      if (id === 'all') continue
+      expect(answer.key, prior).toBe(grew > 0 ? `tour.m3.a.${id}.grew` : `tour.m3.a.${id}`)
+      const text = fr[answer.key]
+      if (grew > 0) {
+        expect(text, prior).toContain('{grew}')
+        expect(text, prior).not.toMatch(/ne bouge|pas eu d’occasion d’apprendre/)
+      }
+    }
   })
 
   it('une autre option est « pas celle-la » ; la reponse suit la langue sans changer', async () => {

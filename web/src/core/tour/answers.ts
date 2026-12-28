@@ -54,21 +54,29 @@ export function answerM2(trace: readonly { loglik: number }[]): AnswerM2 {
   return { id: monotone ? 'up' : 'other', first: trace[0]!.loglik, last: trace[trace.length - 1]!.loglik, it: trace.length - 1 }
 }
 
-/** Verdict of the module-3 question: how many of the six parameters have a narrower credible interval after the hands. */
-export type AnswerM3 = { id: 'all' | 'some' | 'none'; k: number; total: number }
+/**
+ * Verdict of the module-3 question: how many of the six parameters have a narrower credible interval after the hands (`k`), how
+ * many have a wider one (`grew`) and how many an equal one (`same`); `k + grew + same = total`.
+ */
+export type AnswerM3 = { id: 'all' | 'some' | 'none'; k: number; total: number; grew: number; same: number }
 
 /**
  * Module 3: from hand 0 to hand n under the learner's prior, do the credible intervals of the six parameters shrink? `w0` and `wn`
  * are the interval widths at the two positions. A parameter shrinks only when its width is strictly smaller: an equal width (a
- * parameter that saw no occasion to learn) does not count. `all` when the six shrink, `none` when none does, `some` otherwise. It
- * receives widths only: it cannot read the hidden card of any hand nor the true CPD of J1. A non-finite width is a caller bug.
+ * parameter that saw no occasion to learn) does not count, and neither does a wider one (data that contradict the prior move the
+ * posterior and can widen it): both are counted apart (`same`, `grew`) so the copy never gives a wrong cause. `all` when the six
+ * shrink, `none` when none does, `some` otherwise. It receives widths only: it cannot read the hidden card of any hand nor the true CPD of J1. A non-finite width is a caller bug.
  */
 export function answerM3(w0: Record<ParamName, number>, wn: Record<ParamName, number>): AnswerM3 {
   let k = 0
+  let grew = 0
+  let same = 0
   for (const p of PARAM_IDS) {
     if (!Number.isFinite(w0[p]) || !Number.isFinite(wn[p])) throw new RangeError(`answerM3 : largeur non finie pour ${p}`)
     if (wn[p] < w0[p]) k += 1
+    else if (wn[p] > w0[p]) grew += 1
+    else same += 1
   }
   const total = PARAM_IDS.length
-  return { id: k === total ? 'all' : k === 0 ? 'none' : 'some', k, total }
+  return { id: k === total ? 'all' : k === 0 ? 'none' : 'some', k, total, grew, same }
 }

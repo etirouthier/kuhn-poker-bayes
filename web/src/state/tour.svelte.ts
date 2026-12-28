@@ -300,12 +300,17 @@ function answerForM3(): TourAnswer | null {
   if (first === null || last === null) return null
   const widths = (r: NonNullable<typeof first>) => Object.fromEntries(PARAM_IDS.map((p) => [p, r.params[p].width])) as Record<(typeof PARAM_IDS)[number], number>
   const a = answerM3(widths(first), widths(last))
+  // Une largeur plus grande n'est pas une largeur egale : quand des intervalles se sont elargis, la justification le dit.
+  const key = a.id !== 'all' && a.grew > 0 ? `tour.m3.a.${a.id}.grew` : `tour.m3.a.${a.id}`
   return {
     correct: a.id,
-    key: `tour.m3.a.${a.id}` as MessageKey,
+    key: key as MessageKey,
     params: {
       get k() {
         return formatCount(a.k, locale.lang)
+      },
+      get grew() {
+        return formatCount(a.grew, locale.lang)
       },
       get total() {
         return formatCount(a.total, locale.lang)

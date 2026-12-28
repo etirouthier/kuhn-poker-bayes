@@ -1143,10 +1143,12 @@ export const fr = {
   'tour.m3.q': 'Le lecteur de l’étape 1 passe de la main 0 à la main {n}. Avec votre prior, que deviennent les intervalles à {level} des six paramètres ?',
   'tour.m3.o.all': 'Les six rétrécissent.',
   'tour.m3.o.some': 'Certains rétrécissent, d’autres non.',
-  'tour.m3.o.none': 'Aucun ne bouge : le prior pèse plus que les mains.',
+  'tour.m3.o.none': 'Aucun ne rétrécit.',
   'tour.m3.a.all': 'Les six intervalles ont rétréci en {n} mains : chaque paramètre a eu des mains où apprendre.',
-  'tour.m3.a.some': '{k} intervalles sur {total} ont rétréci en {n} mains. Un paramètre φ n’apprend que dans une main où J1 a checké puis où J2 a misé : sans cette occasion, son intervalle ne bouge pas.',
-  'tour.m3.a.none': 'Aucun intervalle n’a rétréci en {n} mains : le posterior n’a pas encore eu d’occasion d’apprendre.',
+  'tour.m3.a.some': '{k} intervalles sur {total} ont rétréci en {n} mains. Un paramètre φ n’apprend que dans une main où J1 a checké puis où J2 a misé : sans cette occasion, son intervalle reste égal.',
+  'tour.m3.a.some.grew': '{k} intervalles sur {total} ont rétréci en {n} mains, mais {grew} se sont élargis : les mains contredisaient le prior, donc le posterior s’est déplacé et sa dispersion a augmenté. Un intervalle qui n’a eu aucune occasion d’apprendre, comme un paramètre φ sans main où J1 a checké puis J2 a misé, reste égal.',
+  'tour.m3.a.none': 'Aucun intervalle n’a rétréci en {n} mains : aucun n’a changé de largeur, le posterior n’a pas eu d’occasion d’apprendre.',
+  'tour.m3.a.none.grew': 'Aucun intervalle n’a rétréci en {n} mains : {grew} sur {total} se sont même élargis. Les mains contredisaient le prior, donc le posterior s’est déplacé et sa dispersion a augmenté.',
 }
 
 export type MessageKey = keyof typeof fr

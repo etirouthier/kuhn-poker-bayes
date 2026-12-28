@@ -1119,8 +1119,10 @@ export const en = {
   'tour.m3.q': 'The step 1 player goes from hand 0 to hand {n}. With your prior, what happens to the {level} intervals of the six parameters?',
   'tour.m3.o.all': 'All six shrink.',
   'tour.m3.o.some': 'Some shrink, others do not.',
-  'tour.m3.o.none': 'None moves: the prior weighs more than the hands.',
+  'tour.m3.o.none': 'None shrinks.',
   'tour.m3.a.all': 'All six intervals shrank in {n} hands: every parameter had hands to learn from.',
-  'tour.m3.a.some': '{k} intervals out of {total} shrank in {n} hands. A φ parameter only learns in a hand where P1 checked and then P2 bet: without that chance, its interval does not move.',
-  'tour.m3.a.none': 'No interval shrank in {n} hands: the posterior has not had a chance to learn yet.',
+  'tour.m3.a.some': '{k} intervals out of {total} shrank in {n} hands. A φ parameter only learns in a hand where P1 checked and then P2 bet: without that chance, its interval stays equal.',
+  'tour.m3.a.some.grew': '{k} intervals out of {total} shrank in {n} hands, but {grew} widened: the hands contradicted the prior, so the posterior moved and its spread grew. An interval that had no chance to learn, such as a φ parameter with no hand where P1 checked and then P2 bet, stays equal.',
+  'tour.m3.a.none': 'No interval shrank in {n} hands: none changed width, the posterior has not had a chance to learn.',
+  'tour.m3.a.none.grew': 'No interval shrank in {n} hands: {grew} out of {total} even widened. The hands contradicted the prior, so the posterior moved and its spread grew.',
 } satisfies Record<MessageKey, string> satisfies Record<MessageKey, string>
