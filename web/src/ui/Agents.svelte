@@ -1,22 +1,37 @@
 <script lang="ts">
   /**
    * Section #agents (phase 5, D-04) : les cinq agents d'apprentissage qui jouent J2 sur les memes donnes que l'apprenant.
-   * Ce plan pose la section, ses trois sous-sections (#agents-why, #agents-gain, #agents-moyenne), les cinq regles dans l'ordre
-   * fixe (jamais trie par gain ni par regret) et l'etat vide. Aucun nombre d'agent n'est rendu ici : avant « Reveler J1 », la
-   * section ne montre ni choix, ni valeur, ni gain d'agent (D-06 amende), et les plans suivants n'ecrivent que des nombres
-   * derriere la revelation. Le seul store lu est celui de l'etape 2, en lecture seule, pour savoir si une main a ete jouee.
+   * La section porte ses trois sous-sections (#agents-why, #agents-gain, #agents-moyenne), les cinq regles dans l'ordre fixe
+   * (jamais trie par gain ni par regret) et l'etat vide. Avant « Reveler J1 » (un seul indicateur, `live.revealed`, D-06 amende),
+   * la section ne montre ni choix, ni valeur, ni gain d'agent, ni curseur de main : seulement les regles, les reglages et le
+   * nombre de mains que les agents ont jouees (`agents.hidden.*`). `agentRecords` ne rend rien avant la revelation et ce composant
+   * ne lit les donnees d'un agent que par lui (jamais `.nash`, ni la CPD de J1). Apres la revelation, chaque
+   * carte montre la main, l'action jouee et le gain de la main choisie par le curseur partage (D-02, D-05), ou son arret sur une
+   * erreur sans masquer les quatre autres ; `agents.lag` dit que les agents rattrapent les mains jouees.
    */
-  import { AGENT_IDS, VOI_DEFAULT_HORIZON } from '../core/agents/constants'
+  import { AGENT_IDS } from '../core/agents/constants'
+  import { agentRecords, agents, agentsStatus, shownHand } from '../state/agents.svelte'
+  import { live } from '../state/live.svelte'
   import { cumulativeGains } from '../state/liveplay.svelte'
   import { locale, t } from '../state/locale.svelte'
   import AgentCard from './AgentCard.svelte'
   import { formatCount } from './format'
+  import HandCursor from './HandCursor.svelte'
+  import RevealPanel from './RevealPanel.svelte'
 
   const lang = $derived(locale.lang)
   /** Mains terminees a l'etape 2 (store en lecture seule). */
   const played = $derived(cumulativeGains().hands)
   /** Aucune main jouee : l'etat vide partage `agents.empty.*` (une seule fois, en tete de #agents-why). */
   const empty = $derived(played === 0)
+  /** Vrai apres « Reveler J1 » : seul moment ou un choix, une valeur ou un gain d'agent peut etre rendu. */
+  const revealed = $derived(live.revealed)
+  /** Main montree : celle du curseur partage, sinon la derniere calculee. */
+  const shown = $derived(shownHand())
+  /** Decisions des agents a la main montree ; `null` avant la revelation (acces garde du store) ou sans main calculee. */
+  const rows = $derived(agentRecords(shown))
+  /** Les agents n'ont pas fini de jouer les mains terminees (un nombre de mains : il ne depend d'aucune carte cachee). */
+  const lagging = $derived(played > agents.computed)
 </script>
 
 <section id="agents" aria-labelledby="agents-title">
@@ -36,21 +51,49 @@
         <h4>{t('agents.empty.title')}</h4>
         <p>{t('agents.empty.body')}</p>
       </div>
+    {:else}
+      {#if revealed && agents.computed >= 1}
+        <HandCursor testid="ag-scrub-why" />
+      {/if}
+      {#if lagging}
+        <p class="lag" data-testid="ag-lag">{t('agents.lag', { k: formatCount(agents.computed, lang), n: formatCount(played, lang) })}</p>
+      {/if}
+      {#if !revealed}
+        <div class="masked" data-testid="ag-hidden">
+          <h4>{t('agents.hidden.title')}</h4>
+          <p>{t('agents.hidden.body', { n: formatCount(agents.computed, lang) })}</p>
+        </div>
+      {/if}
     {/if}
     <div class="cards">
       {#each AGENT_IDS as agent (agent)}
-        <AgentCard {agent} horizon={VOI_DEFAULT_HORIZON} />
+        <!-- Un agent arrete sur une erreur le dit dans sa carte, apres la revelation seulement : son arret depend de ce qu'il a observe. -->
+        {@const failed = agents.errors[agent]}
+        <AgentCard
+          {agent}
+          horizon={agents.horizon}
+          record={rows?.[agent] ?? null}
+          error={revealed && failed !== undefined ? failed : null}
+        />
       {/each}
     </div>
   </section>
 
   <section id="agents-gain" class="sub" aria-labelledby="agents-gain-title" data-testid="ag-gain">
     <h3 id="agents-gain-title">{t('agents.gain.title')}</h3>
+    <div class="reveal" data-testid="ag-reveal">
+      {#if !revealed}
+        <p class="hint">{t('agents.reveal.hint')}</p>
+      {/if}
+      <RevealPanel testid="lv-reveal-agents" />
+    </div>
   </section>
 
   <section id="agents-moyenne" class="sub" aria-labelledby="agents-avg-title" data-testid="ag-avg">
     <h3 id="agents-avg-title">{t('agents.avg.title')}</h3>
   </section>
+
+  <p class="visually-hidden" role="status" aria-live="polite" data-testid="ag-status">{agentsStatus.text}</p>
 </section>
 
 <style>
@@ -112,6 +155,35 @@
     line-height: var(--lh-body);
   }
   .empty p {
+    margin: 0;
+  }
+  .masked {
+    margin-bottom: var(--space-md);
+    padding: var(--space-md);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-card);
+    background: var(--panel);
+  }
+  .masked h4 {
+    margin: 0 0 var(--space-xs);
+    font-size: var(--size-body);
+    font-weight: var(--weight-semibold);
+    line-height: var(--lh-body);
+  }
+  .masked p,
+  .lag,
+  .hint {
+    margin: 0 0 var(--space-md);
+  }
+  .visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .masked p {
     margin: 0;
   }
   .cards {
