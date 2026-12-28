@@ -18,7 +18,7 @@ import { CARDS, kuhnNetwork, NASH_P2, type Card } from '../core/kuhn/network'
 import type { Cursors, ProfileName } from '../core/kuhn/presets'
 import { RationalField } from '../core/num/field'
 import { Rational } from '../core/num/rational'
-import { answerM1 } from '../core/tour/answers'
+import { answerM1, answerM2 } from '../core/tour/answers'
 import {
   TOUR_M1_CONTEXT,
   TOUR_OPTIONS,
@@ -28,6 +28,22 @@ import {
   type TourStep,
 } from '../core/tour/steps'
 import type { MessageKey } from '../i18n/fr'
+import { formatCount, formatFloat } from '../ui/format'
+import {
+  HIST_PAGE_SIZE,
+  estSituationKey,
+  estView,
+  estimation,
+  filteredHands,
+  hiddenHands,
+  histPage,
+  histPageCount,
+  selectHand,
+  setHistFilter,
+  setHistPage,
+  setReveal,
+  type HistFilter,
+} from './estimation.svelte'
 import { locale, t } from './locale.svelte'
 import {
   DEFAULT_ALPHA_K,
@@ -80,6 +96,12 @@ export type TourAnswer = {
 /** Reglage de la page du module 1 : la carte de J2, le coup de J1 et le profil de J1 (alpha, curseurs). Copie profonde. */
 export type M1Setting = { c2: Card; a1: 'mise' | 'check'; profile: ProfileName; alphaK: number; cursors: Cursors }
 
+/**
+ * Reglage de la page du module 2 que la visite touche (D-18) : la donne de l'etape E (`null` = la premiere donne cachee, le
+ * defaut du module), le filtre et la page de l'historique, l'interrupteur « vraie carte ». Copie par valeur.
+ */
+export type M2Setting = { selected: number | null; filter: HistFilter; page: number; reveal: boolean }
+
 /** Etat d'une visite : ouverte ou repliee, etape courante (0 = premiere), devinette de l'etape et reglage de la page. */
 export type TourViewState = {
   open: boolean
@@ -93,6 +115,9 @@ export type TourViewState = {
   saved: M1Setting | null
   /** Reglage que la preparation a pose : `restoreTour` ne touche un champ que s'il vaut encore cette valeur. */
   prepared: M1Setting | null
+  /** Pendants du module 2 de `saved` et `prepared` (le reglage de la page n'a pas la meme forme). */
+  savedM2: M2Setting | null
+  preparedM2: M2Setting | null
   /** La page a deja ete preparee pendant cette ouverture : la visite ne la regle qu'une fois. */
   prepDone: boolean
 }
@@ -108,6 +133,8 @@ function initialView(m: TourModule): TourViewState {
     situation: '',
     saved: null,
     prepared: null,
+    savedM2: null,
+    preparedM2: null,
     prepDone: false,
   }
 }
@@ -213,16 +240,48 @@ export function questionRefs(m: TourModule): Record<string, MessageKey> {
  * pour une mise de J1 : le coup observe n'en fait pas partie.
  */
 function situationKey(m: TourModule): string {
+  // Module 2 : la reponse porte sur la trace EM de l'historique ; tout ce qui change l'historique la rend perimee.
+  if (m === 'm2') return estSituationKey()
   if (m !== 'm1') return ''
   return `${scenario.c2}|${scenario.profile}|${JSON.stringify(scenario.cursors)}`
 }
 
 /**
+ * Module 2 (D-16) : la reponse vient de la trace de log-vraisemblance de l'EM de la page, rien d'autre (`answerM2` ne recoit
+ * pas les mains, donc jamais une carte cachee). Bonne option `up` si la trace ne baisse jamais ET que l'EM a abouti ; sinon aucune
+ * option n'est donnee pour juste. Les nombres sont rendus au moment de l'affichage (accesseurs), dans la langue du lecteur.
+ */
+function answerForM2(): TourAnswer | null {
+  const run = estimation().em
+  if (run.trace.length === 0) return null
+  const a = answerM2(run.trace)
+  const up = a.id === 'up' && run.status === 'ok'
+  return {
+    correct: up ? 'up' : null,
+    key: up ? 'tour.m2.a.up' : 'tour.m2.a.other',
+    params: {
+      get first() {
+        return formatFloat(a.first, 2, locale.lang)
+      },
+      get last() {
+        return formatFloat(a.last, 2, locale.lang)
+      },
+      get it() {
+        return formatCount(a.it, locale.lang)
+      },
+    },
+    refs: {},
+    rationals: {},
+  }
+}
+
+/**
  * La reponse du module sur la page telle qu'elle est maintenant. Module 1 : la table de Bayes exacte, construite comme
  * `Calculator.svelte` (J1 selon les curseurs du scenario, J2 Nash), pour la mise de J1 que la question nomme.
- * Les modules 2 et 3 ont leur reponse dans leurs plans (05-06, 05-08) : `null` ici.
+ * Module 2 : la trace EM de la page (`answerForM2`). Le module 3 a sa reponse dans son plan (05-08) : `null` ici.
  */
 function answerFor(m: TourModule): TourAnswer | null {
+  if (m === 'm2') return answerForM2()
   if (m !== 'm1') return null
   const [c1a, c1b] = otherCards()
   const net = kuhnNetwork(RationalField, currentP1(), NASH_P2)
@@ -318,16 +377,54 @@ function sameCursors(a: Cursors, b: Cursors): boolean {
 
 /** La liste des changements que la preparation annonce (`tour.prep.notice`), construite par le code ; vide si le module ne regle rien. */
 export function prepareChanges(m: TourModule): string {
+  if (m === 'm2') {
+    // Sans donne a carte cachee dans l'historique, la visite ne regle rien et n'annonce rien.
+    const first = hiddenHands()[0]
+    return first === undefined ? '' : t('tour.prep.m2', { deal: formatCount(first.n, locale.lang) })
+  }
   if (m !== 'm1') return ''
   return t('tour.prep.m1', { c2: t(`card.${TOUR_M1_CONTEXT.c2}.name`), a1: t(`action.${TOUR_M1_CONTEXT.a1}`) })
 }
 
+/** Vrai quand la visite a memorise un reglage de l'apprenant a rendre (le bouton « Retablir » est alors propose). */
+export function hasSavedSetting(m: TourModule): boolean {
+  if (m === 'm2') return tourView.m2.savedM2 !== null
+  return tourView[m].saved !== null
+}
+
+/** Reglage actuel de la page du module 2 : `selected` n'est connu que pour la situation courante (sinon le defaut). */
+function currentM2Setting(): M2Setting {
+  const fresh = estView.key === estSituationKey()
+  return { selected: fresh ? estView.selected : null, filter: estView.filter, page: histPage(), reveal: estView.reveal }
+}
+
+/**
+ * Module 2 (D-18) : la page affiche la premiere donne a carte de J1 cachee, avec l'interrupteur « vraie carte » desactive (T-05-14),
+ * dans la liste de l'historique (filtre « cartes montrees » levé, page de la donne). Memorise le reglage d'avant. Sans donne cachee :
+ * ne regle rien, ne memorise rien.
+ */
+function prepareM2(): boolean {
+  const first = hiddenHands()[0]
+  if (first === undefined) return false
+  const view = tourView.m2
+  view.savedM2 = currentM2Setting()
+  setReveal(false)
+  selectHand(first.n)
+  // La donne cachee doit figurer dans la liste affichee : le filtre « montrees » l'exclut, une autre page la masque.
+  if (estView.filter === 'shown') setHistFilter('all')
+  const index = filteredHands().findIndex((h) => h.n === first.n)
+  if (index >= 0) setHistPage(Math.min(Math.floor(index / HIST_PAGE_SIZE) + 1, histPageCount()))
+  view.preparedM2 = currentM2Setting()
+  return true
+}
+
 /**
  * Prepare la page pour l'etape qui le demande : memorise le reglage de l'apprenant, puis regle par les fonctions publiques du
- * scenario. Module 1 : J2 tient la Dame, J1 a mise, J1 suit Nash au alpha d'ouverture. Les modules 2 et 3 ont leur preparation
- * dans leurs plans (05-06, 05-08). Faux quand le module ne regle rien.
+ * scenario. Module 1 : J2 tient la Dame, J1 a mise, J1 suit Nash au alpha d'ouverture. Module 2 : une donne a carte cachee
+ * (`prepareM2`). Le module 3 a sa preparation dans son plan (05-08). Faux quand le module ne regle rien.
  */
 export function prepareTour(m: TourModule): boolean {
+  if (m === 'm2') return prepareM2()
   if (m !== 'm1') return false
   const view = tourView.m1
   view.saved = copySetting()
@@ -354,6 +451,8 @@ export function enterStep(m: TourModule): boolean {
 function forgetPreparation(m: TourModule): void {
   tourView[m].saved = null
   tourView[m].prepared = null
+  tourView[m].savedM2 = null
+  tourView[m].preparedM2 = null
   tourView[m].prepDone = false
 }
 
@@ -368,10 +467,33 @@ function restoreProfile(saved: M1Setting): void {
 }
 
 /**
+ * Retablissement du module 2, champ par champ : un champ n'est rendu que s'il vaut encore ce que la preparation avait pose
+ * (ce que l'apprenant a change depuis est a lui). Les comparaisons sont faites avant toute ecriture : changer le filtre remet la
+ * page a 1. La donne `null` (defaut) n'est pas reecrite : le defaut affiche la meme premiere donne cachee.
+ */
+function restoreM2(): void {
+  const { savedM2: saved, preparedM2: prepared } = tourView.m2
+  if (saved === null || prepared === null) return
+  const now = currentM2Setting()
+  const sameSelected = now.selected === prepared.selected
+  const sameFilter = now.filter === prepared.filter
+  const samePage = now.page === prepared.page
+  const sameReveal = now.reveal === prepared.reveal
+  if (sameSelected && saved.selected !== null && saved.selected !== prepared.selected) selectHand(saved.selected)
+  if (sameFilter && saved.filter !== prepared.filter) setHistFilter(saved.filter)
+  if (sameFilter && samePage && histPage() !== saved.page) setHistPage(Math.min(saved.page, histPageCount()))
+  if (sameReveal) setReveal(saved.reveal)
+  tourView.m2.savedM2 = null
+  tourView.m2.preparedM2 = null
+  tourStatus.m2 = t('tour.prep.restored')
+}
+
+/**
  * « Retablir mon reglage » : remet chaque champ memorise, mais seulement s'il vaut encore la valeur que la preparation avait posee
  * (ce que l'apprenant a change depuis est a lui). Le profil de J1 est un seul champ : profil et curseurs doivent etre intacts.
  */
 export function restoreTour(m: TourModule): void {
+  if (m === 'm2') return restoreM2()
   const { saved, prepared } = tourView[m]
   if (m !== 'm1' || saved === null || prepared === null) return
   const sameC2 = scenario.c2 === prepared.c2

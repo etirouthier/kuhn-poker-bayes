@@ -18,6 +18,7 @@
     dropStaleGuess,
     enterStep,
     finishTour,
+    hasSavedSetting,
     markSeen,
     nextStep,
     prepareChanges,
@@ -43,7 +44,8 @@
   const target = $derived(targetId(step.target))
   const locked = $derived(tourLocked(module))
   /** L'etape qui regle la page annonce la liste des changements avant (D-18) ; une partie en cours ne regle rien. */
-  const announcesPrep = $derived(step.prepares && !locked)
+  // Module 2 sans donne a carte cachee : rien n'est regle, donc rien n'est annonce (la liste des changements est vide).
+  const announcesPrep = $derived(step.prepares && !locked && prepareChanges(module) !== '')
   // Les noms de cartes de la question : ceux de la reponse calculee quand elle existe (la question ne change pas sous les yeux
   // de l'apprenant), sinon ceux de la page.
   const questionParams = $derived(
@@ -175,7 +177,7 @@
         <button type="button" class="ctl primary" data-testid="tour-next-{module}" onclick={onNext}>
           {t(isLast ? 'tour.finish' : 'tour.next')}
         </button>
-        {#if view.saved !== null}
+        {#if hasSavedSetting(module)}
           <button type="button" class="ctl" data-testid="tour-restore-{module}" onclick={() => restoreTour(module)}>
             {t('tour.prep.restore')}
           </button>

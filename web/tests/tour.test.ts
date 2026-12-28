@@ -5,10 +5,27 @@ import { kuhnNetwork, NASH_P2 } from '../src/core/kuhn/network'
 import { nashCursors, toP1Cpd, type Cursors } from '../src/core/kuhn/presets'
 import { RationalField } from '../src/core/num/field'
 import { Rational } from '../src/core/num/rational'
-import { answerM1 } from '../src/core/tour/answers'
+import { answerM1, answerM2 } from '../src/core/tour/answers'
 import { TOUR_MODULES, TOUR_OPTIONS, TOUR_STEPS, tourStorageKey } from '../src/core/tour/steps'
 import { en } from '../src/i18n/en'
 import { fr } from '../src/i18n/fr'
+import {
+  est,
+  estView,
+  estimation,
+  filteredHands,
+  hiddenHands,
+  histPage,
+  resetEstimation,
+  selectHand,
+  selectedHand,
+  setEstJ1Cursor,
+  setEstP2Cursor,
+  setEstSeed,
+  setHistFilter,
+  setHistPage,
+  setReveal,
+} from '../src/state/estimation.svelte'
 import { setLocale } from '../src/state/locale.svelte'
 import { DEFAULT_ALPHA_K, scenario, selectProfile, setA1, setAlpha, setCursor } from '../src/state/scenario.svelte'
 import {
@@ -35,6 +52,21 @@ import {
 import App from '../src/App.svelte'
 import Calculator from '../src/ui/Calculator.svelte'
 import GuidedTour from '../src/ui/GuidedTour.svelte'
+import { formatCount, formatFloat } from '../src/ui/format'
+
+// Trace EM truquee, pour verifier la reponse du module 2 sur une trace qui baisserait (T-05-15) : le reste du store est l'original.
+const doctored = vi.hoisted(() => ({ trace: null as { k: number; loglik: number }[] | null }))
+vi.mock('../src/state/estimation.svelte', async (importOriginal) => {
+  const real = await importOriginal<typeof import('../src/state/estimation.svelte')>()
+  return {
+    ...real,
+    estimation: () => {
+      const result = real.estimation()
+      if (doctored.trace === null) return result
+      return { ...result, em: { ...result.em, trace: doctored.trace.map((s) => ({ ...result.em.trace[0]!, ...s })) } }
+    },
+  }
+})
 
 // Visites guidees (WEB-09) : memoire « vue » gardee (D-17, T-05-08), navigation, annonce, encart du module 1.
 // Le stockage du navigateur est simule : l'environnement de test est node, sans `window` ni `localStorage`.
@@ -81,9 +113,13 @@ function resetTours() {
     tourView[m].answer = null
     tourView[m].saved = null
     tourView[m].prepared = null
+    tourView[m].savedM2 = null
+    tourView[m].preparedM2 = null
     tourView[m].prepDone = false
     tourStatus[m] = ''
   }
+  doctored.trace = null
+  resetEstimation()
   scenario.alphaK = 2
   scenario.display = 'fraction'
   scenario.c2 = 'D'
@@ -761,5 +797,346 @@ describe('encart : annonce de la preparation et bouton de retablissement (rendu 
     prepareTour('m1')
     tourView.m1.step = 2
     expect(html()).toMatch(/<button[^>]*data-testid="tour-restore-m1"/)
+  })
+})
+
+// ---- Module 2 : visite de l'estimation et de l'EM (05-06, D-15 a D-18) ----
+
+/** Reglage de l'apprenant avant la visite du module 2 : filtre « montrees », page 2, interrupteur « vraie carte » actif. */
+function learnerSettingM2(): void {
+  setReveal(true)
+  setHistFilter('shown')
+  setHistPage(2)
+}
+
+/** Un historique ou J2 suit toujours et J1 suit toujours : tout va a l'abattage, aucune carte cachee. */
+function noHiddenHands(): void {
+  for (const card of ['V', 'D', 'R'] as const) {
+    setEstP2Cursor('call', card, 12)
+    setEstJ1Cursor('call', card, 12)
+  }
+}
+
+describe('answerM2 : la reponse vient de la trace de log-vraisemblance (T-05-15)', () => {
+  it('sur la trace EM de l\'historique par defaut : « elle ne baisse jamais », premiere et derniere valeur, nombre d\'iterations', () => {
+    const trace = estimation().em.trace
+    const a = answerM2(trace)
+    expect(a.id).toBe('up')
+    expect(a.first).toBe(trace[0]!.loglik)
+    expect(a.last).toBe(trace[trace.length - 1]!.loglik)
+    expect(a.it).toBe(trace.length - 1)
+    expect(a.it).toBeGreaterThan(0)
+  })
+
+  it('une trace qui baisse : « autre », aucune option ne sera donnee pour juste', () => {
+    expect(answerM2([{ loglik: -10 }, { loglik: -9 }, { loglik: -9.5 }]).id).toBe('other')
+  })
+
+  it('une baisse sous la tolerance relative (bruit flottant) n\'est pas une baisse ; nettement au-dessus, si', () => {
+    expect(answerM2([{ loglik: -500 }, { loglik: -500 - 1e-12 }]).id).toBe('up')
+    expect(answerM2([{ loglik: -500 }, { loglik: -500 - 1e-3 }]).id).toBe('other')
+  })
+
+  it('une trace plate ou d\'un seul point : « elle ne baisse jamais », zero iteration', () => {
+    expect(answerM2([{ loglik: -3 }, { loglik: -3 }]).id).toBe('up')
+    expect(answerM2([{ loglik: -3 }])).toEqual({ id: 'up', first: -3, last: -3, it: 0 })
+  })
+
+  it('une valeur non finie n\'est jamais une bonne reponse ; une trace vide est une erreur d\'appel', () => {
+    expect(answerM2([{ loglik: -3 }, { loglik: Number.NaN }]).id).toBe('other')
+    expect(() => answerM2([])).toThrow(RangeError)
+  })
+
+  it('les distracteurs sont faux sur l\'etat prepare et sur d\'autres graines : ni « baisse », ni « zigzag », ni « depend de la graine »', () => {
+    for (const seed of [est.seed, 1, 7]) {
+      setEstSeed(seed)
+      const trace = estimation().em.trace
+      for (let k = 0; k + 1 < trace.length; k++) {
+        expect(trace[k + 1]!.loglik, `graine ${seed}, iteration ${k + 1}`).toBeGreaterThanOrEqual(trace[k]!.loglik - 1e-9)
+      }
+      expect(answerM2(trace).id, `graine ${seed}`).toBe('up')
+    }
+  })
+})
+
+describe('devinette du module 2 : le store la calcule sur la trace EM de la page', () => {
+  it('trace monotone : « up » est juste, justification avec premiere et derniere valeur et iterations', () => {
+    const trace = estimation().em.trace
+    chooseOption('m2', 'up')
+    expect(checkGuess('m2')).toBe(true)
+    const answer = tourView.m2.answer!
+    expect(answer.correct).toBe('up')
+    expect(answer.key).toBe('tour.m2.a.up')
+    expect(answer.params.first).toBe(formatFloat(trace[0]!.loglik, 2, 'fr'))
+    expect(answer.params.last).toBe(formatFloat(trace[trace.length - 1]!.loglik, 2, 'fr'))
+    expect(answer.params.it).toBe(formatCount(trace.length - 1, 'fr'))
+    expect(guessVerdict('m2')).toBe('match')
+  })
+
+  it('une mauvaise option : « pas celle-la », la bonne reste « up »', () => {
+    chooseOption('m2', 'zigzag')
+    checkGuess('m2')
+    expect(guessVerdict('m2')).toBe('miss')
+    expect(tourView.m2.answer!.correct).toBe('up')
+  })
+
+  it('les nombres suivent la langue sans perdre la reponse (separateur decimal)', () => {
+    const trace = estimation().em.trace
+    chooseOption('m2', 'up')
+    checkGuess('m2')
+    setLocale('en')
+    expect(tourView.m2.answer!.params.first).toBe(formatFloat(trace[0]!.loglik, 2, 'en'))
+    expect(tourView.m2.answer!.params.first).toContain('.')
+    expect(tourView.m2.answer!.params.first).not.toContain(',')
+  })
+
+  it('trace qui baisserait (trace truquee) : aucune option n\'est juste, « autre » est affichee, jamais un verdict', () => {
+    doctored.trace = [
+      { k: 0, loglik: -10 },
+      { k: 1, loglik: -9 },
+      { k: 2, loglik: -9.5 },
+    ]
+    chooseOption('m2', 'up')
+    expect(checkGuess('m2')).toBe(true)
+    const answer = tourView.m2.answer!
+    expect(answer.correct).toBeNull()
+    expect(answer.key).toBe('tour.m2.a.other')
+    expect(guessVerdict('m2')).toBeNull()
+    expect(answer.params.first).toBe(formatFloat(-10, 2, 'fr'))
+    expect(answer.params.last).toBe(formatFloat(-9.5, 2, 'fr'))
+    expect(answer.params.it).toBe('2')
+  })
+
+  it('la reponse devient perimee quand l\'historique change (autre graine) : retiree, le choix est garde', () => {
+    chooseOption('m2', 'up')
+    checkGuess('m2')
+    expect(guessStale('m2')).toBe(false)
+    setEstSeed(est.seed + 1)
+    expect(guessStale('m2')).toBe(true)
+    dropStaleGuess('m2')
+    expect(tourView.m2.checked).toBe(false)
+    expect(tourView.m2.choice).toBe('up')
+  })
+
+  it('un changement de filtre ou de revelation ne perime pas la reponse', () => {
+    chooseOption('m2', 'up')
+    checkGuess('m2')
+    setReveal(true)
+    setHistFilter('hidden')
+    expect(guessStale('m2')).toBe(false)
+  })
+
+  it('la visite du module 2 n\'est jamais verrouillee par une partie', () => {
+    expect(tourLocked('m2')).toBe(false)
+  })
+
+  it('la reponse ne contient que des nombres de la trace : aucune carte, aucun exact', () => {
+    chooseOption('m2', 'up')
+    checkGuess('m2')
+    const answer = tourView.m2.answer!
+    expect(answer.rationals).toEqual({})
+    expect(answer.refs).toEqual({})
+    expect(Object.keys(answer.params).sort()).toEqual(['first', 'it', 'last'])
+  })
+})
+
+describe('preparation du module 2 : une donne a carte cachee, revelation desactivee (D-18, T-05-14)', () => {
+  it('prepareTour(m2) affiche la premiere donne cachee et desactive « vraie carte »', () => {
+    setReveal(true)
+    expect(prepareTour('m2')).toBe(true)
+    const first = hiddenHands()[0]!
+    expect(selectedHand()!.n).toBe(first.n)
+    expect(selectedHand()!.revealed).toBe(false)
+    expect(estView.reveal).toBe(false)
+  })
+
+  it('le reglage anterieur est memorise : donne, filtre, page, revelation', () => {
+    selectHand(5)
+    learnerSettingM2()
+    prepareTour('m2')
+    expect(tourView.m2.savedM2).toEqual({ selected: 5, filter: 'shown', page: 2, reveal: true })
+    expect(tourView.m2.preparedM2!.reveal).toBe(false)
+    expect(tourView.m2.preparedM2!.selected).toBe(hiddenHands()[0]!.n)
+  })
+
+  it('la donne cachee figure dans la liste affichee : le filtre « montrees » est leve, la page est celle de la donne', () => {
+    learnerSettingM2()
+    prepareTour('m2')
+    const first = hiddenHands()[0]!
+    expect(estView.filter).toBe('all')
+    const rows = filteredHands().slice((histPage() - 1) * 25, histPage() * 25)
+    expect(rows.some((h) => h.n === first.n)).toBe(true)
+  })
+
+  it('le filtre « cachees » est garde : la donne y figure deja', () => {
+    setHistFilter('hidden')
+    prepareTour('m2')
+    expect(estView.filter).toBe('hidden')
+    expect(histPage()).toBe(1)
+  })
+
+  it('restoreTour(m2) rend la donne, le filtre, la page et la revelation d\'avant, et l\'annonce', () => {
+    selectHand(5)
+    learnerSettingM2()
+    prepareTour('m2')
+    restoreTour('m2')
+    expect(selectedHand()!.n).toBe(5)
+    expect(estView.filter).toBe('shown')
+    expect(histPage()).toBe(2)
+    expect(estView.reveal).toBe(true)
+    expect(tourStatus.m2).toBe(fr['tour.prep.restored'])
+    expect(tourView.m2.savedM2).toBeNull()
+    expect(tourView.m2.preparedM2).toBeNull()
+  })
+
+  it('sans donne choisie avant la visite, la donne par defaut est la meme premiere donne cachee : rien de casse', () => {
+    const before = selectedHand()!.n
+    prepareTour('m2')
+    restoreTour('m2')
+    expect(selectedHand()!.n).toBe(before)
+    expect(estView.reveal).toBe(false)
+  })
+
+  it('un champ que l\'apprenant a change depuis la preparation reste a lui', () => {
+    selectHand(5)
+    learnerSettingM2()
+    prepareTour('m2')
+    setReveal(true)
+    selectHand(9)
+    restoreTour('m2')
+    expect(estView.reveal).toBe(true)
+    expect(selectedHand()!.n).toBe(9)
+    expect(estView.filter).toBe('shown')
+    expect(histPage()).toBe(2)
+  })
+
+  it('si l\'apprenant change le filtre depuis la preparation, ni le filtre ni la page ne sont ecrases', () => {
+    learnerSettingM2()
+    prepareTour('m2')
+    setHistFilter('hidden')
+    restoreTour('m2')
+    expect(estView.filter).toBe('hidden')
+    expect(estView.reveal).toBe(true)
+  })
+
+  it('si l\'historique change (autre graine), la donne de l\'ancienne situation n\'est pas reecrite', () => {
+    selectHand(5)
+    learnerSettingM2()
+    prepareTour('m2')
+    setEstSeed(est.seed + 1)
+    restoreTour('m2')
+    expect(selectedHand()!.n).toBe(hiddenHands()[0]!.n)
+    expect(estView.reveal).toBe(true)
+  })
+
+  it('sans reglage memorise, restoreTour(m2) ne change rien et n\'annonce rien', () => {
+    setReveal(true)
+    restoreTour('m2')
+    expect(estView.reveal).toBe(true)
+    expect(tourStatus.m2).toBe('')
+  })
+
+  it('un historique sans aucune main cachee : rien n\'est regle, rien n\'est memorise', () => {
+    noHiddenHands()
+    expect(hiddenHands()).toHaveLength(0)
+    setReveal(true)
+    expect(prepareTour('m2')).toBe(false)
+    expect(tourView.m2.savedM2).toBeNull()
+    expect(estView.reveal).toBe(true)
+    expect(enterStep('m2')).toBe(false)
+  })
+
+  it('enterStep(m2) prepare une seule fois par ouverture, a l\'etape 1 seulement', () => {
+    setReveal(true)
+    tourView.m2.step = 1
+    expect(enterStep('m2')).toBe(false)
+    tourView.m2.step = 0
+    expect(enterStep('m2')).toBe(true)
+    expect(estView.reveal).toBe(false)
+    setReveal(true)
+    expect(enterStep('m2')).toBe(false)
+    expect(estView.reveal).toBe(true)
+  })
+
+  it('replier la visite oublie le reglage memorise : la page reste telle quelle', () => {
+    learnerSettingM2()
+    enterStep('m2')
+    closeTour('m2')
+    expect(tourView.m2.savedM2).toBeNull()
+    expect(tourView.m2.preparedM2).toBeNull()
+    expect(estView.reveal).toBe(false)
+  })
+
+  it('les modules 1 et 2 ne se melangent pas : preparer l\'un ne touche pas le reglage de l\'autre', () => {
+    scenario.c2 = 'V'
+    prepareTour('m2')
+    expect(scenario.c2).toBe('V')
+    expect(tourView.m1.saved).toBeNull()
+    prepareTour('m1')
+    expect(tourView.m2.savedM2).not.toBeNull()
+  })
+})
+
+describe('encart du module 2 (rendu serveur)', () => {
+  const html = (): string => render(GuidedTour, { props: { module: 'm2' } }).body
+
+  it('quatre etapes dans l\'ordre fixe : historique, panneau de l\'etape E, courbe (question), table de comparaison', () => {
+    expect(TOUR_STEPS.m2.map((s) => (s.target.kind === 'tour' ? s.target.value : s.target.id))).toEqual([
+      'history',
+      'est-etape-e',
+      'emcurve',
+      'compare',
+    ])
+    expect(TOUR_STEPS.m2.map((s) => s.question)).toEqual([false, false, true, false])
+    expect(TOUR_STEPS.m2.map((s) => s.prepares)).toEqual([true, false, false, false])
+  })
+
+  it('l\'etape 1 annonce la preparation avec le numero de la donne', () => {
+    const out = html()
+    const deal = formatCount(hiddenHands()[0]!.n, 'fr')
+    expect(out).toContain('data-testid="tour-prep-notice-m2"')
+    expect(out).toContain(fr['tour.prep.m2'].replace('{deal}', deal))
+  })
+
+  it('l\'annonce suit la langue', () => {
+    setLocale('en')
+    expect(html()).toContain(en['tour.prep.m2'].replace('{deal}', formatCount(hiddenHands()[0]!.n, 'en')))
+  })
+
+  it('sans donne cachee dans l\'historique : aucune annonce de preparation', () => {
+    noHiddenHands()
+    expect(html()).not.toContain('data-testid="tour-prep-notice-m2"')
+  })
+
+  it('« Retablir mon reglage » : absent tant que rien n\'est memorise, present ensuite', () => {
+    expect(html()).not.toContain('data-testid="tour-restore-m2"')
+    learnerSettingM2()
+    prepareTour('m2')
+    expect(html()).toMatch(/<button[^>]*data-testid="tour-restore-m2"/)
+  })
+
+  it('l\'etape 3 est la devinette : quatre options dans l\'ordre fixe, aucune cochee, calcul non montre', () => {
+    tourView.m2.step = 2
+    const out = html()
+    let from = -1
+    for (const id of TOUR_OPTIONS.m2) {
+      const at = out.indexOf(`data-testid="tour-option-m2-${id}"`)
+      expect(at, `option ${id}`).toBeGreaterThan(from)
+      from = at
+    }
+    expect(out).not.toMatch(/<input[^>]*checked/)
+    expect(out).not.toContain('data-testid="tour-guess-answer-m2"')
+  })
+
+  it('apres le calcul : la justification cite la premiere et la derniere valeur et le nombre d\'iterations de la trace', () => {
+    const trace = estimation().em.trace
+    tourView.m2.step = 2
+    chooseOption('m2', 'up')
+    checkGuess('m2')
+    const out = html()
+    expect(out).toContain('data-testid="tour-guess-answer-m2"')
+    expect(out).toContain(formatFloat(trace[0]!.loglik, 2, 'fr'))
+    expect(out).toContain(formatFloat(trace[trace.length - 1]!.loglik, 2, 'fr'))
+    expect(out).toContain('data-testid="tour-right-m2-up"')
   })
 })

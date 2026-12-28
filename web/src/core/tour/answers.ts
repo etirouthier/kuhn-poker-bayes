@@ -1,7 +1,7 @@
 /**
  * Answers of the tour questions (WEB-09, D-16), computed from the exact numbers of the engine on the prepared page, never
  * written down by hand. Pure module: no browser API, no import of state, ui or i18n, and no access to the hidden card of J1
- * (the module-1 question has none). Module 2 and module 3 answers come with their own plans.
+ * (the module-1 question has none). The module-3 answer comes with its own plan.
  */
 import type { BayesTableResult } from '../kuhn/calculator'
 import type { Card } from '../kuhn/network'
@@ -26,4 +26,27 @@ export function answerM1(table: BayesTableResult<Rational>, c1a: Card, c1b: Card
   const posterior = table.rows.find((r) => r.card === c1b)!.posterior
   const order = posterior.cmp(rowB.prior)
   return { id: order > 0 ? 'up' : order < 0 ? 'down' : 'same', prior: rowB.prior, post: posterior }
+}
+
+/** Relative tolerance under which a log-likelihood decrease is floating-point noise, not a decrease. */
+export const EM_MONOTONE_TOL = 1e-9
+
+/** Verdict of the module-2 question and the numbers that justify it: first and last log-likelihood, number of iterations. */
+export type AnswerM2 = { id: 'up' | 'other'; first: number; last: number; it: number }
+
+/**
+ * Module 2: what becomes of the observed log-likelihood along the EM iterations? EM never lowers it (the EM theorem), so the
+ * answer is `up` when no step of the trace lowers it beyond the tolerance; otherwise `other`, and no option is marked right
+ * (a trace that decreased would contradict the lesson, so the page does not assert it). It receives the log-likelihood trace
+ * only: it cannot read the hidden card of any hand. An empty trace is a caller bug and throws.
+ */
+export function answerM2(trace: readonly { loglik: number }[]): AnswerM2 {
+  if (trace.length === 0) throw new RangeError('answerM2 : trace vide')
+  let monotone = true
+  for (let k = 0; k < trace.length; k++) {
+    const cur = trace[k]!.loglik
+    if (!Number.isFinite(cur)) monotone = false
+    if (k + 1 < trace.length && trace[k + 1]!.loglik < cur - EM_MONOTONE_TOL * Math.max(1, Math.abs(cur))) monotone = false
+  }
+  return { id: monotone ? 'up' : 'other', first: trace[0]!.loglik, last: trace[trace.length - 1]!.loglik, it: trace.length - 1 }
 }
