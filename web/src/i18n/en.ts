@@ -1031,6 +1031,7 @@ export const en = {
   'agents.legend.ci': 'uncertainty on the average: {level} interval (dark band, solid edges)',
   'agents.legend.you': 'your game (thick line, discs)',
   'agents.avg.caveat': 'Your curve comes from your P1; the bands come from other P1s. Comparing it with the band tells whether your game resembles the average, not which agent is stronger.',
+  'agents.avg.ci.floored': 'The Student interval is an approximation: for regret, its lower bound went below 0 and is floored at 0 in the table and the curves, because a mean regret cannot be negative.',
   'agents.avg.band.note': 'An average that differs between agents does not mean the gap exists on every P1: the light band shows the spread.',
   'agents.avg.prior.spec': 'Prior and generating law coincide: the agents start with the right belief.',
   'agents.avg.prior.other': 'This prior is not the law that draws the P1s: the average shows what this gap costs the agents.',

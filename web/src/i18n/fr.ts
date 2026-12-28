@@ -1055,6 +1055,7 @@ export const fr = {
   'agents.legend.ci': 'incertitude sur la moyenne : intervalle à {level} (bande foncée, bords pleins)',
   'agents.legend.you': 'votre partie (trait épais, disques)',
   'agents.avg.caveat': 'Votre courbe vient de votre J1 ; les bandes viennent d’autres J1. La comparer à la bande dit si votre partie ressemble à la moyenne, pas quel agent est le plus fort.',
+  'agents.avg.ci.floored': 'L’intervalle de Student est une approximation : pour le regret, sa borne basse est descendue sous 0 et elle est ramenée à 0 dans le tableau et les courbes, car un regret moyen ne peut pas être négatif.',
   'agents.avg.band.note': 'Une moyenne qui se distingue d’un agent à l’autre ne veut pas dire que cet écart existe sur chaque J1 : la bande claire montre la dispersion.',
   'agents.avg.prior.spec': 'Prior et loi de génération coïncident : les agents partent avec la bonne croyance.',
   'agents.avg.prior.other': 'Ce prior n’est pas la loi qui tire les J1 : la moyenne montre ce que cet écart coûte aux agents.',

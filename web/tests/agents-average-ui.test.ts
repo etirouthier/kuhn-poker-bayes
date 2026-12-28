@@ -315,12 +315,14 @@ describe('AverageBand : cinq petits multiples, deux bandes distinctes, meme eche
     const [lo, hi] = averageDomain(result, 'gain', [100, -100])
     expect(lo).toBeLessThanOrEqual(-100)
     expect(hi).toBeGreaterThanOrEqual(100)
-    // Le regret ne descend jamais sous 0, mais le bas de l'intervalle de sa moyenne le peut (Student) : le domaine le contient aussi.
+    // Le regret ne descend jamais sous 0, mais le bas de l'intervalle de sa moyenne le peut (Student) : la borne AFFICHEE est ramenee a 0
+    // (`shownLo`), donc le domaine du regret ne passe jamais sous 0.
+    const { shownLo } = await import('../src/ui/charts/averageBand')
     const [rlo, rhi] = averageDomain(result, 'regret', null)
-    expect(rlo).toBeLessThanOrEqual(0)
+    expect(rlo).toBe(0)
     for (const a of AGENT_IDS) {
       for (const p of result.regret[a]) {
-        expect(rlo).toBeLessThanOrEqual(Math.min(p.mean, p.lo!, p.p05!))
+        expect(rlo).toBeLessThanOrEqual(Math.min(p.mean, shownLo(p, 'regret')!, p.p05!))
         expect(rhi).toBeGreaterThanOrEqual(Math.max(p.mean, p.hi!, p.p95!))
       }
     }
@@ -387,6 +389,22 @@ describe('charts/averageBand : segments de bande', () => {
     expect(runEdgePath(run, id, id, 'lo')).toBe('M1,0L2,1')
     expect(() => runAreaPath([run[0]!], id, id)).toThrow(RangeError)
     expect(() => runEdgePath([], id, id, 'hi')).toThrow(RangeError)
+  })
+
+  it("WR-A01 : pour le regret, la borne basse affichee est ramenee a 0 ; le gain et les valeurs absentes ne changent pas", async () => {
+    const { shownLo, regretFloored, bandRuns } = await import('../src/ui/charts/averageBand')
+    const p = (lo: number | null) => ({ k: 3, n: 30, mean: 0.4, lo, hi: lo === null ? null : lo + 1.5, p05: 0, p95: 2 })
+    expect(shownLo(p(-0.3), 'regret')).toBe(0)
+    expect(shownLo(p(0.2), 'regret')).toBe(0.2)
+    expect(shownLo(p(-0.3), 'gain')).toBe(-0.3)
+    expect(shownLo(p(null), 'regret')).toBeNull()
+    expect(bandRuns([p(-0.3), p(0.1)], 'ci', 'regret')[0]!.map((b) => b.lo)).toEqual([0, 0.1])
+    expect(bandRuns([p(-0.3), p(0.1)], 'ci')[0]!.map((b) => b.lo)).toEqual([-0.3, 0.1])
+    const make = (lo: number | null) => ({ regret: Object.fromEntries(AGENT_IDS.map((a) => [a, [p(lo)]])) }) as never
+    expect(regretFloored(make(-0.3), 'regret')).toBe(true)
+    expect(regretFloored(make(0.3), 'regret')).toBe(false)
+    expect(regretFloored(make(null), 'regret')).toBe(false)
+    expect(regretFloored(make(-0.3), 'gain')).toBe(false)
   })
 
   it('averageDomain refuse une valeur non finie (jamais un trace avec NaN)', async () => {

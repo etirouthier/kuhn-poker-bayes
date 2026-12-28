@@ -64,7 +64,7 @@
     { kind: 'spread', opacity: 0.12, dash: '2 4' },
     { kind: 'ci', opacity: 0.35, dash: null },
   ]
-  const runs = $derived(Object.fromEntries(BANDS.map((b) => [b.kind, bandRuns(points, b.kind)])) as Record<BandKind, ReturnType<typeof bandRuns>>)
+  const runs = $derived(Object.fromEntries(BANDS.map((b) => [b.kind, bandRuns(points, b.kind, metric)])) as Record<BandKind, ReturnType<typeof bandRuns>>)
 
   /** Une marque toutes les N/10 mains et a la derniere, sur la partie de l'apprenant. */
   const every = $derived(Math.max(1, Math.round(hands / 10)))

@@ -11,6 +11,7 @@
   import { AVG_PERCENTILES } from '../core/agents/constants'
   import { CREDIBLE_LEVEL } from '../core/posterior/constants'
   import { agents } from '../state/agents.svelte'
+  import { regretFloored } from './charts/averageBand'
   import { locale, t } from '../state/locale.svelte'
   import { formatCount, formatLevel } from './format'
   import SeriesPicto from './SeriesPicto.svelte'
@@ -20,6 +21,8 @@
   const percentile = (p: number): string => formatCount(Math.round(p * 100), lang)
   /** Nombre de J1 termines que porte la moyenne affichee (partiel apres un arret). */
   const n = $derived(agents.avg.result?.j1Done ?? 0)
+  /** Regret : la borne basse de l'intervalle a ete ramenee a 0 quelque part (un regret moyen ne peut pas etre negatif). */
+  const floored = $derived(agents.avg.result !== null && regretFloored(agents.avg.result, agents.avg.metric))
 </script>
 
 <div class="legend-block">
@@ -52,6 +55,9 @@
     </li>
   </ul>
   <p class="note" data-testid="ag-avg-sampled">{t('agents.method.sampled.avg', { n: formatCount(n, lang) })}</p>
+  {#if floored}
+    <p class="note" data-testid="ag-avg-ci-floored">{t('agents.avg.ci.floored')}</p>
+  {/if}
   <p class="note" data-testid="ag-avg-band-note">{t('agents.avg.band.note')}</p>
   <p class="note" data-testid="ag-avg-caveat">{t('agents.avg.caveat')}</p>
 </div>

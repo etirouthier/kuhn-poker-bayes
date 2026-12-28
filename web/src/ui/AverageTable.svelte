@@ -16,6 +16,7 @@
   import { agents, learnerRegretSeries, shownHand } from '../state/agents.svelte'
   import { gainSeries } from '../state/liveplay.svelte'
   import { locale, t } from '../state/locale.svelte'
+  import { shownLo } from './charts/averageBand'
   import { seriesName } from './charts/seriesStyle'
   import { formatCount, formatLevel } from './format'
   import Frac from './Frac.svelte'
@@ -68,11 +69,11 @@
                 <SimNumber value={point?.mean ?? null} signed={metric === 'gain'} testid="ag-avg-cell-{agent}-mean" />
               </td>
               <td>
-                {#if point === null || point.lo === null || point.hi === null}
+                {#if point === null || shownLo(point, metric) === null || point.hi === null}
                   <span class="nodata" data-kind="none" data-testid="ag-avg-cell-{agent}-ci">{t('est.nodata')}</span>
                 {:else}
                   <span class="range" data-testid="ag-avg-cell-{agent}-ci">
-                    <SimNumber value={point.lo} signed={metric === 'gain'} testid="ag-avg-cell-{agent}-ci-lo" />
+                    <SimNumber value={shownLo(point, metric)} signed={metric === 'gain'} testid="ag-avg-cell-{agent}-ci-lo" />
                     <span aria-hidden="true">–</span>
                     <SimNumber value={point.hi} signed={metric === 'gain'} testid="ag-avg-cell-{agent}-ci-hi" />
                   </span>

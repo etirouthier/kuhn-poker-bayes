@@ -21,9 +21,27 @@ function assertFinite(value: number, label: string): void {
 }
 
 /**
+ * Borne basse AFFICHEE de l'intervalle de la moyenne. Le regret cumule d'un J1 n'est jamais negatif, donc sa moyenne non plus ; mais
+ * l'intervalle de Student (une approximation normale) peut descendre sous 0. Pour le regret, la borne affichee est ramenee a 0 (table,
+ * bande et domaine) et la legende le dit (`agents.avg.ci.floored`). Le calcul (`aggregate`) n'est pas modifie : il reste celui de la
+ * reference Python. Le gain n'a pas de plancher. `null` (moins de deux J1) reste `null`, jamais 0.
+ */
+export function shownLo(p: AvgPoint, metric: AverageMetric): number | null {
+  if (p.lo === null) return null
+  return metric === 'regret' ? Math.max(0, p.lo) : p.lo
+}
+
+/** Vrai quand, pour le regret, la borne basse d'au moins un point de l'un des agents a ete ramenee a 0 (la note de la legende s'affiche). */
+export function regretFloored(result: AvgResult, metric: AverageMetric): boolean {
+  if (metric !== 'regret') return false
+  return AGENT_IDS.some((agent) => result.regret[agent].some((p) => p.lo !== null && p.lo < 0))
+}
+
+/**
  * Domaine vertical commun aux cinq graphiques (la comparaison est le but) : le zero, la moyenne et les deux bandes des cinq agents a
- * toutes les mains, et la courbe de l'apprenant quand elle est visible (`you`, `null` sinon). Un domaine sans largeur donne [0, 1]
- * pour le regret (qui ne descend jamais sous le zero) et [-1, 1] pour le gain.
+ * toutes les mains, et la courbe de l'apprenant quand elle est visible (`you`, `null` sinon). Pour le regret, la borne basse de
+ * l'intervalle est celle qui s'affiche (`shownLo`, plancher a 0) : le domaine du regret ne descend donc jamais sous le zero. Un domaine
+ * sans largeur donne [0, 1] pour le regret et [-1, 1] pour le gain.
  */
 export function averageDomain(result: AvgResult, metric: AverageMetric, you: readonly number[] | null): [number, number] {
   let lo = 0
@@ -37,7 +55,7 @@ export function averageDomain(result: AvgResult, metric: AverageMetric, you: rea
   for (const agent of AGENT_IDS) {
     for (const p of result[metric][agent]) {
       take(p.mean, 'averageDomain mean')
-      take(p.lo, 'averageDomain lo')
+      take(shownLo(p, metric), 'averageDomain lo')
       take(p.hi, 'averageDomain hi')
       take(p.p05, 'averageDomain p05')
       take(p.p95, 'averageDomain p95')
@@ -49,18 +67,18 @@ export function averageDomain(result: AvgResult, metric: AverageMetric, you: rea
 }
 
 /** Les bornes d'une bande pour un point : `null` quand l'une d'elles n'existe pas (moins de deux J1). */
-function bounds(p: AvgPoint, band: BandKind): { lo: number; hi: number } | null {
-  const lo = band === 'ci' ? p.lo : p.p05
+function bounds(p: AvgPoint, band: BandKind, metric: AverageMetric): { lo: number; hi: number } | null {
+  const lo = band === 'ci' ? shownLo(p, metric) : p.p05
   const hi = band === 'ci' ? p.hi : p.p95
   return lo === null || hi === null ? null : { lo, hi }
 }
 
 /** Segments contigus de points qui ont leurs deux bornes : une bande ne traverse jamais un trou, et rien n'est trace la ou une borne manque. */
-export function bandRuns(points: readonly AvgPoint[], band: BandKind): BandBound[][] {
+export function bandRuns(points: readonly AvgPoint[], band: BandKind, metric: AverageMetric = 'gain'): BandBound[][] {
   const runs: BandBound[][] = []
   let current: BandBound[] | null = null
   for (const p of points) {
-    const b = bounds(p, band)
+    const b = bounds(p, band, metric)
     if (b === null) {
       current = null
       continue
