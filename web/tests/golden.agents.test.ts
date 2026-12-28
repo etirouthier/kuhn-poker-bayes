@@ -1,0 +1,88 @@
+import { readFileSync } from 'node:fs'
+import { describe, expect, it } from 'vitest'
+import { chooseGreedy } from '../src/core/agents/step'
+import { agentPosterior } from '../src/core/agents/moments'
+import { pluginValues, predictiveValues, type ActionEntry } from '../src/core/agents/values'
+import type { A1 } from '../src/core/kuhn/calculator'
+import { CARDS, type Card } from '../src/core/kuhn/network'
+import type { A2 } from '../src/core/kuhn/payoff'
+import { countPatterns, type EstHand } from '../src/core/learn/patterns'
+import type { PriorId } from '../src/core/posterior/priors'
+
+// Concordance des moments, des valeurs plug-in (P) et predictives (B) des agents avec la reference Python
+// (kuhn_bayes/agents.py) par la fixture agents.json (plan 05-01) : exacte, a 1e-12 (flottants issus de Fractions).
+type ContextRecord = {
+  c2: Card
+  a1: A1
+  plugin: Record<string, number>
+  bayes: Record<string, number>
+  kg: Record<string, number>
+}
+type PriorRecord = { contexts: ContextRecord[]; f: number; moments: Record<Card, [number, number, number]> }
+type Dataset = { name: string; hands: EstHand[]; records: Record<PriorId, PriorRecord> }
+
+const fixture = JSON.parse(readFileSync(new URL('./fixtures/agents.json', import.meta.url), 'utf-8')) as {
+  tolerance: number
+  datasets: Dataset[]
+}
+
+const TOL = 1e-12
+const PRIORS_IN_FIXTURE: PriorId[] = ['spec', 'flat', 'wrong']
+
+function expectEntries(got: ActionEntry[], expected: Record<string, number>, label: string): number {
+  expect(got.map((e) => e.action).sort(), `${label} : actions`).toEqual(Object.keys(expected).sort())
+  for (const e of got) {
+    expect(Math.abs(e.value - expected[e.action]!), `${label} ${e.action} : ${e.value} contre ${expected[e.action]}`).toBeLessThanOrEqual(TOL)
+  }
+  return got.length
+}
+
+describe('golden agents : moments, P et B contre Python a 1e-12', () => {
+  it('lit la fixture (une fixture tronquee ne passe pas)', () => {
+    expect(fixture.tolerance).toBeLessThanOrEqual(TOL)
+    expect(fixture.datasets.length).toBeGreaterThanOrEqual(2)
+    for (const d of fixture.datasets) {
+      for (const prior of PRIORS_IN_FIXTURE) expect(d.records[prior].contexts, `${d.name} ${prior}`).toHaveLength(6)
+    }
+  })
+
+  it('moments et valeurs de chaque contexte, pour chaque jeu et chaque prior', () => {
+    let compared = 0
+    for (const dataset of fixture.datasets) {
+      const counts = countPatterns(dataset.hands)
+      for (const prior of PRIORS_IN_FIXTURE) {
+        const rec = dataset.records[prior]
+        const label = `${dataset.name} ${prior}`
+        const posterior = agentPosterior(counts, prior, 0)
+        expect(posterior.method, label).toBe('exact')
+        for (const c of CARDS) {
+          const [theta, phi, thetaPhi] = rec.moments[c]
+          for (const [name, got, expected] of [
+            ['theta', posterior.moments[c].theta, theta],
+            ['phi', posterior.moments[c].phi, phi],
+            ['thetaPhi', posterior.moments[c].thetaPhi, thetaPhi],
+          ] as const) {
+            expect(Math.abs(got - expected), `${label} moment ${name} ${c} : ${got} contre ${expected}`).toBeLessThanOrEqual(TOL)
+            compared += 1
+          }
+        }
+        for (const ctx of rec.contexts) {
+          const where = `${label} (${ctx.c2}, ${ctx.a1})`
+          compared += expectEntries(pluginValues(posterior.moments, ctx.c2, ctx.a1), ctx.plugin, `${where} P`)
+          compared += expectEntries(predictiveValues(posterior.moments, ctx.c2, ctx.a1), ctx.bayes, `${where} B`)
+        }
+      }
+    }
+    // Par jeu et par prior : 9 moments + 6 contextes x (2 valeurs P + 2 valeurs B). Jamais zero comparaison.
+    expect(compared).toBe(fixture.datasets.length * PRIORS_IN_FIXTURE.length * (9 + 6 * 4))
+  })
+
+  it('au depart (aucune main, prior spec) le glouton predictif mise sur (D, check) et le plug-in aussi', () => {
+    const start = fixture.datasets.find((d) => d.name === 'aucune_main')
+    if (start === undefined) throw new Error('jeu aucune_main absent de la fixture')
+    const posterior = agentPosterior(countPatterns(start.hands), 'spec', 0)
+    for (const values of [predictiveValues(posterior.moments, 'D', 'check'), pluginValues(posterior.moments, 'D', 'check')]) {
+      for (const u of [0, 0.5, 0.999]) expect(chooseGreedy(values, u)).toEqual({ action: 'mise' as A2, tie: false })
+    }
+  })
+})
