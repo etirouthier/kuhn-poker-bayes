@@ -17,6 +17,8 @@
   import AgentCard from './AgentCard.svelte'
   import AgentCurve from './AgentCurve.svelte'
   import AgentTable from './AgentTable.svelte'
+  import AveragePanel from './AveragePanel.svelte'
+  import AverageTable from './AverageTable.svelte'
   import { formatCount } from './format'
   import HandCursor from './HandCursor.svelte'
   import OracleNumber from './OracleNumber.svelte'
@@ -149,6 +151,12 @@
 
   <section id="agents-moyenne" class="sub" aria-labelledby="agents-avg-title" data-testid="ag-avg">
     <h3 id="agents-avg-title">{t('agents.avg.title')}</h3>
+    <!-- La moyenne ne depend pas du J1 de l'apprenant (D-06 amende) : visible avant comme apres « Reveler J1 ». -->
+    <AveragePanel />
+    {#if agents.avg.result !== null}
+      <HandCursor testid="ag-scrub-avg" />
+      <AverageTable />
+    {/if}
   </section>
 
   <p class="visually-hidden" role="status" aria-live="polite" data-testid="ag-status">{agentsStatus.text}</p>
