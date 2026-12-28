@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
+import { aggregate, studentQuantile } from '../src/core/agents/average'
 import { cumulativeRegret, oracleValue, regretOf } from '../src/core/agents/regret'
 import { chooseGreedy } from '../src/core/agents/step'
 import { agentPosterior } from '../src/core/agents/moments'
@@ -24,11 +25,14 @@ type PriorRecord = { contexts: ContextRecord[]; f: number; moments: Record<Card,
 type RegretRow = { c2: Card; a1: A1; values: Record<string, number>; regret: Record<string, number> }
 type RegretRecord = { name: string; cpd: P1Cpd<number>; rows: RegretRow[] }
 type Dataset = { name: string; hands: EstHand[]; records: Record<PriorId, PriorRecord> }
+/** Un vecteur d'agregat de la reference Python (`statistics`) : `stdev`, `p05` et `p95` valent `null` pour un seul J1. */
+type AggregateRecord = { name: string; values: number[]; mean: number; stdev: number | null; p05: number | null; p95: number | null }
 
 const fixture = JSON.parse(readFileSync(new URL('./fixtures/agents.json', import.meta.url), 'utf-8')) as {
   tolerance: number
   datasets: Dataset[]
   regret: RegretRecord[]
+  aggregate: AggregateRecord[]
 }
 
 const TOL = 1e-12
@@ -153,5 +157,58 @@ describe('golden agents : regret et oracle au vrai J1 contre Python', () => {
       sum += r
       expect(Math.abs(cumOurs[i]! - sum), `cumul a la ligne ${i}`).toBeLessThanOrEqual(1e-9)
     })
+  })
+})
+
+describe("golden agents : l'agregat de la moyenne contre `statistics` de Python (D-10)", () => {
+  // Valeurs de table de t_{0,975} (A&S 26.7) pour les degres des vecteurs de la fixture ; ni calculees ni lues dans le code teste.
+  const STUDENT_975: Record<number, number> = { 3: 3.182446, 4: 2.776445, 29: 2.04523 }
+
+  it('lit la fixture (une fixture tronquee ne passe pas), dont le vecteur a un seul J1', () => {
+    expect(fixture.aggregate.length).toBeGreaterThanOrEqual(4)
+    expect(fixture.aggregate.map((r) => r.name)).toContain('un_seul')
+  })
+
+  it('moyenne, centile 5 et centile 95 de type 7 a 1e-12 de Python', () => {
+    let compared = 0
+    for (const rec of fixture.aggregate) {
+      const got = aggregate(rec.values, 1)
+      expect(got.n, rec.name).toBe(rec.values.length)
+      expect(Math.abs(got.mean - rec.mean), `${rec.name} moyenne`).toBeLessThanOrEqual(TOL)
+      compared += 1
+      if (rec.p05 === null || rec.p95 === null) continue
+      expect(Math.abs(got.p05! - rec.p05), `${rec.name} p05 : ${got.p05} contre ${rec.p05}`).toBeLessThanOrEqual(TOL)
+      expect(Math.abs(got.p95! - rec.p95), `${rec.name} p95 : ${got.p95} contre ${rec.p95}`).toBeLessThanOrEqual(TOL)
+      compared += 2
+    }
+    expect(compared).toBeGreaterThanOrEqual(10)
+  })
+
+  it('un seul J1 : stdev, p05 et p95 sont null en Python, donc lo, hi, p05 et p95 sont null en TS (jamais 0), et inversement', () => {
+    for (const rec of fixture.aggregate) {
+      const got = aggregate(rec.values, 1)
+      const pythonNoData = rec.stdev === null && rec.p05 === null && rec.p95 === null
+      expect(pythonNoData, `${rec.name} : Python`).toBe(rec.values.length < 2)
+      for (const field of [got.lo, got.hi, got.p05, got.p95]) expect(field === null, rec.name).toBe(pythonNoData)
+    }
+    const single = fixture.aggregate.find((r) => r.name === 'un_seul')!
+    expect(aggregate(single.values, 1)).toMatchObject({ n: 1, lo: null, hi: null, p05: null, p95: null })
+  })
+
+  it("l'intervalle de la moyenne est mean +/- t * stdev / sqrt(n) avec l'ecart type de Python et le t de la table", () => {
+    let checked = 0
+    for (const rec of fixture.aggregate) {
+      if (rec.stdev === null) continue
+      const n = rec.values.length
+      const t = STUDENT_975[n - 1]
+      if (t === undefined) continue
+      const got = aggregate(rec.values, 1)
+      const half = (t * rec.stdev) / Math.sqrt(n)
+      expect(Math.abs(got.lo! - (rec.mean - half)), `${rec.name} lo`).toBeLessThanOrEqual(5e-6 * Math.max(1, rec.stdev))
+      expect(Math.abs(got.hi! - (rec.mean + half)), `${rec.name} hi`).toBeLessThanOrEqual(5e-6 * Math.max(1, rec.stdev))
+      expect(Math.abs(studentQuantile(n - 1, 0.975) - t)).toBeLessThanOrEqual(5e-7)
+      checked += 1
+    }
+    expect(checked).toBeGreaterThanOrEqual(3)
   })
 })
