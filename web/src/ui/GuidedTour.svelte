@@ -119,7 +119,7 @@
   data-step={step.id}
   onkeydown={onKeydown}
 >
-  <header>
+  <div class="head">
     <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false" class="compass">
       <circle cx="12" cy="12" r="9" />
       <path d="M15.5 8.5l-2 5-5 2 2-5z" />
@@ -139,7 +139,7 @@
     >
       {t(view.open ? 'tour.toggle.hide' : 'tour.toggle.show')}
     </button>
-  </header>
+  </div>
 
   <div id="tour-body-{module}" class="body" hidden={!view.open}>
     {#if view.open}
@@ -200,7 +200,7 @@
     border: 2px solid var(--border-strong);
     border-radius: var(--radius-card);
   }
-  header {
+  .head {
     display: flex;
     flex-wrap: wrap;
     align-items: center;

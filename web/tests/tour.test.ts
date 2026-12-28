@@ -283,6 +283,8 @@ describe('page : la visite du module 1 ouvre le calculateur', () => {
     expect(out).not.toContain('data-tour-target')
     // Ni modale, ni calque : aucun role dialog ni aria-modal.
     expect(out).not.toMatch(/role="(alert)?dialog"|aria-modal/)
+    // Pas de second <header> : le bandeau de la page reste le seul (les controles e2e le designent par sa balise).
+    expect(out).not.toContain('<header')
   })
 })
 
