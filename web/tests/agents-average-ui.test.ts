@@ -5,7 +5,7 @@ import { stageTwoScripts } from '../src/core/posterior/session'
 import { en } from '../src/i18n/en'
 import { fr } from '../src/i18n/fr'
 import { CREDIBLE_LEVEL } from '../src/core/posterior/constants'
-import { agents, averageReady, learnerRegretSeries, resetAgents, runAverage, setAvgMetric } from '../src/state/agents.svelte'
+import { agents, averageReady, cancelAverage, learnerRegretSeries, resetAgents, runAverage, setAvgMetric, type AgentStepFn } from '../src/state/agents.svelte'
 import type { BatchIo } from '../src/state/batches'
 import { live, resetLive, revealLive } from '../src/state/live.svelte'
 import { decide, nextHand, play, resetLivePlay } from '../src/state/liveplay.svelte'
@@ -479,6 +479,201 @@ describe('legende unique et notes de la moyenne', () => {
     const section = avgSection(html())
     expect(section).toContain(en['agents.legend.mean'])
     expect(section).toContain(en['agents.avg.caveat'])
+  })
+})
+
+// ---- Tache 3 : provenance, peremption, plafond, prior, arret partiel ----
+
+/** Executeur a la main : une etape par lot, et chaque cession attend `tick()`. */
+function steppedIo(): { io: IoFactory; tick(): void } {
+  const waiting: (() => void)[] = []
+  const io: IoFactory = (isCancelled, onProgress) => {
+    let ticks = 0
+    return {
+      now: () => (ticks += 100),
+      yieldToUi: () => new Promise<void>((resolve) => void waiting.push(resolve)),
+      isCancelled,
+      onProgress,
+    }
+  }
+  return { io, tick: () => void waiting.splice(0).forEach((w) => w()) }
+}
+const settle = (): Promise<void> => new Promise<void>((resolve) => void setTimeout(resolve, 0))
+
+/** Le texte d'une cle du catalogue dont on a rempli les parametres. */
+const say = (key: keyof typeof fr, params: Record<string, string> = {}): string =>
+  Object.entries(params).reduce((text, [name, value]) => text.replace(`{${name}}`, value), fr[key])
+
+describe('AveragePanel : provenance, peremption et plafond', () => {
+  it('ag-avg-at nomme le nombre de J1, de mains, le prior et l\'horizon du calcul ; absente sans resultat', async () => {
+    expect(tagOf(avgSection(html()), 'ag-avg-at')).toBeNull()
+    await averageDone()
+    const section = avgSection(html())
+    expect(tagOf(section, 'ag-avg-at')).not.toBeNull()
+    expect(section).toContain(say('agents.avg.at', { n: '2', k: '3', prior: fr['live.prior.spec'], h: '50' }))
+  })
+
+  it('sans changement : aucun ag-avg-stale', async () => {
+    await averageDone()
+    expect(tagOf(avgSection(html()), 'ag-avg-stale')).toBeNull()
+  })
+
+  it('deux mains de plus : stale.hands avec k = 2, les cinq graphiques restent rendus, le resultat n\'est pas efface', async () => {
+    await averageDone()
+    const kept = JSON.stringify(agents.avg.result)
+    playHands(2)
+    const section = avgSection(html())
+    expect(tagOf(section, 'ag-avg-stale')).not.toBeNull()
+    expect(section).toContain(say('agents.avg.stale.hands', { k: '2' }))
+    expect(section).not.toContain(fr['agents.avg.stale.horizon'])
+    for (const id of AGENT_IDS) expect(section).toContain(`data-testid="ag-avgband-${id}"`)
+    expect(JSON.stringify(agents.avg.result)).toBe(kept)
+    // La provenance garde le reglage du calcul (3 mains), pas celui de la partie.
+    expect(section).toContain(say('agents.avg.at', { n: '2', k: '3', prior: fr['live.prior.spec'], h: '50' }))
+  })
+
+  it('l\'horizon change : stale.horizon ; l\'horizon nomme reste celui du calcul', async () => {
+    const { setHorizon, agentsReady } = await import('../src/state/agents.svelte')
+    await averageDone()
+    setHorizon(200)
+    await agentsReady()
+    const section = avgSection(html())
+    expect(section).toContain(fr['agents.avg.stale.horizon'])
+    expect(section).not.toContain(fr['agents.avg.stale.start'])
+    expect(section).toContain(say('agents.avg.at', { n: '2', k: '3', prior: fr['live.prior.spec'], h: '50' }))
+  })
+
+  it('plusieurs drapeaux : une phrase par drapeau, dans l\'ordre mains, horizon', async () => {
+    const { setHorizon, agentsReady } = await import('../src/state/agents.svelte')
+    await averageDone()
+    playHands(1)
+    setHorizon(10)
+    await agentsReady()
+    const section = avgSection(html())
+    const hands = section.indexOf(say('agents.avg.stale.hands', { k: '1' }))
+    const horizon = section.indexOf(fr['agents.avg.stale.horizon'])
+    expect(hands).toBeGreaterThan(-1)
+    expect(horizon).toBeGreaterThan(hands)
+  })
+
+  it('partie de 230 mains : agents.avg.capped avec m = 200 et n = 230', async () => {
+    const { legalA2 } = await import('../src/core/kuhn/network')
+    const driver = steppedIo()
+    const quick: AgentStepFn = (agent, input) => ({
+      agent, k: input.k, c2: input.c2, a1: input.a1, method: 'exact', entries: [], played: legalA2(input.a1)[0]!, tie: false, explore: null, reason: 'plugin', draw: null,
+    })
+    resetLive()
+    resetLivePlay({ scripts: stageTwoScripts(live.seed, 240), schedule: (task) => task() })
+    resetAgents({ io: driver.io, step: quick, avgJ1Count: 2 })
+    playHands(230)
+    expect(tagOf(avgSection(html()), 'ag-avg-capped')).toBeNull()
+    expect(runAverage()).toBe(true)
+    const section = avgSection(html())
+    expect(tagOf(section, 'ag-avg-capped')).not.toBeNull()
+    expect(section).toContain(say('agents.avg.capped', { m: '200', n: '230' }))
+    cancelAverage()
+  })
+
+  it('une partie de 3 mains n\'est pas plafonnee', async () => {
+    await averageDone()
+    expect(tagOf(avgSection(html()), 'ag-avg-capped')).toBeNull()
+  })
+})
+
+describe('AveragePanel : le prior du calcul, une seule source', () => {
+  it('prior spec : agents.avg.prior.spec, jamais agents.avg.prior.other', async () => {
+    await averageDone()
+    const section = avgSection(html())
+    expect(section).toContain(fr['agents.avg.prior.spec'])
+    expect(section).not.toContain(fr['agents.avg.prior.other'])
+  })
+
+  it('un autre prior des le depart : agents.avg.prior.other, jamais agents.avg.prior.spec, et la provenance le nomme', async () => {
+    const { setLivePrior } = await import('../src/state/live.svelte')
+    expect(setLivePrior('wrong')).toBe(true)
+    await averageDone()
+    const section = avgSection(html())
+    expect(section).toContain(fr['agents.avg.prior.other'])
+    expect(section).not.toContain(fr['agents.avg.prior.spec'])
+    expect(section).toContain(say('agents.avg.at', { n: '2', k: '3', prior: fr['live.prior.wrong'], h: '50' }))
+  })
+
+  it('le prior change apres le calcul : la provenance et l\'enonce lisent le prior du calcul, la peremption dit stale.start', async () => {
+    const { setLivePrior, unlockLive } = await import('../src/state/live.svelte')
+    await averageDone()
+    unlockLive()
+    expect(setLivePrior('wrong')).toBe(true)
+    const section = avgSection(html())
+    expect(section).toContain(say('agents.avg.at', { n: '2', k: '3', prior: fr['live.prior.spec'], h: '50' }))
+    expect(section).toContain(fr['agents.avg.prior.spec'])
+    expect(section).not.toContain(fr['agents.avg.prior.other'])
+    expect(section).not.toContain(fr['live.prior.wrong'])
+    expect(tagOf(section, 'ag-avg-stale')).not.toBeNull()
+    expect(section).toContain(fr['agents.avg.stale.start'])
+  })
+
+  it('la position de l\'etape 1 change apres le calcul, prior inchange : stale.start', async () => {
+    const { livePlayer, requestPosition, unlockLive } = await import('../src/state/live.svelte')
+    await requestPosition(5)
+    livePlayer.goto(5)
+    await averageDone()
+    expect(tagOf(avgSection(html()), 'ag-avg-stale')).toBeNull()
+    unlockLive()
+    await requestPosition(8)
+    livePlayer.goto(8)
+    expect(live.position).toBe(8)
+    const section = avgSection(html())
+    expect(section).toContain(fr['agents.avg.stale.start'])
+    expect(section).toContain(fr['agents.avg.prior.spec'])
+  })
+})
+
+describe('AveragePanel : arret partiel', () => {
+  it('cancelAverage apres un J1 : stopped avec k = 1 et n = 30, la table montre ce J1, intervalles « aucune donnee »', async () => {
+    const driver = steppedIo()
+    resetAgents({ io: driver.io })
+    playHands(3)
+    expect(runAverage()).toBe(true)
+    for (let i = 0; i < 3; i++) {
+      driver.tick()
+      await settle()
+    }
+    cancelAverage()
+    expect(agents.avg.status).toBe('stopped')
+    expect(agents.avg.result!.j1Done).toBe(1)
+    const section = avgSection(html())
+    expect(section).toContain(say('agents.avg.stopped', { k: '1', n: '30' }))
+    expect(section).not.toContain(fr['agents.avg.done'].replace('{n}', '1'))
+    for (const id of AGENT_IDS) {
+      const row = rowOf(section, id)
+      expect(tagOf(row, `ag-avg-cell-${id}-mean`)).toContain('data-source="simulation"')
+      expect(tagOf(row, `ag-avg-cell-${id}-ci`)).toContain('data-kind="none"')
+      expect(tagOf(row, `ag-avg-cell-${id}-spread`)).toContain('data-kind="none"')
+    }
+    // Aucune bande avec un seul J1 termine.
+    for (const id of AGENT_IDS) expect(tagsWith(bandSvg(section, id), `ag-avgband-${id}-ci-`)).toHaveLength(0)
+  })
+
+  it('arret avant le premier J1 : stopped avec k = 0, ni table ni graphique, jamais une courbe vide', async () => {
+    const driver = steppedIo()
+    resetAgents({ io: driver.io })
+    playHands(3)
+    runAverage()
+    driver.tick()
+    await settle()
+    cancelAverage()
+    const section = avgSection(html())
+    expect(section).toContain(say('agents.avg.stopped', { k: '0', n: '30' }))
+    expect(tagOf(section, 'ag-avg-table')).toBeNull()
+    expect(tagOf(section, 'ag-avgband-plugin')).toBeNull()
+  })
+
+  it('un calcul en erreur le dit (agents.err.avg) sans rien afficher de faux', async () => {
+    playHands(3)
+    agents.avg = { ...agents.avg, status: 'stopped', error: 'bug', setting: { n: 2, hands: 3, prior: 'spec', horizon: 50, position: live.position, played: 3 } }
+    const section = avgSection(html())
+    expect(section).toContain(fr['agents.err.avg'])
+    expect(tagOf(section, 'ag-avg-table')).toBeNull()
   })
 })
 
