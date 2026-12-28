@@ -10,14 +10,18 @@
    * erreur sans masquer les quatre autres ; `agents.lag` dit que les agents rattrapent les mains jouees.
    */
   import { AGENT_IDS } from '../core/agents/constants'
-  import { agentRecords, agents, agentsStatus, exploreCount, shownHand } from '../state/agents.svelte'
+  import { agentRecords, agents, agentsStatus, exploreCount, learnerRegretSeries, shownHand } from '../state/agents.svelte'
   import { live } from '../state/live.svelte'
   import { cumulativeGains } from '../state/liveplay.svelte'
   import { locale, t } from '../state/locale.svelte'
   import AgentCard from './AgentCard.svelte'
+  import AgentCurve from './AgentCurve.svelte'
+  import AgentTable from './AgentTable.svelte'
   import { formatCount } from './format'
   import HandCursor from './HandCursor.svelte'
+  import OracleNumber from './OracleNumber.svelte'
   import RevealPanel from './RevealPanel.svelte'
+  import SeriesToggles from './SeriesToggles.svelte'
 
   const lang = $derived(locale.lang)
   /** Mains terminees a l'etape 2 (store en lecture seule). */
@@ -45,6 +49,8 @@
    * `agents.computed` est sa progression ; a une main nouvelle, tous les agents calculent et le VOI, le plus lourd, le dit aussi.
    */
   const replay = $derived(agents.busy && agents.computed < played ? { done: agents.computed, total: played } : null)
+  /** Votre regret cumule a la main du curseur (plan 05-11) : `learnerRegretSeries` rend `null` avant la revelation, donc rien n'est rendu. */
+  const youRegret = $derived(learnerRegretSeries()?.[shown - 1])
 </script>
 
 <section id="agents" aria-labelledby="agents-title">
@@ -114,6 +120,31 @@
       {/if}
       <RevealPanel testid="lv-reveal-agents" />
     </div>
+    {#if revealed}
+      <p class="lead" data-testid="ag-gain-lead">{t('agents.gain.lead')}</p>
+      {#if agents.computed >= 1}
+        <HandCursor testid="ag-scrub-gain" />
+        <SeriesToggles />
+        <div class="gain-layout">
+          <div class="gain-left" data-testid="ag-gain-left">
+            <AgentCurve metric="gain" />
+            <AgentCurve metric="regret" />
+          </div>
+          <div class="gain-right">
+            <!-- Votre regret a la main du curseur : une valeur focale annoncee poliment, jamais coloree. -->
+            <div class="focal" role="status" aria-live="polite" data-testid="ag-regret-you">
+              <span class="focal-label">{t('agents.regret.you')}</span>
+              {#if youRegret !== undefined}
+                <span class="focal-value"><OracleNumber value={youRegret} testid="ag-regret-you-value" /></span>
+              {/if}
+            </div>
+            <AgentTable />
+          </div>
+        </div>
+      {:else}
+        <p class="none" data-testid="ag-gain-none">{t('agents.cursor.none')}</p>
+      {/if}
+    {/if}
   </section>
 
   <section id="agents-moyenne" class="sub" aria-labelledby="agents-avg-title" data-testid="ag-avg">
@@ -237,6 +268,38 @@
     margin: var(--space-md) 0 0;
     color: var(--text-muted);
   }
+  .gain-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    column-gap: var(--space-xl);
+    row-gap: var(--space-md);
+  }
+  .gain-left,
+  .gain-right {
+    min-width: 0;
+  }
+  .none {
+    margin: 0;
+  }
+  /* Valeur focale : « Votre regret cumule » en Display 28/600 sur --panel, jamais coloree (le regret n'est ni bon ni mauvais en soi). */
+  .focal {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-xs);
+    margin-bottom: var(--space-md);
+    padding: var(--space-md);
+    border-radius: var(--radius-card);
+    background: var(--panel);
+  }
+  .focal-label {
+    font-size: var(--size-label);
+    line-height: var(--lh-label);
+  }
+  .focal-value {
+    font-size: var(--size-display);
+    font-weight: var(--weight-semibold);
+    line-height: var(--lh-heading);
+  }
   .cards {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -249,6 +312,9 @@
     }
   }
   @media (min-width: 960px) {
+    .gain-layout {
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    }
     .cards {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }

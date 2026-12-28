@@ -18,6 +18,8 @@ function marks(attrs: string): boolean {
   if (source === 'truth') return true
   // Un tirage de regle d'agent (phase 5, `DrawNumber`) porte sa propre marque : le ticket, jamais une methode.
   if (source === 'draw') return true
+  // Un nombre calcule sous la vraie CPD de J1 (phase 5, `OracleNumber`) porte sa marque : le badge texte `agents.regret.kind`, jamais une methode.
+  if (source === 'oracle') return true
   return source === 'posterior' && attribute(attrs, 'data-method') !== null
 }
 

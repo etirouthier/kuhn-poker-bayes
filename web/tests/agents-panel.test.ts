@@ -653,11 +653,13 @@ describe('HorizonPicker : pastilles fermees sur VOI_HORIZONS, aucune saisie libr
     expect(fieldset).toContain(fr['agents.horizon.note'])
   })
 
-  it('aucun champ de saisie libre dans la page des agents : toute entree est une pastille radio, ou le curseur de main natif', async () => {
+  it('aucun champ de saisie libre dans la page des agents : toute entree est une pastille radio, une case des series (plan 05-11) ou le curseur de main natif', async () => {
     freshGame()
     await playAndFlush(2)
     revealLive()
-    for (const tag of inputsOf(html())) expect(attr(tag, 'type'), tag).toMatch(/^(radio|range)$/)
+    for (const tag of inputsOf(html())) expect(attr(tag, 'type'), tag).toMatch(/^(radio|range|checkbox)$/)
+    // Les seules cases a cocher sont celles des series.
+    for (const tag of inputsOf(html()).filter((tag) => attr(tag, 'type') === 'checkbox')) expect(attr(tag, 'data-testid'), tag).toMatch(/^ag-series-/)
     const card = cardOf(html(), 'voi')
     expect(inputsOf(card).every((tag) => attr(tag, 'type') === 'radio')).toBe(true)
     expect(card).not.toMatch(/type="(text|number|search)"/)
