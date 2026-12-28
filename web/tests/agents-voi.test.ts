@@ -238,11 +238,15 @@ describe('voi : bonus par repondération des tirages contre le niveau exact', ()
   })
 
   it('meme graine et meme k : meme KG par tirages ; k different : un autre ensemble de tirages', () => {
-    const counts = stageOneCounts(3, 30)
-    const posterior = agentPosterior(counts, 'spec', 3)
-    const a = sampledKnowledgeGradient(posterior, 3, 4, 'D', 'check')
-    expect(sampledKnowledgeGradient(posterior, 3, 4, 'D', 'check')).toEqual(a)
-    expect(sampledKnowledgeGradient(posterior, 3, 5, 'D', 'check').kg.mise).not.toBe(a.kg.mise)
+    const counts = stageOneCounts(1, 0)
+    const posterior = agentPosterior(counts, 'spec', 1)
+    const a = sampledKnowledgeGradient(posterior, 1, 4, 'D', 'check')
+    expect(a.kg.mise).toBeGreaterThan(0)
+    expect(sampledKnowledgeGradient(posterior, 1, 4, 'D', 'check')).toEqual(a)
+    expect(sampledKnowledgeGradient(posterior, 1, 5, 'D', 'check').kg.mise).not.toBe(a.kg.mise)
+    // L'estimation est du bon ordre de grandeur : KG exact (D, check) au depart = { check 1/160, mise 3/640 }.
+    expect(Math.abs(a.kg.check! - 1 / 160)).toBeLessThan(0.004)
+    expect(Math.abs(a.kg.mise! - 3 / 640)).toBeLessThan(0.004)
   })
 
   it('la methode : exact sous le seuil, par tirages au-dela de VOI_EXACT_STATES et pour un posterior de Gibbs', { timeout: 120_000 }, () => {

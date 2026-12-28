@@ -28,11 +28,13 @@ import type { A1 } from '../kuhn/calculator'
 import { CARDS, legalA2, type Card } from '../kuhn/network'
 import type { A2 } from '../kuhn/payoff'
 import { countPatterns, type EstHand, type PatternCounts } from '../learn/patterns'
+import type { ParamName } from '../match/prepared'
 import { PosteriorError } from '../posterior/error'
 import { buildExact, exactStateCount } from '../posterior/mixture'
 import type { PriorId } from '../posterior/priors'
 import { addCounts, sufficientStats } from '../posterior/stats'
-import { VOI_EXACT_STATES } from './constants'
+import { drawRng } from '../rng'
+import { AGENT_LANES, VOI_DRAWS, VOI_EXACT_STATES } from './constants'
 import { momentsOf, type AgentPosterior, type Moments } from './moments'
 
 /** The knowledge gradient of each legal action of J2, and how it was obtained (never `exact` for an estimate). */
@@ -165,6 +167,88 @@ function exactGradient(m: Moments, counts: PatternCounts, prior: PriorId, c2: Ca
   return { check: settle(reveal, `(${c2}, check) check`), mise: settle(mise, `(${c2}, check) mise`) }
 }
 
+/** Weighted moments E_w[theta_c], E_w[phi_c], E_w[theta_c phi_c] of the draws, each draw i counting `omega[i]` (not all zero). */
+function weightedMoments(draws: Record<ParamName, Float64Array>, omega: Float64Array): Moments {
+  const out = {} as Moments
+  let z = 0
+  for (let i = 0; i < omega.length; i++) z += omega[i]!
+  for (const c of CARDS) {
+    const th = draws[`theta_${c}`]
+    const ph = draws[`phi_${c}`]
+    let theta = 0
+    let phi = 0
+    let thetaPhi = 0
+    for (let i = 0; i < omega.length; i++) {
+      const w = omega[i]!
+      theta += w * th[i]!
+      phi += w * ph[i]!
+      thetaPhi += w * th[i]! * ph[i]!
+    }
+    out[c] = { theta: theta / z, phi: phi / z, thetaPhi: thetaPhi / z }
+  }
+  return out
+}
+
+/**
+ * One result of an action: its likelihood weight per draw, from which its probability and the moments after it follow.
+ * The probability is the share of the total weight of the observation a1 (`sum_c w_c`), so the results of one action
+ * sum to 1 and their moments mix back into the moments of D'.
+ */
+type Outcome = { omega: Float64Array }
+
+/** `omega[i] = f(i)` over the draws. */
+function weights(n: number, f: (i: number) => number): Float64Array {
+  const out = new Float64Array(n)
+  for (let i = 0; i < n; i++) out[i] = f(i)
+  return out
+}
+
+/**
+ * KG of the legal actions of (c2, a1) by reweighting the draws of the agent's posterior, never by rebuilding a posterior.
+ * Observing a result o multiplies the density of the parameters by its likelihood; the posterior after it is the draws
+ * weighted by that likelihood. The results are the same as at the exact level: a showdown that shows c (likelihood
+ * `w_c`, or `(1 - theta_c) phi_c` for a call after J2's bet) and, after J2's bet, J1's fold (`sum_c (1 - theta_c)(1 - phi_c)`).
+ * Their likelihoods sum to `sum_c w_c`, which is why the mixture of their moments is exactly the moments of D', and why
+ * `sum P(o) F(M_o) - F(M')` is >= 0 by the convexity of F up to rounding. The figure is an estimate: `method: 'sampled'`.
+ */
+function sampledGradient(draws: Record<ParamName, Float64Array>, c2: Card, a1: A1): Partial<Record<A2, number>> {
+  const n = draws.theta_V.length
+  if (n === 0) throw new PosteriorError('bug', 'aucun tirage du posterior pour estimer le bonus')
+  const cs = candidatesOf(c2)
+  const th = (c: Card): Float64Array => draws[`theta_${c}`]
+  const ph = (c: Card): Float64Array => draws[`phi_${c}`]
+  const wOf = (c: Card): ((i: number) => number) => (a1 === 'mise' ? (i) => th(c)[i]! : (i) => 1 - th(c)[i]!)
+  /** Mixture D' of the results, and the expected value of F after them, for a list of results. */
+  const gain = (outcomes: readonly Outcome[]): number => {
+    const mass = outcomes.map((o) => o.omega.reduce((a, b) => a + b, 0))
+    const total = mass.reduce((a, b) => a + b, 0)
+    if (!(total > 0)) throw new PosteriorError('impossible', `observation ${a1} de poids nul (J2 tient ${c2})`)
+    const parts = outcomes.flatMap((o, j) => (mass[j]! > 0 ? [{ w: mass[j]! / total, m: weightedMoments(draws, o.omega) }] : []))
+    return parts.reduce((sum, p) => sum + p.w * expectedGreedyValue(p.m), 0) - expectedGreedyValue(mixtureOf(parts))
+  }
+  // A showdown reveals c: one result per candidate, of likelihood w_c.
+  const reveal = gain(cs.map((c) => ({ omega: weights(n, wOf(c)) })))
+  if (a1 === 'mise') return { suit: settle(reveal, `(${c2}, mise) suit par tirages`), couche: 0 }
+  // After a check, J2's bet is called with c, likelihood (1 - theta_c) phi_c, or folded, likelihood sum_c (1 - theta_c)(1 - phi_c).
+  const called = cs.map((c) => ({ omega: weights(n, (i) => (1 - th(c)[i]!) * ph(c)[i]!) }))
+  const folded = { omega: weights(n, (i) => cs.reduce((sum, c) => sum + (1 - th(c)[i]!) * (1 - ph(c)[i]!), 0)) }
+  const mise = gain([...called, folded])
+  return { check: settle(reveal, `(${c2}, check) check par tirages`), mise: settle(mise, `(${c2}, check) mise par tirages`) }
+}
+
+/**
+ * The sampled level of `knowledgeGradient`, callable on its own (the tests compare it with the exact level on the same
+ * posterior). The draws are the agent's posterior draws on the lane `AGENT_LANES.voi` of the hand `k`: reproducible, and
+ * apart from every other draw of the game. Always marked `sampled`.
+ */
+export function sampledKnowledgeGradient(posterior: AgentPosterior, seed: number, k: number, c2: Card, a1: A1): KgResult {
+  const draws = posterior.draws(drawRng(seed, AGENT_LANES.voi, k), VOI_DRAWS)
+  const kg = sampledGradient(draws, c2, a1)
+  const ordered: Partial<Record<A2, number>> = {}
+  for (const action of legalA2(a1) as readonly A2[]) ordered[action] = kg[action]
+  return { kg: ordered, method: 'sampled' }
+}
+
 /**
  * The knowledge gradient of each legal action of J2 in (c2, a1), for the hand `k` of the game of `seed`, from the
  * posterior of the agent that saw `counts`. Exact when the posterior is the exact one and under `VOI_EXACT_STATES`
@@ -179,10 +263,8 @@ export function knowledgeGradient(
   c2: Card,
   a1: A1,
 ): KgResult {
-  void seed
-  void k
   if (posterior.method !== 'exact' || exactStateCount(posterior.stats) >= VOI_EXACT_STATES) {
-    throw new RangeError('knowledgeGradient : le niveau par tirages n\'est pas encore implemente')
+    return sampledKnowledgeGradient(posterior, seed, k, c2, a1)
   }
   const kg = exactGradient(posterior.moments, counts, prior, c2, a1)
   // Keep the order of legalA2 and nothing else.
