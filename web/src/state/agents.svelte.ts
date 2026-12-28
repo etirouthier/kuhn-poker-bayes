@@ -21,7 +21,8 @@
  * calcul ni de l'horizon, donc rejouer un agent redonne exactement ses tirages. `k` est l'indice de la main a partir de 0 ; les
  * numeros de main de l'interface (curseur, erreurs, series) partent de 1.
  */
-import { AGENT_IDS, VOI_DEFAULT_HORIZON, VOI_HORIZONS, type AgentId, type VoiHorizon } from '../core/agents/constants'
+import { createAverageRun, type AvgBase, type AvgResult } from '../core/agents/average'
+import { AGENT_IDS, AVG_J1_COUNT, AVG_MAX_HANDS, VOI_DEFAULT_HORIZON, VOI_HORIZONS, type AgentId, type VoiHorizon } from '../core/agents/constants'
 import { agentPosterior, type AgentPosterior } from '../core/agents/moments'
 import { cumulativeRegret, oracleValue, regretOf } from '../core/agents/regret'
 import { agentStep, type AgentDecision } from '../core/agents/step'
@@ -44,7 +45,29 @@ export type AgentStepFn = typeof agentStep
 /** Les series cochables des graphiques : l'apprenant, les cinq agents et l'oracle. */
 export type SeriesId = 'you' | AgentId | 'oracle'
 
+/** Grandeur affichee par la moyenne : le gain cumule ou le regret cumule. */
+export type AvgMetric = 'gain' | 'regret'
+
+/** Provenance d'une moyenne, gardee avec son resultat : tout ce que l'apprenant peut changer apres le calcul s'y compare a l'etat courant. */
+export type AvgSetting = { n: number; hands: number; prior: PriorId; horizon: VoiHorizon; position: number; played: number }
+
 const zeros = (): PatternCounts => new Array<number>(PATTERN_SLOTS).fill(0)
+
+/** Etat de la moyenne sur de nombreux J1 (LIVE-09, D-09 amende) : au repos tant que l'apprenant ne la lance pas. */
+const avgDefaults = () => ({
+  status: 'idle' as 'idle' | 'running' | 'stopped' | 'done',
+  /** Etapes faites (une main d'un J1 pour les cinq agents) et etapes prevues. */
+  done: 0,
+  total: 0,
+  /** Agregat des J1 termines ; jamais un J1 a moitie joue. `null` avant le premier J1 termine. */
+  result: null as AvgResult | null,
+  setting: null as AvgSetting | null,
+  /** Vrai quand l'apprenant a joue plus de `AVG_MAX_HANDS` mains : la moyenne porte sur les premieres. */
+  capped: false,
+  metric: 'gain' as AvgMetric,
+  /** Nature de l'erreur qui a arrete le calcul (`PosteriorError.kind` ou `bug`), sinon `null`. */
+  error: null as string | null,
+})
 
 const defaults = () => ({
   /** Main choisie par le curseur (de 1 au nombre de mains jouees) ; `null` : la derniere main calculee. */
@@ -57,6 +80,7 @@ const defaults = () => ({
   busy: false,
   /** Agents arretes sur une erreur : `k` est le numero de la main (de 1), `kind` la nature de l'erreur. */
   errors: {} as Partial<Record<AgentId, { k: number; kind: string }>>,
+  avg: avgDefaults(),
 })
 
 export const agents = $state(defaults())
@@ -229,6 +253,116 @@ export async function agentsReady(): Promise<void> {
   while (running !== null) await running.promise
 }
 
+// ---- Moyenne sur de nombreux J1 (LIVE-09, D-09 amende) ----
+
+/** Jeton de la moyenne : une remise a zero ou un arret le change, et le calcul depasse se tait. */
+let avgGen = 0
+let avgRunning: Promise<void> | null = null
+/** Le run en cours (ses J1 termines se lisent par `result()`) ; `null` apres une remise a zero. */
+let avgRun: ReturnType<typeof createAverageRun> | null = null
+/** Nombre de J1 de la moyenne ; `AVG_J1_COUNT` en production, reduit seulement par les tests (`resetAgents({ avgJ1Count })`). */
+let avgJ1Count: number = AVG_J1_COUNT
+
+/**
+ * Lance la moyenne des cinq agents sur `AVG_J1_COUNT` J1 tires de la loi de generation, avec le prior, la position de l'etape 1 et
+ * l'horizon VOI courants, sur autant de mains d'etape 2 que l'apprenant en a jouees (au plus `AVG_MAX_HANDS`). Jamais lancee seule ;
+ * refusee (rend `false`) sans main d'etape 2 ou si un calcul tourne deja. Les reglages sont lus une seule fois, ici : un
+ * `setHorizon` pendant le calcul ne le change pas, il le marque seulement perime (`avgStale`).
+ */
+export function runAverage(): boolean {
+  if (agents.avg.status === 'running') return false
+  const played = stageTwoDeals().length
+  if (played === 0) return false
+  const hands = Math.min(played, AVG_MAX_HANDS)
+  const base: AvgBase = { seed: live.seed, prior: live.prior, position: live.position, hands, horizon: agents.horizon, j1Count: avgJ1Count }
+  const run = createAverageRun(base)
+  const me = (avgGen += 1)
+  agents.avg = {
+    status: 'running',
+    done: 0,
+    total: run.total,
+    result: null,
+    setting: { n: avgJ1Count, hands, prior: base.prior, horizon: base.horizon, position: base.position, played },
+    capped: played > AVG_MAX_HANDS,
+    metric: agents.avg.metric,
+    error: null,
+  }
+  avgRun = run
+  const publish = (done: number): void => {
+    agents.avg.done = done
+    publishResult(run.result())
+  }
+  const io = ioFactory(
+    () => me !== avgGen,
+    (done) => {
+      if (me === avgGen) publish(done)
+    },
+  )
+  const promise: Promise<void> = runBatches(run.total, (i) => run.step(i), io)
+    .then(({ done }) => {
+      if (me !== avgGen) return
+      publish(done)
+      agents.avg.status = 'done'
+    })
+    .catch((error: unknown) => {
+      if (me !== avgGen) return
+      agents.avg.status = 'stopped'
+      agents.avg.error = error instanceof PosteriorError ? error.kind : 'bug'
+    })
+    .finally(() => {
+      if (avgRunning === promise) avgRunning = null
+    })
+  avgRunning = promise
+  return true
+}
+
+/** Publie l'agregat quand un J1 de plus est termine ; tant qu'aucun ne l'est, `result` reste `null` (jamais une courbe vide). */
+function publishResult(result: AvgResult): void {
+  if (result.j1Done === 0) return
+  if (agents.avg.result === null || agents.avg.result.j1Done !== result.j1Done) agents.avg.result = result
+}
+
+/**
+ * Arrete la moyenne en cours : `stopped`, avec l'agregat des J1 TERMINES seulement (les donnees d'un J1 inacheve restent dans le
+ * run, qui ne repart pas). Les etapes ne s'executent que par lots entiers, donc l'agregat lu ici est celui du dernier lot rendu.
+ * Sans calcul en cours : sans effet.
+ */
+export function cancelAverage(): void {
+  if (agents.avg.status !== 'running' || avgRun === null) return
+  publishResult(avgRun.result())
+  avgGen += 1
+  avgRunning = null
+  agents.avg.status = 'stopped'
+}
+
+/** Choisit la grandeur affichee par la moyenne ; une autre valeur : `RangeError`, rien d'ecrit. */
+export function setAvgMetric(metric: AvgMetric): void {
+  if (metric !== 'gain' && metric !== 'regret') throw new RangeError(`setAvgMetric : gain ou regret attendu, recu ${String(metric)}`)
+  agents.avg.metric = metric
+}
+
+/**
+ * Chaque entree de `setting` que l'apprenant peut changer apres le calcul, comparee a l'etat courant : mains jouees (`hands`), horizon
+ * du VOI (`horizon`), prior (`prior`), position de l'etape 1 (`position`). Un drapeau vrai dit que la moyenne affichee ne correspond plus
+ * a la partie ; elle n'est ni recalculee ni remplacee. Le prior et la position sont verrouilles pendant l'etape 2 (D-19 de la phase 4) :
+ * leur comparaison est une garde. Sans moyenne, tout est faux.
+ */
+export function avgStale(): { hands: boolean; horizon: boolean; prior: boolean; position: boolean } {
+  const setting = agents.avg.setting
+  if (setting === null || agents.avg.result === null) return { hands: false, horizon: false, prior: false, position: false }
+  return {
+    hands: setting.played !== stageTwoDeals().length,
+    horizon: setting.horizon !== agents.horizon,
+    prior: setting.prior !== live.prior,
+    position: setting.position !== live.position,
+  }
+}
+
+/** Attend la fin de la moyenne en cours ; sans calcul, rend tout de suite (les tests et les e2e s'en servent). */
+export async function averageReady(): Promise<void> {
+  while (avgRunning !== null) await avgRunning
+}
+
 // ---- Ecouteur de la partie ----
 
 function reset(): void {
@@ -244,6 +378,11 @@ function reset(): void {
   agents.cursor = null
   agents.computed = 0
   agents.errors = {}
+  // « Recommencer la partie » efface la moyenne (D-09 amende) ; la grandeur affichee est un choix d'affichage, elle reste.
+  avgGen += 1
+  avgRunning = null
+  avgRun = null
+  agents.avg = { ...avgDefaults(), metric: agents.avg.metric }
 }
 
 onStageTwo({
@@ -376,10 +515,11 @@ export function agentStartCounts(): PatternCounts | null {
   return game === null ? null : [...game.start]
 }
 
-/** Remet le store a son etat d'ouverture (tests) ; `io` et `step` remplacent l'executeur par lots et la decision jusqu'au prochain appel. */
-export function resetAgents(options: { io?: BatchIoFactory; step?: AgentStepFn } = {}): void {
+/** Remet le store a son etat d'ouverture (tests) ; `io`, `step` et `avgJ1Count` remplacent l'executeur par lots, la decision et le nombre de J1 de la moyenne jusqu'au prochain appel. */
+export function resetAgents(options: { io?: BatchIoFactory; step?: AgentStepFn; avgJ1Count?: number } = {}): void {
   ioFactory = options.io ?? ((isCancelled, onProgress) => browserBatchIo(isCancelled, onProgress))
   step = options.step ?? agentStep
+  avgJ1Count = options.avgJ1Count ?? AVG_J1_COUNT
   reset()
   Object.assign(agents, defaults())
 }
