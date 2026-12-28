@@ -11,12 +11,17 @@
    * celle du curseur partage, bornee au nombre de mains de la moyenne (une partie de plus de 200 mains est plafonnee).
    */
   import { AGENT_IDS, AVG_PERCENTILES } from '../core/agents/constants'
+  import { Rational } from '../core/num/rational'
   import { CREDIBLE_LEVEL } from '../core/posterior/constants'
-  import { agents, shownHand } from '../state/agents.svelte'
+  import { agents, learnerRegretSeries, shownHand } from '../state/agents.svelte'
+  import { gainSeries } from '../state/liveplay.svelte'
   import { locale, t } from '../state/locale.svelte'
   import { seriesName } from './charts/seriesStyle'
   import { formatCount, formatLevel } from './format'
+  import Frac from './Frac.svelte'
+  import MaskedValue from './MaskedValue.svelte'
   import MethodBadge from './MethodBadge.svelte'
+  import OracleNumber from './OracleNumber.svelte'
   import SimNumber from './SimNumber.svelte'
 
   const lang = $derived(locale.lang)
@@ -29,6 +34,13 @@
   const level = $derived(formatLevel(CREDIBLE_LEVEL, lang))
   const percentile = (p: number): string => formatCount(Math.round(p * 100), lang)
   const rows = $derived(result === null ? [] : AGENT_IDS.map((agent) => ({ agent, point: result[metric][agent][k - 1] ?? null })))
+  /**
+   * Votre partie a la main `k`, hors de la moyenne : le gain cumule est un entier realise, toujours visible ; le regret cumule se
+   * mesure contre la vraie CPD de J1 et `learnerRegretSeries` rend `null` avant « Reveler J1 » (alors un `MaskedValue`, aucun nombre).
+   */
+  const youGain = $derived(gainSeries().you[k - 1])
+  const youRegretSeries = $derived(learnerRegretSeries())
+  const youRegret = $derived(youRegretSeries === null ? undefined : youRegretSeries[k - 1])
 </script>
 
 {#if result !== null}
@@ -79,6 +91,27 @@
               </td>
             </tr>
           {/each}
+          <!-- Votre partie : sous un filet de 2 px, hors de la moyenne (une seule partie, un seul J1). -->
+          <tr class="you" data-testid="ag-avg-row-you">
+            <th scope="row">{t('agents.avg.col.you')}</th>
+            <td class="focal" colspan="3">
+              {#if metric === 'gain'}
+                {#if youGain === undefined}
+                  <span class="nodata" data-kind="none" data-testid="ag-avg-you-gain">{t('est.nodata')}</span>
+                {:else}
+                  <span data-testid="ag-avg-you-gain" data-source="game" data-kind="exact" data-value={String(youGain)}>
+                    <Frac value={Rational.of(youGain)} signed />
+                  </span>
+                {/if}
+              {:else if youRegretSeries === null}
+                <MaskedValue testid="ag-avg-you-masked" />
+              {:else if youRegret === undefined}
+                <span class="nodata" data-kind="none" data-testid="ag-avg-you-regret">{t('est.nodata')}</span>
+              {:else}
+                <OracleNumber value={youRegret} testid="ag-avg-you-regret" />
+              {/if}
+            </td>
+          </tr>
         </tbody>
       </table>
     </div>
@@ -128,6 +161,11 @@
     background: var(--surface);
     font-weight: var(--weight-semibold);
     white-space: nowrap;
+  }
+  /* Filet de 2 px au-dessus de « Votre partie » : une partie, pas une moyenne. */
+  tr.you th,
+  tr.you td {
+    border-top: 2px solid var(--border-strong);
   }
   /* Colonne focale : la moyenne, 16/600. */
   .focal {

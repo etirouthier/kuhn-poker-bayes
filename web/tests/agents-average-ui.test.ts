@@ -138,7 +138,7 @@ describe('#agents-moyenne : la table « par tirages » a la main du curseur', ()
     const at = AGENT_IDS.map((id) => section.indexOf(`data-testid="ag-avg-row-${id}"`))
     for (const i of at) expect(i).toBeGreaterThan(-1)
     expect([...at].sort((a, b) => a - b)).toEqual(at)
-    expect((section.match(/data-testid="ag-avg-row-/g) ?? []).length).toBe(AGENT_IDS.length)
+    expect((section.match(/data-testid="ag-avg-row-/g) ?? []).length).toBe(AGENT_IDS.length + 1)
     // Chaque nombre de la moyenne porte sa nature et sa methode, jamais « exact ».
     for (const id of AGENT_IDS) {
       for (const cell of ['mean', 'ci', 'spread']) {
@@ -209,7 +209,8 @@ describe('#agents-moyenne : avant « Reveler J1 »', () => {
     expect(live.revealed).toBe(false)
     const section = avgSection(html())
     expect(tagOf(section, 'ag-avg-table')).not.toBeNull()
-    for (const forbidden of ['data-source="oracle"', 'data-source="game"', 'ag-regret-you', 'data-testid="ag-table"', 'data-testid="ag-row-', 'data-testid="ag-cell-']) {
+    // Votre gain realise (data-source="game", ligne « Votre partie ») n'est pas une donnee d'agent ; rien de ce qui depend du vrai J1 n'y est.
+    for (const forbidden of ['data-source="oracle"', 'ag-regret-you', 'data-testid="ag-table"', 'data-testid="ag-row-', 'data-testid="ag-cell-']) {
       expect(section, forbidden).not.toContain(forbidden)
     }
   })
@@ -312,9 +313,15 @@ describe('AverageBand : cinq petits multiples, deux bandes distinctes, meme eche
     const [lo, hi] = averageDomain(result, 'gain', [100, -100])
     expect(lo).toBeLessThanOrEqual(-100)
     expect(hi).toBeGreaterThanOrEqual(100)
+    // Le regret ne descend jamais sous 0, mais le bas de l'intervalle de sa moyenne le peut (Student) : le domaine le contient aussi.
     const [rlo, rhi] = averageDomain(result, 'regret', null)
-    expect(rlo).toBe(0)
-    for (const a of AGENT_IDS) for (const p of result.regret[a]) expect(rhi).toBeGreaterThanOrEqual(p.p95!)
+    expect(rlo).toBeLessThanOrEqual(0)
+    for (const a of AGENT_IDS) {
+      for (const p of result.regret[a]) {
+        expect(rlo).toBeLessThanOrEqual(Math.min(p.mean, p.lo!, p.p05!))
+        expect(rhi).toBeGreaterThanOrEqual(Math.max(p.mean, p.hi!, p.p95!))
+      }
+    }
     const [glo, ghi] = averageDomain(result, 'gain', null)
     for (const a of AGENT_IDS) {
       for (const p of result.gain[a]) {
@@ -353,6 +360,37 @@ describe('AverageBand : cinq petits multiples, deux bandes distinctes, meme eche
       expect(texts.length).toBeGreaterThan(0)
       for (const text of texts) expect(allowed.has(text), `${id} : « ${text} »`).toBe(true)
     }
+  })
+})
+
+describe('charts/averageBand : segments de bande', () => {
+  const point = (k: number, lo: number | null, hi: number | null) => ({ k, n: 2, mean: 0, lo, hi, p05: lo, p95: hi })
+
+  it('une borne absente coupe la bande : aucun segment ne traverse un trou, aucun 0 n\'est invente', async () => {
+    const { bandRuns } = await import('../src/ui/charts/averageBand')
+    const points = [point(1, 1, 2), point(2, 1, 3), point(3, null, null), point(4, 0, 4), point(5, null, 3)]
+    expect(bandRuns(points, 'ci')).toEqual([
+      [{ k: 1, lo: 1, hi: 2 }, { k: 2, lo: 1, hi: 3 }],
+      [{ k: 4, lo: 0, hi: 4 }],
+    ])
+    expect(bandRuns([point(1, null, null)], 'spread')).toEqual([])
+    expect(bandRuns([], 'ci')).toEqual([])
+  })
+
+  it('les chemins demandent deux points au moins et sont fermes (aire) ou ouverts (bord)', async () => {
+    const { runAreaPath, runEdgePath } = await import('../src/ui/charts/averageBand')
+    const run = [{ k: 1, lo: 0, hi: 2 }, { k: 2, lo: 1, hi: 3 }]
+    const id = (v: number): number => v
+    expect(runAreaPath(run, id, id)).toBe('M1,2L2,3L2,1L1,0Z')
+    expect(runEdgePath(run, id, id, 'lo')).toBe('M1,0L2,1')
+    expect(() => runAreaPath([run[0]!], id, id)).toThrow(RangeError)
+    expect(() => runEdgePath([], id, id, 'hi')).toThrow(RangeError)
+  })
+
+  it('averageDomain refuse une valeur non finie (jamais un trace avec NaN)', async () => {
+    await averageDone()
+    const { averageDomain } = await import('../src/ui/charts/averageBand')
+    expect(() => averageDomain(agents.avg.result!, 'gain', [Number.NaN])).toThrow(RangeError)
   })
 })
 
