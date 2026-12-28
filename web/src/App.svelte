@@ -1,6 +1,7 @@
 <script lang="ts">
   import { locale, setLocale, t } from './state/locale.svelte'
   import { scenario } from './state/scenario.svelte'
+  import Agents from './ui/Agents.svelte'
   import Calculator from './ui/Calculator.svelte'
   import Estimation from './ui/Estimation.svelte'
   import Inference from './ui/Inference.svelte'
@@ -56,6 +57,7 @@
     <a href="#match">{t('nav.match')}</a>
     <a href="#apprentissage">{t('nav.live')}</a>
     <a href="#jouer-j2">{t('nav.liveplay')}</a>
+    <a href="#agents">{t('nav.agents')}</a>
   </nav>
   <Rules />
   <PlayableHand />
@@ -66,6 +68,7 @@
   <Match />
   <Live />
   <LivePlay />
+  <Agents />
 </main>
 
 <style>

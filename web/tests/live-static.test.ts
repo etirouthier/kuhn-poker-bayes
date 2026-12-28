@@ -10,6 +10,7 @@ import { afterAll, describe, expect, it } from 'vitest'
 // a `role="img"`. La mesure reelle (ordre de tabulation, mouvement reduit, 390 px) est celle des specs e2e live-a11y et mobile.
 // Chaque motif interdit est construit par concatenation pour que ce fichier ne contienne pas ce qu'il cherche.
 const UI = fileURLToPath(new URL('../src/ui', import.meta.url))
+const STATE = fileURLToPath(new URL('../src/state', import.meta.url))
 
 /** Les composants du module : ceux qui lisent un store du module, et les composants de presentation qu'ils composent. */
 const STORE_IMPORT = /from\s+'\.\.\/state\/live(?:play)?(?:\.svelte)?'/
@@ -101,6 +102,114 @@ describe('module 3 : gardes statiques (tabindex, boite modale, animation, region
       const s = all.find((source) => source.name === name)!
       expect(s.markup, name).toMatch(/role="img"/)
     }
+  })
+})
+
+// ---- Phase 5 : agents et visites guidees (plan 05-02, T-05-04) ----
+// Les composants a venir de #agents et de la visite sont soumis aux regles des le premier jour : ils sont reconnus par leur nom
+// (motif ci-dessous), ainsi que les deux stores de la phase quand ils existent. Aucun ne lit l'adversaire de Nash des series de
+// gain de la partie, ni la vraie CPD non revelee de J1, ni ne rend de HTML brut ; seul le store de la visite touche localStorage.
+const PHASE5_UI = /^(?:Agent\w*|Average\w*|HandCursor|HorizonPicker|SeriesToggles|DrawDisclosure|DrawNumber|OracleNumber|SimNumber|MaskedValue|GuidedTour|GuessQuestion)\.svelte$/
+const PHASE5_STATE = ['agents.svelte.ts', 'tour.svelte.ts']
+
+const PHASE5_RULES = {
+  nash: 'lecture de la propriete de l\'adversaire de Nash',
+  trueJ1: 'appel de la vraie CPD non revelee de J1',
+  html: 'HTML brut',
+  storage: 'localStorage hors du store de la visite',
+} as const
+
+/** Les regles de la phase 5 violees par un fichier, `file` etant son nom (le store de la visite a le droit a localStorage). */
+function phase5Violations(file: string, text: string): string[] {
+  const hits = new Set<string>()
+  const code = text.replace(/<!--[\s\S]*?-->/g, '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/[^\n]*/g, '$1')
+  // `.nash` suivi d'une fin de mot : la serie ou le total de l'adversaire de Nash (`totals.nash`, `point.nash`).
+  if (/\.nash\b/.test(code)) hits.add(PHASE5_RULES.nash)
+  if (/\bliveTrueJ1\b/.test(code)) hits.add(PHASE5_RULES.trueJ1)
+  if (new RegExp('\\{@' + 'html').test(code)) hits.add(PHASE5_RULES.html)
+  if (/\blocalStorage\b/.test(code) && file !== 'tour.svelte.ts') hits.add(PHASE5_RULES.storage)
+  return [...hits]
+}
+
+function phase5Sources(): { name: string; text: string; svelte: Source | null }[] {
+  const out: { name: string; text: string; svelte: Source | null }[] = []
+  for (const entry of readdirSync(UI)) {
+    if (!PHASE5_UI.test(entry)) continue
+    const text = readFileSync(join(UI, entry), 'utf8')
+    out.push({ name: entry, text, svelte: split(entry, text) })
+  }
+  for (const entry of PHASE5_STATE) {
+    let text: string
+    try {
+      text = readFileSync(join(STATE, entry), 'utf8')
+    } catch {
+      continue // le store n'existe pas encore : un plan suivant le cree, la regle s'applique alors
+    }
+    out.push({ name: entry, text, svelte: null })
+  }
+  return out
+}
+
+describe('phase 5 : gardes statiques des composants et stores des agents et de la visite', () => {
+  const sources = phase5Sources()
+
+  it('les sources se lisent : au moins la section et la carte d\'agent (le test ne passe pas a vide)', () => {
+    const names = sources.map((s) => s.name)
+    expect(names).toContain('Agents.svelte')
+    expect(names).toContain('AgentCard.svelte')
+  })
+
+  it('aucun fichier ne viole une regle (Nash, vraie CPD, HTML brut, localStorage)', () => {
+    const found: string[] = []
+    for (const s of sources) for (const rule of phase5Violations(s.name, s.text)) found.push(`${s.name} : ${rule}`)
+    expect(found).toEqual([])
+  })
+
+  it('les regles du module 3 s\'appliquent aussi : tabindex positif, modale, animation, regions de table, graphiques', () => {
+    const found: string[] = []
+    for (const s of sources) {
+      if (s.svelte === null) continue
+      for (const rule of violations(s.svelte, CHARTS.includes(s.name))) found.push(`${s.name} : ${rule}`)
+    }
+    expect(found).toEqual([])
+  })
+})
+
+describe('phase 5 : le detecteur detecte chaque regle (test negatif sur des fichiers temporaires)', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'agents-static-'))
+  afterAll(() => rmSync(dir, { recursive: true, force: true }))
+
+  /** Ecrit le fichier fautif dans un fichier temporaire, le relit et rend les regles violees. */
+  function check(name: string, body: string): string[] {
+    const file = join(dir, name)
+    writeFileSync(file, body)
+    return phase5Violations(name, readFileSync(file, 'utf8'))
+  }
+
+  it('la lecture de la propriete de l\'adversaire de Nash (serie de gain de la partie)', () => {
+    expect(check('AgentBad.svelte', '<script>const g = totals.na' + 'sh</script>')).toContain(PHASE5_RULES.nash)
+    expect(check('AgentBad2.svelte', '<p>{point.na' + 'sh.value}</p>')).toContain(PHASE5_RULES.nash)
+    // Un mot qui commence par le meme radical, un commentaire et une chaine sans point ne sont pas la propriete.
+    expect(check('AgentOk.svelte', '<script>const nashRef = 1 // totals.na' + 'sh dans un commentaire\nconst nashed = 2</script>')).toEqual([])
+  })
+
+  it('l\'appel de la vraie CPD non revelee de J1', () => {
+    expect(check('AgentBad3.svelte', '<script>import { liveTr' + 'ueJ1 } from "../state/live.svelte"</script>')).toContain(PHASE5_RULES.trueJ1)
+  })
+
+  it('le HTML brut', () => {
+    expect(check('AgentBad4.svelte', '<p>{@ht' + 'ml text}</p>')).toContain(PHASE5_RULES.html)
+  })
+
+  it('localStorage, permis seulement dans le store de la visite', () => {
+    const body = 'const seen = local' + 'Storage.getItem("tour")'
+    expect(check('agents.svelte.ts', body)).toContain(PHASE5_RULES.storage)
+    expect(check('GuidedTour.svelte', '<script>' + body + '</script>')).toContain(PHASE5_RULES.storage)
+    expect(check('tour.svelte.ts', body)).toEqual([])
+  })
+
+  it('une source sans faute n\'est rien detecte', () => {
+    expect(check('AgentFine.svelte', '<script>const total = totals.you</script><p>{total}</p>')).toEqual([])
   })
 })
 

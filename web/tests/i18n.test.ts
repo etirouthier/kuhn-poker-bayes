@@ -49,8 +49,11 @@ describe('dictionnaires (WEB-02)', () => {
 // l'apprenant passe par Frac, Flt ou Freq. Une fois retires les parametres {x}, les noms de variables (C1, C2, A1, A2,
 // A3), les joueurs (J1, J2, P1, P2) et ce qui n'est pas un nombre du jeu (voir gameDigits), il ne reste que les
 // constantes 0 et 1, ecrites comme nombres isoles. Le module 2 (Estimation, Match) tombe sous la meme regle : `est.` et `mt.` ;
-// le module 3 aussi : `live.`, `nav.live` et `nav.liveplay`.
-const MODULE_PREFIXES = ['inf.', 'ctl.', 'fig.', 'fac.', 've.', 'ct.', 'cc.', 'jt.', 'fq.', 'out.', 'val.', 'est.', 'mt.', 'live.']
+// le module 3 aussi : `live.`, `nav.live` et `nav.liveplay` ; la phase 5 (agents et visites guidees) aussi : `agents.`,
+// `tour.` et `nav.agents`.
+const MODULE_PREFIXES = [
+  'inf.', 'ctl.', 'fig.', 'fac.', 've.', 'ct.', 'cc.', 'jt.', 'fq.', 'out.', 'val.', 'est.', 'mt.', 'live.', 'agents.', 'tour.',
+]
 
 function isModuleKey(key: string): boolean {
   return (
@@ -59,6 +62,7 @@ function isModuleKey(key: string): boolean {
     key === 'nav.match' ||
     key === 'nav.live' ||
     key === 'nav.liveplay' ||
+    key === 'nav.agents' ||
     MODULE_PREFIXES.some((p) => key.startsWith(p))
   )
 }
@@ -101,6 +105,12 @@ describe('dictionnaires : aucun nombre du jeu dans les textes du module (Pitfall
     expect(keys).toContain('nav.match')
     expect(keys.filter((key) => key.startsWith('est.')).length).toBeGreaterThan(100)
     expect(keys.filter((key) => key.startsWith('mt.')).length).toBeGreaterThan(50)
+  })
+
+  it('couvre aussi les textes de la phase 5 (agents, visites guidees) : 139 cles agents., 87 cles tour., nav.agents', () => {
+    expect(keys).toContain('nav.agents')
+    expect(keys.filter((key) => key.startsWith('agents.')).length).toBe(139)
+    expect(keys.filter((key) => key.startsWith('tour.')).length).toBe(87)
   })
 
   it('aucune valeur ne contient de chiffre hors des nombres isoles 0 et 1, en francais et en anglais', () => {
@@ -379,6 +389,156 @@ describe('catalogue du module 3 (04-UI-SPEC)', () => {
       .filter(([, value]) => /« | »|\d %/.test(value))
       .map(([key]) => key)
     expect(ordinary).toEqual([])
+  })
+})
+
+const AGENTS_KEYS = [
+  'agents.title', 'agents.lead', 'agents.after', 'agents.nav.aria', 'agents.nav.why', 'agents.nav.gain',
+  'agents.nav.avg', 'agents.empty.title', 'agents.empty.body', 'agents.reveal.hint', 'agents.a.plugin.name',
+  'agents.a.plugin.short', 'agents.a.plugin.rule', 'agents.a.bayes.name', 'agents.a.bayes.short',
+  'agents.a.bayes.rule', 'agents.a.eps.name', 'agents.a.eps.short', 'agents.a.eps.rule', 'agents.a.ts.name',
+  'agents.a.ts.short', 'agents.a.ts.rule', 'agents.a.voi.name', 'agents.a.voi.short', 'agents.a.voi.short.h',
+  'agents.a.voi.rule', 'agents.eps.fixed', 'agents.eps.note', 'agents.horizon.group', 'agents.horizon.option',
+  'agents.setting.none', 'agents.why.title', 'agents.gain.title', 'agents.avg.title', 'agents.busy', 'agents.lag',
+  'agents.restart.also', 'agents.horizon.def', 'agents.horizon.note', 'agents.horizon.changed', 'agents.method.line',
+  'agents.why.lead', 'agents.cursor.label', 'agents.cursor.at', 'agents.cursor.none', 'agents.why.hand',
+  'agents.col.action', 'agents.played', 'agents.val.plugin', 'agents.val.bayes', 'agents.val.base', 'agents.val.ts',
+  'agents.val.voi.now', 'agents.val.voi.bonus', 'agents.val.voi.total', 'agents.val.caption', 'agents.hand.gain',
+  'agents.why.plugin', 'agents.why.bayes', 'agents.why.tie', 'agents.why.eps.explore', 'agents.why.eps.exploit',
+  'agents.why.eps.drawn', 'agents.why.ts', 'agents.why.voi.explore', 'agents.why.voi.exploit', 'agents.diff.banner',
+  'agents.diff.same', 'agents.draw.show', 'agents.draw.hide', 'agents.draw.tag', 'agents.draw.note',
+  'agents.draw.eps', 'agents.draw.eps.act', 'agents.draw.ts.caption', 'agents.explore.count', 'agents.explore.def',
+  'agents.err.agent', 'agents.masked.short', 'agents.hidden.title', 'agents.hidden.body', 'agents.masked.reveal',
+  'agents.gain.lead', 'agents.gain.alt', 'agents.regret.title', 'agents.regret.def', 'agents.oracle.label',
+  'agents.oracle.zero', 'agents.regret.hidden', 'agents.regret.kind', 'agents.regret.kind.note', 'agents.regret.you',
+  'agents.regret.alt', 'agents.table.caption', 'agents.col.agent', 'agents.col.gain', 'agents.col.regret',
+  'agents.col.explore', 'agents.series.group', 'agents.series.oracle', 'agents.series.none', 'agents.style.plugin',
+  'agents.style.bayes', 'agents.style.eps', 'agents.style.ts', 'agents.style.voi', 'agents.style.oracle',
+  'agents.avg.lead', 'agents.avg.run', 'agents.avg.rerun', 'agents.avg.need', 'agents.avg.running', 'agents.avg.done',
+  'agents.avg.stopped', 'agents.avg.at', 'agents.avg.stale.hands', 'agents.avg.stale.horizon',
+  'agents.avg.stale.start', 'agents.avg.capped', 'agents.avg.metric.group', 'agents.avg.metric.gain',
+  'agents.avg.metric.regret', 'agents.avg.chart.title', 'agents.avg.alt', 'agents.avg.table.caption',
+  'agents.avg.col.mean', 'agents.avg.col.ci', 'agents.avg.col.spread', 'agents.avg.col.you', 'agents.legend.mean',
+  'agents.legend.spread', 'agents.legend.ci', 'agents.legend.you', 'agents.avg.caveat', 'agents.avg.band.note',
+  'agents.avg.prior.spec', 'agents.avg.prior.other', 'agents.method.sampled.avg', 'agents.err.avg',
+] as const
+
+const TOUR_KEYS = [
+  'tour.title', 'tour.m1.name', 'tour.m2.name', 'tour.m3.name', 'tour.toggle.show', 'tour.toggle.hide', 'tour.step',
+  'tour.prev', 'tour.next', 'tour.finish', 'tour.goto', 'tour.done', 'tour.privacy', 'tour.prep.notice',
+  'tour.prep.m1', 'tour.prep.m2', 'tour.prep.m3', 'tour.prep.restore', 'tour.prep.restored', 'tour.locked',
+  'tour.guess.legend', 'tour.guess.pick', 'tour.guess.check', 'tour.guess.retry', 'tour.guess.yours',
+  'tour.guess.right', 'tour.guess.match', 'tour.guess.miss', 'tour.guess.locked', 'tour.m1.s1.title',
+  'tour.m1.s1.text', 'tour.m1.s1.target', 'tour.m1.s2.title', 'tour.m1.s2.target', 'tour.m1.s3.title',
+  'tour.m1.s3.text', 'tour.m1.s3.target', 'tour.m1.s4.title', 'tour.m1.s4.text', 'tour.m1.s4.target', 'tour.m1.q',
+  'tour.m1.o.same', 'tour.m1.o.up', 'tour.m1.o.down', 'tour.m1.o.sure', 'tour.m1.a.up', 'tour.m1.a.down',
+  'tour.m1.a.same', 'tour.m2.s1.title', 'tour.m2.s1.text', 'tour.m2.s1.target', 'tour.m2.s2.title', 'tour.m2.s2.text',
+  'tour.m2.s2.target', 'tour.m2.s3.title', 'tour.m2.s3.target', 'tour.m2.s4.title', 'tour.m2.s4.text',
+  'tour.m2.s4.target', 'tour.m2.q', 'tour.m2.o.up', 'tour.m2.o.down', 'tour.m2.o.zigzag', 'tour.m2.o.seed',
+  'tour.m2.a.up', 'tour.m2.a.other', 'tour.m3.s1.title', 'tour.m3.s1.text', 'tour.m3.s1.target', 'tour.m3.s2.title',
+  'tour.m3.s2.target', 'tour.m3.s3.title', 'tour.m3.s3.text', 'tour.m3.s3.target', 'tour.m3.s4.title',
+  'tour.m3.s4.text', 'tour.m3.s4.target', 'tour.m3.s5.title', 'tour.m3.s5.text', 'tour.m3.s5.target', 'tour.m3.q',
+  'tour.m3.o.all', 'tour.m3.o.some', 'tour.m3.o.none', 'tour.m3.a.all', 'tour.m3.a.some', 'tour.m3.a.none',
+] as const
+
+// D-13 de la phase 4, etendu aux textes agents. et tour. (plan 05-02) : la seule expression admise est la definition du regret,
+// « meilleure reponse au vrai J1 » (D-07). On la retire d'abord, puis plus aucun terme de FORBIDDEN ne doit rester.
+const ORACLE_EXPRESSIONS = ['meilleure réponse au vrai J1', 'best response to the true P1'] as const
+
+function forbiddenOutsideOracle(text: string): string[] {
+  let rest = text
+  for (const expression of ORACLE_EXPRESSIONS) rest = rest.split(expression).join('')
+  return forbiddenIn(rest)
+}
+
+describe('catalogue de la phase 5 (05-UI-SPEC, amendements du 2026-12-28)', () => {
+  const phaseKeys = (prefix: string) => (Object.keys(fr) as (keyof typeof fr)[]).filter((key) => key.startsWith(prefix))
+
+  it('les listes de reference sont completes et sans doublon : 139 cles agents., 87 cles tour.', () => {
+    expect(AGENTS_KEYS.length).toBe(139)
+    expect(TOUR_KEYS.length).toBe(87)
+    expect(new Set(AGENTS_KEYS).size).toBe(AGENTS_KEYS.length)
+    expect(new Set(TOUR_KEYS).size).toBe(TOUR_KEYS.length)
+    expect(AGENTS_KEYS.every((key) => key.startsWith('agents.'))).toBe(true)
+    expect(TOUR_KEYS.every((key) => key.startsWith('tour.'))).toBe(true)
+  })
+
+  it('chaque cle du catalogue existe en francais et en anglais, avec nav.agents', () => {
+    const missing = [...AGENTS_KEYS, ...TOUR_KEYS, 'nav.agents' as const].flatMap((key) => [
+      ...(key in fr ? [] : [`fr ${key}`]),
+      ...(key in en ? [] : [`en ${key}`]),
+    ])
+    expect(missing).toEqual([])
+  })
+
+  it('les dictionnaires ne portent aucune cle agents. ni tour. hors catalogue', () => {
+    const agents = new Set<string>(AGENTS_KEYS)
+    const tour = new Set<string>(TOUR_KEYS)
+    expect(phaseKeys('agents.').filter((key) => !agents.has(key))).toEqual([])
+    expect(phaseKeys('tour.').filter((key) => !tour.has(key))).toEqual([])
+    expect(phaseKeys('agents.').length).toBe(139)
+    expect(phaseKeys('tour.').length).toBe(87)
+  })
+
+  it('D-06 amende : plus de masquage main par main ; les cles de la revelation et de la peremption de depart existent', () => {
+    for (const gone of ['agents.masked.unseen', 'agents.masked.gain', 'agents.masked.curve']) {
+      expect(gone in fr, gone).toBe(false)
+      expect(gone in en, gone).toBe(false)
+    }
+    for (const kept of ['agents.masked.short', 'agents.masked.reveal', 'agents.hidden.title', 'agents.hidden.body', 'agents.why.eps.drawn', 'agents.avg.stale.start'] as const) {
+      expect(fr[kept], `fr ${kept}`).toBeTruthy()
+      expect(en[kept], `en ${kept}`).toBeTruthy()
+    }
+    expect(params(fr['agents.hidden.body'])).toEqual(['n'])
+    expect(params(fr['agents.why.eps.drawn'])).toEqual(['action', 'eps', 'u'])
+    expect(params(en['agents.why.eps.drawn'])).toEqual(['action', 'eps', 'u'])
+    expect(params(fr['agents.avg.stale.start'])).toEqual([])
+  })
+
+  it('les liens et la revelation portent le texte amende', () => {
+    expect(fr['nav.agents']).toBe('Agents')
+    expect(en['nav.agents']).toBe('Agents')
+    expect(fr['agents.reveal.hint']).toContain('regrets des cinq agents')
+    expect(en['agents.reveal.hint']).toContain('regrets on your game')
+    // Honnetete : la regle bayesienne decrit l'esperance predictive (B), pas la valeur M ; aucun contraste promis.
+    expect(fr['agents.a.bayes.rule']).toContain('espérance prédictive')
+    expect(fr['agents.why.bayes']).not.toContain('moyenne de chaque action')
+    expect(fr['agents.avg.capped']).toContain('{m}')
+    expect(params(fr['agents.avg.capped'])).toEqual(['m', 'n'])
+    expect(params(en['agents.avg.capped'])).toEqual(['m', 'n'])
+  })
+
+  it('D-13 : aucun terme de conseil hors de « meilleure reponse au vrai J1 », en francais et en anglais', () => {
+    const hits: string[] = []
+    for (const key of [...phaseKeys('agents.'), ...phaseKeys('tour.')]) {
+      for (const [lang, dict] of [['fr', fr], ['en', en]] as const) {
+        const found = forbiddenOutsideOracle(dict[key])
+        if (found.length > 0) hits.push(`${lang} ${key} : ${found.join(', ')}`)
+      }
+    }
+    expect(hits).toEqual([])
+    // La garde est vivante : l'oracle passe, tout le reste est vu.
+    expect(forbiddenOutsideOracle('La meilleure action (oracle)')).toEqual(['meilleur'])
+    expect(forbiddenOutsideOracle('la meilleure réponse au vrai J1 (oracle)')).toEqual([])
+    expect(forbiddenOutsideOracle('the best response to the true P1')).toEqual([])
+    expect(forbiddenOutsideOracle('the best action')).toEqual(['best'])
+    expect(forbiddenOutsideOracle('la meilleure action et la meilleure réponse au vrai J1')).toEqual(['meilleur'])
+    expect(forbiddenOutsideOracle('Ce n’est pas un conseil')).toEqual(['conseil'])
+    expect(forbiddenOutsideOracle('this is not advice')).toEqual(['advice'])
+    // L'expression de l'oracle n'est rendue que dans les cles de la liste blanche du regret (D-07).
+    const oracleKeys = phaseKeys('agents.').filter((key) => ORACLE_EXPRESSIONS.some((e) => fr[key].includes(e) || en[key].includes(e)))
+    expect(oracleKeys.sort()).toEqual(
+      ['agents.oracle.label', 'agents.oracle.zero', 'agents.regret.alt', 'agents.regret.def', 'agents.regret.title'].sort(),
+    )
+  })
+
+  it('U+00A0 dans les guillemets « … » et devant le pourcentage, en francais', () => {
+    const ordinary = Object.entries(fr)
+      .filter(([key]) => key.startsWith('agents.') || key.startsWith('tour.') || key === 'nav.agents')
+      .filter(([, value]) => /« | »|\d %/.test(value))
+      .map(([key]) => key)
+    expect(ordinary).toEqual([])
+    expect(Object.entries(fr).filter(([key]) => key.startsWith('agents.') && /«\u00a0.+\u00a0»/.test(fr[key as keyof typeof fr])).length).toBeGreaterThan(5)
   })
 })
 
