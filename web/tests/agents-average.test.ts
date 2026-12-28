@@ -16,7 +16,7 @@ import {
   type AgentStepFn,
 } from '../src/state/agents.svelte'
 import type { BatchIo } from '../src/state/batches'
-import { live, requestPosition, resetLive, setLivePrior, unlockLive } from '../src/state/live.svelte'
+import { live, livePlayer, requestPosition, resetLive, setLivePrior, unlockLive } from '../src/state/live.svelte'
 import { decide, nextHand, play, resetLivePlay, restartGame } from '../src/state/liveplay.svelte'
 import { setLocale } from '../src/state/locale.svelte'
 
@@ -322,6 +322,7 @@ describe('provenance et peremption : le resultat est garde, jamais recalcule en 
 
   it("la position de l'etape 1 change (garde de D-19) -> position", async () => {
     await requestPosition(5)
+    livePlayer.goto(5)
     expect(live.position).toBe(5)
     playHands(3)
     runAverage()
@@ -330,7 +331,8 @@ describe('provenance et peremption : le resultat est garde, jamais recalcule en 
     expect(avgStale().position).toBe(false)
     unlockLive()
     await requestPosition(8)
-    expect(live.position).not.toBe(5)
+    livePlayer.goto(8)
+    expect(live.position).toBe(8)
     expect(avgStale()).toEqual({ hands: false, horizon: false, prior: false, position: true })
     expect(agents.avg.setting!.position).toBe(5)
   })

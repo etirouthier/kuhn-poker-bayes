@@ -258,6 +258,8 @@ export async function agentsReady(): Promise<void> {
 /** Jeton de la moyenne : une remise a zero ou un arret le change, et le calcul depasse se tait. */
 let avgGen = 0
 let avgRunning: Promise<void> | null = null
+/** Le run en cours (ses J1 termines se lisent par `result()`) ; `null` apres une remise a zero. */
+let avgRun: ReturnType<typeof createAverageRun> | null = null
 /** Nombre de J1 de la moyenne ; `AVG_J1_COUNT` en production, reduit seulement par les tests (`resetAgents({ avgJ1Count })`). */
 let avgJ1Count: number = AVG_J1_COUNT
 
@@ -285,10 +287,10 @@ export function runAverage(): boolean {
     metric: agents.avg.metric,
     error: null,
   }
+  avgRun = run
   const publish = (done: number): void => {
     agents.avg.done = done
-    const result = run.result()
-    if (agents.avg.result === null || agents.avg.result.j1Done !== result.j1Done) agents.avg.result = result
+    publishResult(run.result())
   }
   const io = ioFactory(
     () => me !== avgGen,
@@ -314,6 +316,48 @@ export function runAverage(): boolean {
   return true
 }
 
+/** Publie l'agregat quand un J1 de plus est termine ; tant qu'aucun ne l'est, `result` reste `null` (jamais une courbe vide). */
+function publishResult(result: AvgResult): void {
+  if (result.j1Done === 0) return
+  if (agents.avg.result === null || agents.avg.result.j1Done !== result.j1Done) agents.avg.result = result
+}
+
+/**
+ * Arrete la moyenne en cours : `stopped`, avec l'agregat des J1 TERMINES seulement (les donnees d'un J1 inacheve restent dans le
+ * run, qui ne repart pas). Les etapes ne s'executent que par lots entiers, donc l'agregat lu ici est celui du dernier lot rendu.
+ * Sans calcul en cours : sans effet.
+ */
+export function cancelAverage(): void {
+  if (agents.avg.status !== 'running' || avgRun === null) return
+  publishResult(avgRun.result())
+  avgGen += 1
+  avgRunning = null
+  agents.avg.status = 'stopped'
+}
+
+/** Choisit la grandeur affichee par la moyenne ; une autre valeur : `RangeError`, rien d'ecrit. */
+export function setAvgMetric(metric: AvgMetric): void {
+  if (metric !== 'gain' && metric !== 'regret') throw new RangeError(`setAvgMetric : gain ou regret attendu, recu ${String(metric)}`)
+  agents.avg.metric = metric
+}
+
+/**
+ * Chaque entree de `setting` que l'apprenant peut changer apres le calcul, comparee a l'etat courant : mains jouees (`hands`), horizon
+ * du VOI (`horizon`), prior (`prior`), position de l'etape 1 (`position`). Un drapeau vrai dit que la moyenne affichee ne correspond plus
+ * a la partie ; elle n'est ni recalculee ni remplacee. Le prior et la position sont verrouilles pendant l'etape 2 (D-19 de la phase 4) :
+ * leur comparaison est une garde. Sans moyenne, tout est faux.
+ */
+export function avgStale(): { hands: boolean; horizon: boolean; prior: boolean; position: boolean } {
+  const setting = agents.avg.setting
+  if (setting === null || agents.avg.result === null) return { hands: false, horizon: false, prior: false, position: false }
+  return {
+    hands: setting.played !== stageTwoDeals().length,
+    horizon: setting.horizon !== agents.horizon,
+    prior: setting.prior !== live.prior,
+    position: setting.position !== live.position,
+  }
+}
+
 /** Attend la fin de la moyenne en cours ; sans calcul, rend tout de suite (les tests et les e2e s'en servent). */
 export async function averageReady(): Promise<void> {
   while (avgRunning !== null) await avgRunning
@@ -337,6 +381,7 @@ function reset(): void {
   // « Recommencer la partie » efface la moyenne (D-09 amende) ; la grandeur affichee est un choix d'affichage, elle reste.
   avgGen += 1
   avgRunning = null
+  avgRun = null
   agents.avg = { ...avgDefaults(), metric: agents.avg.metric }
 }
 

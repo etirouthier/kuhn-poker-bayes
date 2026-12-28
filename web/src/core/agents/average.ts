@@ -25,7 +25,7 @@ import type { PriorId } from '../posterior/priors'
 import { drawJ1, observe, openStageTwo, resolveStageTwo, stageOneScripts, stageTwoScripts } from '../posterior/session'
 import { addCounts, sufficientStats, toEstHand } from '../posterior/stats'
 import { deriveSeed, STREAM_TAGS } from '../rng'
-import { AGENT_IDS, AVG_GIBBS, AVG_J1_COUNT, type AgentId, type VoiHorizon } from './constants'
+import { AGENT_IDS, AVG_GIBBS, AVG_J1_COUNT, AVG_PERCENTILES, type AgentId, type VoiHorizon } from './constants'
 import { momentsOf, type AgentPosterior, type JointDraw } from './moments'
 import { regretOf } from './regret'
 import { agentStep } from './step'
@@ -70,12 +70,97 @@ export type AvgResult = {
   explore: Record<AgentId, AvgPoint | null>
 }
 
-/** Agregat de `values` (une valeur par J1 termine) a la main `k` : la moyenne et `n` ; l'intervalle et les centiles viennent ensuite. */
+/**
+ * P(|T| < t) pour une loi de Student a `df` degres de liberte (entier >= 1) : sommes finies exactes d'Abramowitz et Stegun
+ * 26.7.3 (df impair) et 26.7.4 (df pair), en l'angle theta = arctan(t / sqrt(df)). Pas de fonction Beta ici : `betaCdf` ne prend que
+ * des parametres entiers, et la Student demande le parametre 1/2.
+ */
+function studentCentral(df: number, t: number): number {
+  const theta = Math.atan(t / Math.sqrt(df))
+  if (df === 1) return (2 * theta) / Math.PI
+  const s = Math.sin(theta)
+  const c2 = Math.cos(theta) ** 2
+  if (df % 2 === 0) {
+    // sin(theta) * [1 + (1/2) c^2 + (1 . 3)/(2 . 4) c^4 + ... + (1 . 3 ... (df - 3))/(2 . 4 ... (df - 2)) c^(df - 2)]
+    let term = 1
+    let sum = 1
+    for (let j = 1; j <= df / 2 - 1; j++) {
+      term *= ((2 * j - 1) / (2 * j)) * c2
+      sum += term
+    }
+    return s * sum
+  }
+  // (2/pi) [theta + sin(theta) (c + (2/3) c^3 + (2 . 4)/(1 . 3 . 5) c^5 + ... + (2 . 4 ... (df - 3))/(1 . 3 ... (df - 2)) c^(df - 2))]
+  let term = Math.cos(theta)
+  let sum = term
+  for (let j = 1; j <= (df - 3) / 2; j++) {
+    term *= ((2 * j) / (2 * j + 1)) * c2
+    sum += term
+  }
+  return (2 / Math.PI) * (theta + s * sum)
+}
+
+/**
+ * Quantile de la loi de Student a `df` degres de liberte (entier >= 1) au niveau `p` (de 0 a 1 exclus), par bissection sur
+ * P(|T| < t) jusqu'a la precision des flottants. Symetrique : `studentQuantile(df, 1 - p) = -studentQuantile(df, p)`.
+ */
+export function studentQuantile(df: number, p: number): number {
+  if (!Number.isInteger(df) || df < 1) throw new RangeError(`studentQuantile : df entier >= 1 attendu, recu ${df}`)
+  if (!(p > 0 && p < 1)) throw new RangeError(`studentQuantile : p dans ]0, 1[ attendu, recu ${p}`)
+  if (p === 0.5) return 0
+  if (p < 0.5) return -studentQuantile(df, 1 - p)
+  const target = 2 * p - 1
+  let lo = 0
+  let hi = 1e6
+  for (let i = 0; i < 200; i++) {
+    const mid = (lo + hi) / 2
+    if (mid === lo || mid === hi) break
+    if (studentCentral(df, mid) < target) lo = mid
+    else hi = mid
+  }
+  return (lo + hi) / 2
+}
+
+/** Centile `p` (de 0 a 1) de valeurs DEJA triees, par interpolation lineaire de type 7 (h = (n - 1) p), comme `statistics.quantiles(method="inclusive")`. */
+export function quantile7(sorted: readonly number[], p: number): number {
+  const n = sorted.length
+  if (n === 0) throw new RangeError('quantile7 : au moins une valeur attendue')
+  if (!(p >= 0 && p <= 1)) throw new RangeError(`quantile7 : p dans [0, 1] attendu, recu ${p}`)
+  const h = (n - 1) * p
+  const at = Math.floor(h)
+  const next = Math.min(at + 1, n - 1)
+  return sorted[at]! + (h - at) * (sorted[next]! - sorted[at]!)
+}
+
+/** Niveau de l'intervalle de la moyenne : 95 % (D-10). */
+const CI_LEVEL = 0.975
+
+/**
+ * Agregat de `values` (une valeur par J1 termine) a la main `k` : la moyenne, l'intervalle a 95 % de la MOYENNE (Student, m +/-
+ * t_{n-1 ; 0,975} s / sqrt(n)) et les centiles 5 et 95 de type 7 (la dispersion ENTRE J1, une autre bande). Sous deux J1 il n'y a ni
+ * ecart type ni intervalle : `lo`, `hi`, `p05` et `p95` sont `null`, jamais 0, comme la reference Python (D-15). Sans valeur :
+ * `RangeError` (la moyenne n'agrege qu'apres un J1 termine).
+ */
 export function aggregate(values: readonly number[], k: number): AvgPoint {
   const n = values.length
+  if (n === 0) throw new RangeError('aggregate : au moins un J1 termine attendu')
   let total = 0
   for (const v of values) total += v
-  return { k, n, mean: total / n, lo: null, hi: null, p05: null, p95: null }
+  const mean = total / n
+  if (n === 1) return { k, n, mean, lo: null, hi: null, p05: null, p95: null }
+  let squares = 0
+  for (const v of values) squares += (v - mean) ** 2
+  const half = (studentQuantile(n - 1, CI_LEVEL) * Math.sqrt(squares / (n - 1))) / Math.sqrt(n)
+  const sorted = [...values].sort((a, b) => a - b)
+  return {
+    k,
+    n,
+    mean,
+    lo: mean - half,
+    hi: mean + half,
+    p05: quantile7(sorted, AVG_PERCENTILES[0]),
+    p95: quantile7(sorted, AVG_PERCENTILES[1]),
+  }
 }
 
 // ---- Un J1 de la moyenne ----
