@@ -409,6 +409,7 @@ describe('plafond de 200 mains', () => {
       c2: input.c2,
       a1: input.a1,
       method: 'exact',
+      valueMethod: 'exact',
       entries: [],
       played: legalA2(input.a1)[0]!,
       tie: false,

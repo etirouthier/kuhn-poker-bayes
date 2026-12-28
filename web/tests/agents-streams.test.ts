@@ -66,7 +66,7 @@ describe('epsilon-glouton : son propre flux, frequences et raisons', () => {
     for (const d of lazy()) {
       const { uEps } = epsDraw(d)
       expect(d.reason === 'eps.explore', `k=${d.k}`).toBe(d.explore === true)
-      if (uEps >= AGENT_EPS) expect(d.reason, `k=${d.k}`).toBe('eps.exploit')
+      if (uEps >= AGENT_EPS) expect(d.reason, `k=${d.k}`).toBe(d.tie ? 'tie' : 'eps.exploit')
       else expect(d.reason, `k=${d.k}`).toBe(d.explore === true ? 'eps.explore' : 'eps.drawn')
       if (d.reason === 'eps.drawn') {
         expect(uEps).toBeLessThan(AGENT_EPS)
@@ -98,8 +98,26 @@ describe('epsilon-glouton : son propre flux, frequences et raisons', () => {
       expect(d.explore, `k=${d.k}`).toBe(false)
       expect(d.reason, `k=${d.k}`).toBe('eps.drawn')
     }
-    for (const d of tied.filter((x) => epsDraw(x).uEps >= AGENT_EPS)) expect(d.reason).toBe('eps.exploit')
+    // Sans tirage et a egalite de B, l'action est tiree au sort entre deux valeurs egales : la raison est `tie`, jamais « plus grande valeur » (WR-B04).
+    for (const d of tied.filter((x) => epsDraw(x).uEps >= AGENT_EPS)) expect(d.reason).toBe('tie')
     expect(tied.some((d) => d.reason === 'eps.explore')).toBe(false)
+  })
+})
+
+describe('egalite exacte : la raison dit l\'egalite, jamais « plus grande valeur » (WR-B04, IN-A01)', () => {
+  it('eps et ts : `tie` et pas d\'exploration => raison `tie` ; sinon la raison de leur regle', () => {
+    for (const agent of ['eps', 'ts'] as const) {
+      const list = decisions(agent, 'D', 'mise', 300)
+      for (const d of list) {
+        if (d.reason === 'tie') {
+          expect(d.tie, `${agent} k=${d.k}`).toBe(true)
+          expect(d.explore, `${agent} k=${d.k}`).toBe(false)
+        }
+        if (d.tie && d.explore !== true) expect(d.reason, `${agent} k=${d.k}`).toBe('tie')
+      }
+    }
+    // Le depart (D, mise) est une egalite de B : l'epsilon-glouton hors tirage la rencontre.
+    expect(decisions('eps', 'D', 'mise', 300).some((d) => d.reason === 'tie')).toBe(true)
   })
 })
 
@@ -115,7 +133,7 @@ describe('Thompson : un seul tirage joint par main, sur sa voie', () => {
           expect(v).toBeGreaterThanOrEqual(0)
           expect(v).toBeLessThanOrEqual(1)
         }
-        expect(d.reason).toBe('ts')
+        expect(d.reason).toBe(d.tie && d.explore !== true ? 'tie' : 'ts')
         expect(d.entries.map((e) => e.action)).toEqual(legalA2(a1))
         for (const e of d.entries) {
           expect(e.value).toBe(valueOf(c2, a1, e.action, theta, phi))

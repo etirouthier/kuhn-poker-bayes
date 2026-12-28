@@ -58,6 +58,28 @@ export function formatFloat(x: number, digits: number, lang: string, signed: boo
   return signed ? '+' + text : text
 }
 
+/** `x` fixed to `digits` decimals as the reader sees it: a value that rounds to zero carries no sign (as `formatFloat`). */
+function fixedKey(x: number, digits: number): string {
+  const fixed = x.toFixed(digits)
+  return /[1-9]/.test(fixed) ? fixed : fixed.replace('-', '')
+}
+
+/**
+ * Smallest number of decimals, from `base` up to `cap` (6), at which the compared `values` all show differently. Two values that
+ * differ must not read as equal (« ≈ 0,426 contre ≈ 0,426 » next to « the greater »): the digits of the numbers of one sentence or
+ * one column are chosen together. Values that are exactly equal stay at `base` (nothing to tell apart); `null` is ignored. When
+ * the values still collide at `cap` it returns `cap`, the best the display can do.
+ */
+export function distinguishingDigits(values: readonly (number | null)[], base: number, cap: number = 6): number {
+  const numbers = values.filter((v): v is number => v !== null && Number.isFinite(v))
+  const distinct = new Set(numbers).size
+  if (distinct < 2) return base
+  for (let d = base; d <= cap; d++) {
+    if (new Set(numbers.map((v) => fixedKey(v, d))).size === distinct) return d
+  }
+  return Math.max(base, cap)
+}
+
 /**
  * Scientific notation of a float, as the two parts Flt renders around "× 10": the coefficient (trailing zeros
  * removed, decimal separator of the language) and the exponent (U+2212 for a negative one). `digits` is the

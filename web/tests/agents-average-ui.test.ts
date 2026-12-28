@@ -580,7 +580,7 @@ describe('AveragePanel : provenance, peremption et plafond', () => {
     const { legalA2 } = await import('../src/core/kuhn/network')
     const driver = steppedIo()
     const quick: AgentStepFn = (agent, input) => ({
-      agent, k: input.k, c2: input.c2, a1: input.a1, method: 'exact', entries: [], played: legalA2(input.a1)[0]!, tie: false, explore: null, reason: 'plugin', draw: null,
+      agent, k: input.k, c2: input.c2, a1: input.a1, method: 'exact', valueMethod: 'exact', entries: [], played: legalA2(input.a1)[0]!, tie: false, explore: null, reason: 'plugin', draw: null,
     })
     resetLive()
     resetLivePlay({ scripts: stageTwoScripts(live.seed, 240), schedule: (task) => task() })

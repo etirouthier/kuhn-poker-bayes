@@ -15,12 +15,13 @@
   import type { Snippet } from 'svelte'
   import { AGENT_BASE_GREEDY, AGENT_EPS, type AgentId, type VoiHorizon } from '../core/agents/constants'
   import { Rational } from '../core/num/rational'
+  import { DIGITS_APPROX, DIGITS_EXACT } from '../core/posterior/constants'
   import type { AgentHandRecord } from '../state/agents.svelte'
   import { locale, t } from '../state/locale.svelte'
   import AgentValueTable from './AgentValueTable.svelte'
   import DrawDisclosure from './DrawDisclosure.svelte'
   import DrawNumber from './DrawNumber.svelte'
-  import { decimalSeparator, formatCount, messageParts } from './format'
+  import { decimalSeparator, distinguishingDigits, formatCount, messageParts } from './format'
   import Frac from './Frac.svelte'
   import HorizonPicker from './HorizonPicker.svelte'
   import PosteriorNumber from './PosteriorNumber.svelte'
@@ -85,6 +86,20 @@
           ['v1', 'v2', 'u', 'bonus'],
         ),
   )
+  /**
+   * Decimales des deux valeurs de la phrase : celles de la methode (3 exact, 2 sinon, 3 pour un tirage), puis assez pour que deux
+   * valeurs differentes ne se lisent pas egales (« ≈ 0,426 contre ≈ 0,426 » devant une raison « plus grande valeur »).
+   */
+  const valueDigits = $derived(
+    distinguishingDigits(
+      [playedEntry?.value ?? null, otherEntry?.value ?? null],
+      agent === 'ts' || record?.valueMethod === 'exact' ? DIGITS_EXACT : DIGITS_APPROX,
+    ),
+  )
+  /** Decimales du tirage epsilon : assez pour dire de quel cote de epsilon il tombe (0,1004 et 0,0996 s'arrondissent tous deux a 0,100). */
+  const drawDigits = $derived(
+    record !== null && record.draw !== null && record.draw.kind === 'eps' ? distinguishingDigits([record.draw.uEps, AGENT_EPS], DIGITS_EXACT) : DIGITS_EXACT,
+  )
   /** Le bonus que la phrase du VOI cite : celui de l'action jouee quand elle explore, celui de l'autre action quand le bonus ne l'a pas emporte. */
   const bonusEntry = $derived(record?.reason === 'voi.explore' ? playedEntry : otherEntry)
   const exploreText = $derived(
@@ -131,20 +146,24 @@
         {#each whyParts as part}
           {#if 'slot' in part}
             {#if part.slot === 'u'}
-              {#if record.draw !== null && record.draw.kind === 'eps'}<DrawNumber value={record.draw.uEps} testid={`ag-why-${agent}-u`} />{/if}
+              {#if record.draw !== null && record.draw.kind === 'eps'}<DrawNumber value={record.draw.uEps} digits={drawDigits} testid={`ag-why-${agent}-u`} />{/if}
             {:else if part.slot === 'bonus'}
               <PosteriorNumber value={bonusEntry?.bonus ?? null} method={record.method} testid={`ag-why-${agent}-bonus`} />
             {:else}
               {@const entry = part.slot === 'v1' ? playedEntry : otherEntry}
               {#if agent === 'ts' && entry !== null}
-                <DrawNumber value={entry.value} testid={`ag-why-${agent}-${part.slot}`} />
+                <DrawNumber value={entry.value} digits={valueDigits} testid={`ag-why-${agent}-${part.slot}`} />
               {:else}
-                <PosteriorNumber value={entry?.value ?? null} method={record.method} signed testid={`ag-why-${agent}-${part.slot}`} />
+                <PosteriorNumber value={entry?.value ?? null} method={record.valueMethod} digits={valueDigits} signed testid={`ag-why-${agent}-${part.slot}`} />
               {/if}
             {/if}
           {:else}{part.text}{/if}
         {/each}
       </p>
+      {#if agent === 'voi' && record.method === 'sampled'}
+        <!-- Le bonus est estime par tirages : la phrase ne l'affirme pas plus surement que le moteur ne le sait (WR-B03). -->
+        <p class="why hedge" data-testid="ag-why-voi-hedge">{t('agents.why.voi.sampled')}</p>
+      {/if}
       {#if children}
         <div class="extra">{@render children()}</div>
       {/if}

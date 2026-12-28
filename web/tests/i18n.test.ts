@@ -107,9 +107,9 @@ describe('dictionnaires : aucun nombre du jeu dans les textes du module (Pitfall
     expect(keys.filter((key) => key.startsWith('mt.')).length).toBeGreaterThan(50)
   })
 
-  it('couvre aussi les textes de la phase 5 (agents, visites guidees) : 140 cles agents., 89 cles tour., nav.agents', () => {
+  it('couvre aussi les textes de la phase 5 (agents, visites guidees) : 141 cles agents., 89 cles tour., nav.agents', () => {
     expect(keys).toContain('nav.agents')
-    expect(keys.filter((key) => key.startsWith('agents.')).length).toBe(140)
+    expect(keys.filter((key) => key.startsWith('agents.')).length).toBe(141)
     expect(keys.filter((key) => key.startsWith('tour.')).length).toBe(89)
   })
 
@@ -419,7 +419,7 @@ const AGENTS_KEYS = [
   'agents.avg.stale.start', 'agents.avg.capped', 'agents.avg.metric.group', 'agents.avg.metric.gain',
   'agents.avg.metric.regret', 'agents.avg.chart.title', 'agents.avg.alt', 'agents.avg.table.caption',
   'agents.avg.col.mean', 'agents.avg.col.ci', 'agents.avg.col.spread', 'agents.avg.col.you', 'agents.legend.mean',
-  'agents.legend.spread', 'agents.legend.ci', 'agents.legend.you', 'agents.avg.caveat', 'agents.avg.band.note', 'agents.avg.ci.floored',
+  'agents.legend.spread', 'agents.legend.ci', 'agents.legend.you', 'agents.avg.caveat', 'agents.avg.band.note', 'agents.avg.ci.floored', 'agents.why.voi.sampled',
   'agents.avg.prior.spec', 'agents.avg.prior.other', 'agents.method.sampled.avg', 'agents.err.avg',
 ] as const
 
@@ -454,8 +454,8 @@ function forbiddenOutsideOracle(text: string): string[] {
 describe('catalogue de la phase 5 (05-UI-SPEC, amendements du 2026-12-28)', () => {
   const phaseKeys = (prefix: string) => (Object.keys(fr) as (keyof typeof fr)[]).filter((key) => key.startsWith(prefix))
 
-  it('les listes de reference sont completes et sans doublon : 140 cles agents., 89 cles tour.', () => {
-    expect(AGENTS_KEYS.length).toBe(140)
+  it('les listes de reference sont completes et sans doublon : 141 cles agents., 89 cles tour.', () => {
+    expect(AGENTS_KEYS.length).toBe(141)
     expect(TOUR_KEYS.length).toBe(89)
     expect(new Set(AGENTS_KEYS).size).toBe(AGENTS_KEYS.length)
     expect(new Set(TOUR_KEYS).size).toBe(TOUR_KEYS.length)
@@ -476,7 +476,7 @@ describe('catalogue de la phase 5 (05-UI-SPEC, amendements du 2026-12-28)', () =
     const tour = new Set<string>(TOUR_KEYS)
     expect(phaseKeys('agents.').filter((key) => !agents.has(key))).toEqual([])
     expect(phaseKeys('tour.').filter((key) => !tour.has(key))).toEqual([])
-    expect(phaseKeys('agents.').length).toBe(140)
+    expect(phaseKeys('agents.').length).toBe(141)
     expect(phaseKeys('tour.').length).toBe(89)
   })
 

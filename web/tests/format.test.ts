@@ -3,6 +3,7 @@ import { Rational } from '../src/core/num/rational'
 import {
   DECIMAL_DIGITS,
   decimalSeparator,
+  distinguishingDigits,
   formatDecimal,
   formatFloat,
   formatFraction,
@@ -144,5 +145,26 @@ describe('messageParts', () => {
 
   it('le nom d\'un emplacement est pris littéralement (aucune expression régulière)', () => {
     expect(messageParts('x {a.b} {axb}', ['a.b'])).toEqual([{ text: 'x ' }, { slot: 'a.b' }, { text: ' {axb}' }])
+  })
+})
+
+describe('distinguishingDigits : deux valeurs differentes ne se lisent jamais egales (WR-B01)', () => {
+  it('garde les decimales de base quand elles suffisent, ou quand les valeurs sont exactement egales', () => {
+    expect(distinguishingDigits([0.4, 0.45], 3)).toBe(3)
+    expect(distinguishingDigits([0.5, 0.5], 3)).toBe(3)
+    expect(distinguishingDigits([0.5], 2)).toBe(2)
+    expect(distinguishingDigits([null, 0.5], 2)).toBe(2)
+  })
+
+  it('monte jusqu\'au plus petit nombre de decimales qui separe les valeurs', () => {
+    expect(distinguishingDigits([0.42604, 0.42561], 3)).toBe(4)
+    expect(distinguishingDigits([0.42604, 0.42601], 3)).toBe(5)
+    expect(distinguishingDigits([0.43, 0.434], 2)).toBe(3)
+  })
+
+  it('plafonne a 6 ; un zero signe n\'est pas une difference', () => {
+    expect(distinguishingDigits([0.1, 0.1 + 1e-9], 3)).toBe(6)
+    expect(distinguishingDigits([0, -1e-9], 3)).toBe(6)
+    expect(distinguishingDigits([0, -0.0001], 2)).toBe(4)
   })
 })

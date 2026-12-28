@@ -987,6 +987,7 @@ export const fr = {
   'agents.why.ts': 'Il a tiré une CPD de J1 dans son posterior, une seule pour toute la main, puis il joue comme si elle était vraie : « {action} » ({v1} contre {v2} sous ce tirage).',
   'agents.why.voi.explore': 'Il joue « {action} » : sa valeur immédiate est plus basse, mais ce coup apprend davantage sur J1 ; avec {h} mains restantes, le bonus d’information ({bonus}) l’emporte.',
   'agents.why.voi.exploit': 'Il joue « {action} » : le bonus d’information ({bonus}) ne compense pas l’écart de valeur immédiate, avec {h} mains restantes.',
+  'agents.why.voi.sampled': 'Ce bonus est estimé par tirages : le choix peut changer quand l’écart est faible.',
   'agents.diff.banner': 'À cette main, le glouton plug-in joue « {a1} » et le glouton bayésien « {a2} » : le premier n’utilise que la moyenne du posterior, le second tient compte de toute sa dispersion.',
   'agents.diff.same': 'À cette main, les deux gloutons jouent la même action.',
   'agents.draw.show': 'Voir le tirage de la main',

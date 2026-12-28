@@ -9,7 +9,8 @@
  * Ties. Two values within `TIE_EPS` are equal. An equality is broken by one uniform common to all agents,
  * `drawRng(seed, AGENT_LANES.tie, k)`, never by the order of the actions: otherwise a fixed bias (always `couche`) would
  * appear, and the plug-in and the predictive greedy would part ways by the mere luck of the tie-break (05-RESEARCH
- * Pitfall 2). The decision then carries `tie: true` and the reason `tie` (`agents.why.tie`).
+ * Pitfall 2). The decision then carries `tie: true` and the reason `tie` (`agents.why.tie`); so do the exploring agents when their
+ * exploit or greedy choice is an exact tie and the move is not an exploration move: « greater value » would be false there.
  *
  * The five agents: the two greedy ones (`plugin`, `bayes`) and the three that explore (`eps`, `ts`, `voi`). Each draws on its
  * own lane (`AGENT_LANES`), keyed by the hand index `k`, in a fixed order: a setting of one agent (the VOI horizon) or the
@@ -51,6 +52,12 @@ export type AgentDecision = {
   c2: Card
   a1: A1
   method: Method
+  /**
+   * Method of the values in `entries[i].value` (the immediate values, before any bonus): the method of the agent's posterior. It
+   * differs from `method` only for the VOI agent, whose decision is `sampled` whenever the bonus is estimated while its
+   * immediate predictive value B stays exact under an exact posterior.
+   */
+  valueMethod: Method
   entries: DecisionEntry[]
   played: A2
   tie: boolean
@@ -108,11 +115,13 @@ function voiStep(input: StepInput): AgentDecision {
     c2,
     a1,
     method: gradient.method === 'sampled' ? 'sampled' : posterior.method,
+    valueMethod: posterior.method,
     entries: base.map((e, i) => ({ action: e.action, value: e.value, bonus: bonus[i]!, total: totals[i]!.value })),
     played: choice.action,
     tie: choice.tie,
     explore,
-    reason: explore ? 'voi.explore' : 'voi.exploit',
+    // An exact tie of the totals that did not leave the greedy action is a coin flip, not a « greater value » (IN-A01, WR-B04).
+    reason: explore ? 'voi.explore' : choice.tie ? 'tie' : 'voi.exploit',
     draw: null,
   }
 }
@@ -152,11 +161,13 @@ function epsStep(input: StepInput): AgentDecision {
     c2,
     a1,
     method: posterior.method,
+    valueMethod: posterior.method,
     entries: base.map((e) => ({ action: e.action, value: e.value, bonus: null, total: null })),
     played,
     tie: !triggered && greedy.tie,
     explore,
-    reason: !triggered ? 'eps.exploit' : explore ? 'eps.explore' : 'eps.drawn',
+    // Not triggered on a tied B: the action is a coin flip between equal values, so « greater value » would be false (WR-B04).
+    reason: !triggered ? (greedy.tie ? 'tie' : 'eps.exploit') : explore ? 'eps.explore' : 'eps.drawn',
     draw: { kind: 'eps', uEps, uAct },
   }
 }
@@ -180,11 +191,12 @@ function tsStep(input: StepInput): AgentDecision {
     c2,
     a1,
     method: posterior.method,
+    valueMethod: posterior.method,
     entries: values.map((e) => ({ action: e.action, value: e.value, bonus: null, total: null })),
     played: choice.action,
     tie: choice.tie,
     explore,
-    reason: 'ts',
+    reason: choice.tie && !explore ? 'tie' : 'ts',
     draw: { kind: 'ts', theta: draw.theta, phi: draw.phi },
   }
 }
@@ -208,6 +220,7 @@ export function agentStep(agent: AgentId, input: StepInput): AgentDecision {
     c2,
     a1,
     method: posterior.method,
+    valueMethod: posterior.method,
     entries: values.map((e) => ({ action: e.action, value: e.value, bonus: null, total: null })),
     played: choice.action,
     tie: choice.tie,

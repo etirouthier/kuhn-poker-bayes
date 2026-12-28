@@ -963,6 +963,7 @@ export const en = {
   'agents.why.ts': 'It drew a CPD of P1 from its posterior, a single one for the whole hand, then plays as if it were true: “{action}” ({v1} against {v2} under that draw).',
   'agents.why.voi.explore': 'It plays “{action}”: its immediate value is lower, but this move teaches more about P1; with {h} hands remaining, the information bonus ({bonus}) wins out.',
   'agents.why.voi.exploit': 'It plays “{action}”: the information bonus ({bonus}) does not make up for the gap in immediate value, with {h} hands remaining.',
+  'agents.why.voi.sampled': 'This bonus is estimated by draws: the choice can change when the gap is small.',
   'agents.diff.banner': 'At this hand, the plug-in greedy plays “{a1}” and the Bayesian greedy “{a2}”: the first only uses the posterior mean, the second takes its whole spread into account.',
   'agents.diff.same': 'At this hand, both greedy agents play the same action.',
   'agents.draw.show': 'Show this hand’s draw',

@@ -294,6 +294,7 @@ function epsRecord(patch: Partial<AgentDecision> & { uEps: number; uAct: number 
     c2: 'D',
     a1: 'check',
     method: 'exact',
+    valueMethod: 'exact',
     entries: [
       { action: 'check', value: 0.426, bonus: null, total: null },
       { action: 'mise', value: 0.427, bonus: null, total: null },
@@ -349,6 +350,81 @@ describe('phrase et decompte de l\'epsilon-glouton (D-05, D-12, T-05-37)', () =>
     // La phrase de l'epsilon-glouton ne contient aucun nombre du posterior : seulement le tirage.
     const sentence = out.slice(out.indexOf('data-testid="ag-why-eps"'), out.indexOf('</p>', out.indexOf('data-testid="ag-why-eps"')))
     expect(sentence).not.toContain('data-source="posterior"')
+  })
+
+  /** Texte rendu d'un nombre marque, retrouve par son data-testid (la fenetre couvre le nombre, sa marque et sa pastille). */
+  const shown = (out: string, id: string): string => flat(textOf(out.slice(out.indexOf(`data-testid="${id}"`), out.indexOf(`data-testid="${id}"`) + 260)))
+
+  it('WR-B01 : deux valeurs differentes ne se lisent jamais egales, dans la phrase et dans la table (decimales communes)', () => {
+    const record = epsRecord({
+      uEps: 0.512,
+      uAct: 0.2,
+      entries: [
+        { action: 'check', value: 0.42604, bonus: null, total: null },
+        { action: 'mise', value: 0.42561, bonus: null, total: null },
+      ],
+      played: 'check',
+    })
+    const out = card(record)
+    // Trois decimales ne distinguent pas 0,42604 de 0,42561 : la phrase et la table en montrent quatre, les deux nombres different.
+    const bayes = render(AgentCard, { props: { agent: 'bayes', horizon: 50, record: { ...record, agent: 'bayes', draw: null, explore: null, reason: 'bayes' }, exploreCount: null } }).body
+    expect(shown(bayes, 'ag-why-bayes-v1')).toContain('0,4260')
+    expect(shown(bayes, 'ag-why-bayes-v2')).toContain('0,4256')
+    expect(shown(out, 'ag-val-eps-check-value')).toContain('0,4260')
+    expect(shown(out, 'ag-val-eps-mise-value')).toContain('0,4256')
+    // Des valeurs egales gardent les decimales de la methode.
+    const equal = card(epsRecord({ uEps: 0.512, uAct: 0.2, entries: [{ action: 'check', value: 0.5, bonus: null, total: null }, { action: 'mise', value: 0.5, bonus: null, total: null }] }))
+    expect(shown(equal, 'ag-val-eps-check-value')).toContain('0,500')
+    expect(shown(equal, 'ag-val-eps-check-value')).not.toContain('0,5000')
+  })
+
+  it('IN-B03 : un tirage tres proche de epsilon montre assez de decimales pour dire de quel cote il tombe', () => {
+    const out = card(epsRecord({ uEps: 0.10004, uAct: 0.2, explore: false, reason: 'eps.exploit', played: 'mise' }))
+    expect(shown(out, 'ag-why-eps-u')).toContain('0,1000')
+    const far = card(epsRecord({ uEps: 0.512, uAct: 0.2, explore: false, reason: 'eps.exploit', played: 'mise' }))
+    expect(shown(far, 'ag-why-eps-u')).toContain('0,512')
+    expect(shown(far, 'ag-why-eps-u')).not.toContain('0,5120')
+  })
+
+  it('WR-B04 : sans tirage et a egalite de valeurs, la phrase dit l\'egalite, jamais « plus grande valeur »', () => {
+    const out = card(
+      epsRecord({
+        uEps: 0.512,
+        uAct: 0.2,
+        entries: [{ action: 'check', value: 0.5, bonus: null, total: null }, { action: 'mise', value: 0.5, bonus: null, total: null }],
+        tie: true,
+        reason: 'tie',
+      }),
+    )
+    const text = flat(whyOf(out, 'eps'))
+    expect(text).toContain(flat('Les deux valeurs sont égales'))
+    expect(text).not.toContain(flat('plus grande valeur'))
+    expect(out).toContain('data-reason="tie"')
+  })
+
+  it('WR-B03 : le VOI a bonus estime par tirages le dit ; sa valeur immediate porte la methode du posterior, pas celle du bonus', () => {
+    const base = {
+      agent: 'voi' as const,
+      method: 'sampled' as const,
+      valueMethod: 'exact' as const,
+      entries: [
+        { action: 'check' as const, value: 0.4, bonus: 0.1, total: 0.5 },
+        { action: 'mise' as const, value: 0.38, bonus: 0.2, total: 0.58 },
+      ],
+      reason: 'voi.explore' as const,
+      draw: null,
+      explore: true,
+      played: 'mise' as const,
+    }
+    const out = render(AgentCard, { props: { agent: 'voi', horizon: 50, record: epsRecord({ ...base, uEps: 0, uAct: 0 }), exploreCount: 1 } }).body
+    expect(out).toContain('data-testid="ag-why-voi-hedge"')
+    expect(flat(textOf(out))).toContain(flat(fr['agents.why.voi.sampled']))
+    const now = /<[^>]*data-testid="ag-val-voi-check-now"[^>]*>/.exec(out)?.[0]
+    const total = /<[^>]*data-testid="ag-val-voi-check-total"[^>]*>/.exec(out)?.[0]
+    expect(now).toContain('data-method="exact"')
+    expect(total).toContain('data-method="sampled"')
+    const exact = render(AgentCard, { props: { agent: 'voi', horizon: 50, record: epsRecord({ ...base, method: 'exact', uEps: 0, uAct: 0 }), exploreCount: 1 } }).body
+    expect(exact).not.toContain('ag-why-voi-hedge')
   })
 
   it('le decompte dit « — » pour les gloutons et le nombre donne pour les autres', () => {
