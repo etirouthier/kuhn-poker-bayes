@@ -129,7 +129,9 @@
   .note {
     color: var(--text-muted);
   }
+  /* Contenant des `visually-hidden` (position absolue) des badges et des tickets : sans lui, leur 1 px hors table agrandit la page (390 px, plan 05-13). */
   .scroll {
+    position: relative;
     box-sizing: border-box;
     max-width: 100%;
     overflow-x: auto;

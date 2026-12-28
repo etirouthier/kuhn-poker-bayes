@@ -289,6 +289,85 @@ dessine (disposition à 390 px, lisibilité, clavier, mouvement réduit) est vé
 python3 -m scripts.export_fixtures --check  # échoue si posterior.json est périmée, absente ou en trop
 ```
 
+## Module 3 du simulateur : agents, comparaison et visites guidées
+
+Où le trouver : section `#agents` (lien « Agents » de la navigation), juste après `#jouer-j2`, avec ses trois
+sous-sections `#agents-why`, `#agents-gain` et `#agents-moyenne`. Les visites guidées sont un encart repliable
+en tête de chacun des trois modules. Les ancres sont stables.
+
+La question : face au même J1 caché et aux mêmes donnes que vous, que font des joueurs qui apprennent selon
+une règle fixe, et où se situe votre partie par rapport à eux ?
+
+- **Cinq agents, dans cet ordre fixe, jamais triés par gain ni par regret.** Chacun joue J2 à chaque main que
+  vous terminez à l'étape 2 :
+  1. *glouton plug-in* : remplace J1 par sa CPD moyenne a posteriori, comme si elle était certaine
+     (« équivalence de certitude »), puis joue l'action de plus grande valeur ;
+  2. *glouton bayésien (prédictif)* : pèse chaque carte possible de J1 sous tout son posterior (espérance
+     prédictive), puis joue l'action de plus grand gain attendu ;
+  3. *ε-glouton* : avec la probabilité ε = 0,1, fixe et affichée, joue une action au hasard ; sinon joue
+     comme le glouton bayésien ;
+  4. *Thompson* : tire une CPD complète de J1 dans son posterior, une seule fois par main, et joue comme si
+     ce tirage était la vérité ;
+  5. *valeur de l'information* : ajoute à la valeur prédictive de chaque action un bonus, ce que la main lui
+     apprendrait compté sur les 10, 50 ou 200 mains (au choix, 50 par défaut) qu'il croit lui rester. L'horizon
+     est toujours affiché à côté de l'agent.
+- **Même départ, mêmes donnes, propres observations.** Chaque agent part du posterior de l'étape 1 à la
+  position où vous l'avez gelé, avec votre prior, et joue exactement les mêmes donnes que vous (nombres
+  aléatoires communs). Il a ensuite son propre posterior : ses actions décident de ce qu'il observe (une carte
+  reste cachée s'il se couche). Les cinq agents n'ont jamais accès à la carte cachée de J1.
+- **Règle d'information cachée.** Avant « Révéler J1 », `#agents` ne montre que les règles des agents, leurs
+  réglages (ε, horizon) et la moyenne sur de nombreux J1, qui ne dépend pas de votre J1. Aucun choix, aucune
+  valeur, aucun gain ni regret d'agent sur votre partie n'y figure : un agent qui suit montre la carte de J1 à
+  l'abattage, ce que vous n'avez peut-être pas vu. Les agents calculent quand même main par main en arrière-plan.
+  La section ne se dévoile qu'à la révélation, qui se fait depuis `#apprentissage`, `#jouer-j2` ou `#agents-gain`
+  (un seul état). Le test `web/tests/agents-leak.test.ts` en fait la preuve sur le HTML rendu : remplacer la carte
+  cachée de J1 dans une main que vous n'avez pas vue ne change pas un octet de `#agents`, moyenne comprise, alors
+  que la même transformation est visible après la révélation.
+- **Après la révélation.** Pour chaque agent, à la main choisie par le curseur : la donne, l'action jouée, les
+  valeurs calculées selon sa règle (avec la marque de leur méthode) et une phrase qui dit pourquoi, puis son gain
+  réalisé. Le gain et le regret cumulés des agents et de votre partie sont tracés et tabulés. Quand les deux
+  gloutons jouent la même action (c'est le cas sur la plupart des mains), la page le dit ; elle signale le
+  désaccord quand il arrive.
+- **Le regret est pseudo-espéré.** À chaque main, c'est l'espérance de gain de la meilleure réponse au vrai
+  J1 (sachant la carte de J2 et le coup de J1) moins l'espérance de gain de l'action jouée, sur les mêmes
+  donnes, sans tirage de plus. Il n'est jamais négatif et le regret cumulé ne décroît jamais. La base de
+  comparaison s'appelle « meilleure réponse au vrai J1 (oracle) » et n'apparaît qu'après la révélation.
+- **La moyenne sur de nombreux J1** (`#agents-moyenne`) répond à « et sur un autre J1 ? ». Elle porte sur les
+  cinq agents seulement : 30 J1 tirés de la loi de génération, chacun avec une étape 1 sous Nash de la même
+  longueur que la vôtre, puis autant de mains d'étape 2 que vous en avez jouées, 200 au plus (au-delà, la page
+  le dit et la moyenne porte sur les 200 premières). Le calcul utilise un Gibbs léger (4 chaînes de 300
+  balayages), tourne en tâche de fond par lots, prend environ 100 secondes pour 200 mains, ne gèle pas la page et
+  s'interrompt (les J1 terminés restent affichés). Il ne démarre jamais seul. **Tous ses nombres sont « par
+  tirages »**, jamais exacts : la moyenne et deux bandes, une claire pour la dispersion entre J1 (centiles 5 et
+  95, interpolation linéaire de type 7) et une foncée pour l'incertitude sur la moyenne (intervalle de Student à
+  95 %), « aucune donnée » quand un seul J1 est terminé. Votre courbe est une seule courbe parmi les bandes. La
+  moyenne dit son réglage (J1, mains, prior, horizon) et signale qu'elle est périmée quand vous changez
+  l'horizon ou jouez de nouvelles mains ; elle n'est ni effacée ni recalculée seule.
+- **Visites guidées.** Un encart par module, de quatre à cinq étapes, avec Précédent et Suivant. Chaque étape
+  met en évidence un élément réel de la page, sans fenêtre modale ni calque ; Échap replie la visite. Elle
+  s'ouvre à la première venue, puis reste repliée (bouton « Revoir la visite »). Le navigateur ne retient qu'un
+  booléen par module : une clé `localStorage` `kuhn.tour.{module}.v1` (`m1`, `m2`, `m3`) de valeur `"1"`, rien
+  d'autre, rien n'est envoyé ; sans stockage, la visite s'ouvre à chaque venue. Une visite règle la page pour que
+  l'étape soit visible puis rend la main (bouton « Rétablir mon réglage d’avant la visite »). Sur une partie en cours (étape 2 verrouillée),
+  la visite du module 3 ne touche à rien : elle le dit et lit la page telle qu'elle est. Chaque visite pose une
+  question à choix multiple avant de montrer le calcul ; la bonne réponse est calculée sur la page, jamais écrite
+  d'avance.
+
+Ce que la section ne promet pas : aucun agent n'est garanti meilleur sur une partie donnée, la valeur de
+l'information ne gagne pas à coup sûr (elle explore davantage quand l'horizon s'allonge, sans battre nettement
+les gloutons sur ce jeu), et le contraste entre plug-in et bayésien est rare (ils ne diffèrent que pour miser
+après un check). Votre courbe et les bandes viennent de J1 différents : les comparer dit si votre partie
+ressemble à la moyenne, pas quel agent est le plus fort.
+
+Ce que la référence Python prouve : `kuhn_bayes/agents.py` calcule en fractions exactes les valeurs plug-in et
+prédictive, la fonction F et le gradient de connaissance de la valeur de l'information, le regret et l'agrégat
+(moyenne, écart type, centiles de type 7). La fixture `web/tests/fixtures/agents.json`, régénérée par
+`python3 -m scripts.export_fixtures` et vérifiée par `--check`, est relue par `web/tests/golden.agents.test.ts` ;
+le moteur est dans `web/src/core/agents/`. Ce qu'elle ne prouve pas : les tirages de Thompson, d'ε et de la moyenne
+(générateurs différents de ceux de Python) ne sont pas comparés bit à bit, et ce que le navigateur dessine
+(390 px, focus, durée de la moyenne) est vérifié par les e2e `web/e2e/agents.spec.ts`, `web/e2e/tour.spec.ts` et
+`web/e2e/mobile.spec.ts` et par une relecture à la main.
+
 ## Lancer
 
 ```bash
