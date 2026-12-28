@@ -44,6 +44,7 @@ class FixtureTests(unittest.TestCase):
                 "best_response.json",
                 "match.json",
                 "posterior.json",
+                "agents.json",
             }
             <= set(BUILDERS)
         )
@@ -88,6 +89,52 @@ class FixtureTests(unittest.TestCase):
                     self.assertLess(record["q025"][param], Fraction(record["mean"][param]))
                     self.assertGreater(record["q975"][param], Fraction(record["mean"][param]))
                     self.assertTrue(0 <= Fraction(record["cdf_half"][param]) <= 1)
+
+    def test_agents_shape_and_invariants(self):
+        fixture = json.loads(render_all()["agents.json"])
+        self.assertEqual(fixture["params"], ["theta_V", "theta_D", "theta_R", "phi_V", "phi_D", "phi_R"])
+        self.assertEqual(sorted(fixture["priors"]), ["flat", "spec", "wrong"])
+        self.assertEqual(fixture["tolerance"], 1e-12)
+        self.assertEqual([d["name"] for d in fixture["datasets"]], ["aucune_main", "nash_s5_n30"])
+        gap = 0.0
+        for dataset in fixture["datasets"]:
+            self.assertEqual(sorted(dataset["records"]), ["flat", "spec", "wrong"], dataset["name"])
+            for prior, record in dataset["records"].items():
+                where = (dataset["name"], prior)
+                self.assertEqual(sorted(record["moments"]), ["D", "R", "V"], where)
+                self.assertGreater(record["f"], 0, where)
+                self.assertEqual(len(record["contexts"]), 6, where)
+                for ctx in record["contexts"]:
+                    actions = ("suit", "couche") if ctx["a1"] == "mise" else ("check", "mise")
+                    self.assertEqual(sorted(ctx["plugin"]), sorted(actions), where)
+                    self.assertEqual(sorted(ctx["bayes"]), sorted(actions), where)
+                    self.assertEqual(sorted(ctx["kg"]), sorted(actions), where)
+                    for action in actions:
+                        self.assertGreaterEqual(ctx["kg"][action], 0, (where, ctx["c2"], ctx["a1"], action))
+                        if (ctx["a1"], action) != ("check", "mise"):
+                            self.assertEqual(ctx["plugin"][action], ctx["bayes"][action], where)
+                        else:
+                            gap = max(gap, abs(ctx["plugin"][action] - ctx["bayes"][action]))
+                    if ctx["a1"] == "mise":
+                        self.assertEqual(ctx["kg"]["couche"], 0, where)
+        self.assertGreater(gap, 1e-6)
+        self.assertEqual(len(fixture["regret"]), 12)
+        for case in fixture["regret"]:
+            self.assertEqual(len(case["rows"]), 6, case["name"])
+            for row in case["rows"]:
+                self.assertGreaterEqual(min(row["regret"].values()), 0, case["name"])
+                self.assertEqual(min(row["regret"].values()), 0, case["name"])
+                self.assertEqual(sorted(row["values"]), sorted(row["regret"]), case["name"])
+        aggregates = {a["name"]: a for a in fixture["aggregate"]}
+        self.assertGreaterEqual(len(aggregates), 4)
+        one = aggregates["un_seul"]
+        self.assertEqual(one["values"], [3.5])
+        self.assertEqual(one["mean"], 3.5)
+        for key in ("stdev", "p05", "p95"):
+            self.assertIsNone(one[key], key)
+        for name, a in aggregates.items():
+            if name != "un_seul":
+                self.assertLess(a["p05"], a["p95"], name)
 
     def test_match_shape_and_invariants(self):
         fixture = json.loads(render_all()["match.json"])
