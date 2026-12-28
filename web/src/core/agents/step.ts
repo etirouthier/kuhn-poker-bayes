@@ -11,8 +11,9 @@
  * appear, and the plug-in and the predictive greedy would part ways by the mere luck of the tie-break (05-RESEARCH
  * Pitfall 2). The decision then carries `tie: true` and the reason `tie` (`agents.why.tie`).
  *
- * This plan implements the two greedy agents (`plugin`, `bayes`); the epsilon-greedy, Thompson and value-of-information
- * agents reuse these types and are added by plan 05-05.
+ * The five agents: the two greedy ones (`plugin`, `bayes`) and the three that explore (`eps`, `ts`, `voi`). Each draws on its
+ * own lane (`AGENT_LANES`), keyed by the hand index `k`, in a fixed order: a setting of one agent (the VOI horizon) or the
+ * addition of another never changes the draws of the others (05-RESEARCH Pitfall 7, T-05-12).
  */
 import type { A1 } from '../kuhn/calculator'
 import type { Card } from '../kuhn/network'
@@ -21,7 +22,9 @@ import type { PatternCounts } from '../learn/patterns'
 import type { Method } from '../posterior/constants'
 import type { PriorId } from '../posterior/priors'
 import { drawRng } from '../rng'
-import { AGENT_LANES, TIE_EPS, type AgentId, type VoiHorizon } from './constants'
+import { legalA2 } from '../kuhn/network'
+import { valueOf } from '../posterior/actionValue'
+import { AGENT_EPS, AGENT_LANES, TIE_EPS, type AgentId, type VoiHorizon } from './constants'
 import type { AgentPosterior } from './moments'
 import { pluginValues, predictiveValues, type ActionEntry } from './values'
 import { knowledgeGradient } from './voi'
@@ -98,8 +101,7 @@ function voiStep(input: StepInput): AgentDecision {
   const totals = base.map((e, i) => ({ action: e.action, value: e.value + bonus[i]! }))
   const uTie = drawRng(seed, AGENT_LANES.tie, k).next()
   const choice = chooseGreedy(totals, uTie)
-  const reference = chooseGreedy(base, uTie)
-  const explore = !reference.tie && choice.action !== reference.action
+  const { explore } = exploration(base, uTie, choice.action)
   return {
     agent: 'voi',
     k,
@@ -116,15 +118,85 @@ function voiStep(input: StepInput): AgentDecision {
 }
 
 /**
+ * The reference of every exploration count (EXPLORE_DEF): the action of greatest predictive value B, the equality of B
+ * being broken by the common uniform. A move is an exploration move when it leaves this action; when B is tied there is no
+ * such action, so nothing is an exploration move (`explore` false).
+ */
+function exploration(base: readonly ActionEntry[], uTie: number, played: A2): { explore: boolean; reference: A2 } {
+  const reference = chooseGreedy(base, uTie)
+  return { explore: !reference.tie && played !== reference.action, reference: reference.action }
+}
+
+/**
+ * The epsilon-greedy agent: on its own stream `drawRng(seed, AGENT_LANES.eps, k)` it reads `uEps` then `uAct`, always both,
+ * so the stream never depends on the branch taken. `uEps < AGENT_EPS` plays the action `legal[floor(uAct * 2)]`; otherwise
+ * the greedy action of B. The reason is derived from the exploration flag, never from the draw alone: a triggered draw that
+ * lands on the greedy action (or on a tied B) is `eps.drawn`, not an exploration move, so the sentence and the count
+ * describe the same event (T-05-37).
+ */
+function epsStep(input: StepInput): AgentDecision {
+  const { k, seed, c2, a1, posterior } = input
+  const base = predictiveValues(posterior.moments, c2, a1)
+  const rng = drawRng(seed, AGENT_LANES.eps, k)
+  const uEps = rng.next()
+  const uAct = rng.next()
+  const uTie = drawRng(seed, AGENT_LANES.tie, k).next()
+  const legal = legalA2(a1) as readonly A2[]
+  const triggered = uEps < AGENT_EPS
+  const greedy = chooseGreedy(base, uTie)
+  const played = triggered ? legal[Math.min(legal.length - 1, Math.floor(uAct * legal.length))]! : greedy.action
+  const { explore } = exploration(base, uTie, played)
+  return {
+    agent: 'eps',
+    k,
+    c2,
+    a1,
+    method: posterior.method,
+    entries: base.map((e) => ({ action: e.action, value: e.value, bonus: null, total: null })),
+    played,
+    tie: !triggered && greedy.tie,
+    explore,
+    reason: !triggered ? 'eps.exploit' : explore ? 'eps.explore' : 'eps.drawn',
+    draw: { kind: 'eps', uEps, uAct },
+  }
+}
+
+/**
+ * The Thompson agent: one joint draw of (theta, phi) from its posterior per hand, on its own stream
+ * `drawRng(seed, AGENT_LANES.ts, k)`, then the action of greatest value under that draw as if it were true. The displayed
+ * values are the values at the draw, and the draw itself is kept for the panel; it comes from the agent's posterior, never
+ * from the hidden card.
+ */
+function tsStep(input: StepInput): AgentDecision {
+  const { k, seed, c2, a1, posterior } = input
+  const draw = posterior.sampleJoint(drawRng(seed, AGENT_LANES.ts, k))
+  const values = (legalA2(a1) as readonly A2[]).map((action) => ({ action, value: valueOf(c2, a1, action, draw.theta, draw.phi) }))
+  const uTie = drawRng(seed, AGENT_LANES.tie, k).next()
+  const choice = chooseGreedy(values, uTie)
+  const { explore } = exploration(predictiveValues(posterior.moments, c2, a1), uTie, choice.action)
+  return {
+    agent: 'ts',
+    k,
+    c2,
+    a1,
+    method: posterior.method,
+    entries: values.map((e) => ({ action: e.action, value: e.value, bonus: null, total: null })),
+    played: choice.action,
+    tie: choice.tie,
+    explore,
+    reason: 'ts',
+    draw: { kind: 'ts', theta: draw.theta, phi: draw.phi },
+  }
+}
+
+/**
  * The decision of agent `agent` on the hand `input.k`. `plugin` plays the argmax of P and `bayes` the argmax of B, both
- * with the common tie rule; `voi` adds its information bonus to B. The epsilon-greedy and Thompson agents raise here
- * until their own streams are in place.
+ * with the common tie rule; `eps`, `ts` and `voi` explore, each on its own stream, and share the exploration flag.
  */
 export function agentStep(agent: AgentId, input: StepInput): AgentDecision {
   if (agent === 'voi') return voiStep(input)
-  if (agent !== 'plugin' && agent !== 'bayes') {
-    throw new RangeError(`agentStep : l'agent ${agent} n'est pas encore implemente (plan 05-05)`)
-  }
+  if (agent === 'eps') return epsStep(input)
+  if (agent === 'ts') return tsStep(input)
   const { k, seed, c2, a1, posterior } = input
   const values = agent === 'plugin' ? pluginValues(posterior.moments, c2, a1) : predictiveValues(posterior.moments, c2, a1)
   // The first uniform of the common tie stream: the same for every agent on the same hand.
