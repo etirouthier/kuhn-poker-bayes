@@ -336,8 +336,9 @@ une règle fixe, et où se situe votre partie par rapport à eux ?
   cinq agents seulement : 30 J1 tirés de la loi de génération, chacun avec une étape 1 sous Nash de la même
   longueur que la vôtre, puis autant de mains d'étape 2 que vous en avez jouées, 200 au plus (au-delà, la page
   le dit et la moyenne porte sur les 200 premières). Le calcul utilise un Gibbs léger (4 chaînes de 300
-  balayages), tourne en tâche de fond par lots, prend environ 100 secondes pour 200 mains, ne gèle pas la page et
-  s'interrompt (les J1 terminés restent affichés). Il ne démarre jamais seul. **Tous ses nombres sont « par
+  balayages), tourne en tâche de fond par lots, ne gèle pas la page et s'interrompt (les J1 terminés restent
+  affichés). Durée mesurée sur un ordinateur de bureau, en Node : environ 95 s pour 30 J1 de 200 mains
+  chacun ; elle dépend de la machine et n'a pas été mesurée dans un navigateur. Il ne démarre jamais seul. **Tous ses nombres sont « par
   tirages »**, jamais exacts : la moyenne et deux bandes, une claire pour la dispersion entre J1 (centiles 5 et
   95, interpolation linéaire de type 7) et une foncée pour l'incertitude sur la moyenne (intervalle de Student à
   95 %), « aucune donnée » quand un seul J1 est terminé. Votre courbe est une seule courbe parmi les bandes. La
