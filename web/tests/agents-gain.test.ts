@@ -379,8 +379,9 @@ describe('AgentCurve : deux graphiques apres la revelation, jamais avant (LIVE-0
       const dict = lang === 'fr' ? fr : en
       const markup = html()
       const alt = (metric: string): string => textOf(new RegExp(`<p class="visually-hidden[^"]*" id="ag-curve-${metric}-alt">([\\s\\S]*?)</p>`).exec(markup)![1]!)
-      expect(alt('gain'), lang).toContain(dict['agents.gain.alt'].replace('{n}', '10'))
-      expect(alt('regret'), lang).toContain(dict['agents.regret.alt'].replace('{n}', '10'))
+      const norm = (s: string): string => s.replace(/\s+/g, ' ')
+      expect(alt('gain'), lang).toContain(norm(dict['agents.gain.alt'].replace('{n}', '10')))
+      expect(alt('regret'), lang).toContain(norm(dict['agents.regret.alt'].replace('{n}', '10')))
       for (const name of [dict['live.gain.you'], dict['agents.a.plugin.short'], dict['agents.a.bayes.short'], dict['agents.a.eps.short'], dict['agents.a.ts.short']]) {
         expect(alt('gain'), `${lang} ${name}`).toContain(name)
       }
@@ -437,7 +438,8 @@ describe('AgentCurve : deux graphiques apres la revelation, jamais avant (LIVE-0
     revealLive()
     const out = html()
     const from = out.indexOf('data-testid="ag-curve-gain-marks-you"')
-    const block = out.slice(from, out.indexOf('data-testid="ag-curve-gain-marks-plugin"'))
+    // « Vous » est trace en dernier (au-dessus) : son groupe va jusqu'aux etiquettes directes.
+    const block = out.slice(from, out.indexOf('data-testid="ag-curve-gain-label-', from))
     // N = 20 : une marque toutes les 2 mains, soit les mains 2, 4, ..., 20 (la main 0 n'est pas une main).
     expect((block.match(/data-shape="disc"/g) ?? []).length).toBe(10)
   })

@@ -15,6 +15,7 @@
   import { agentGainSeries, agents, exploreCount, learnerRegretSeries, regretSeries, shownHand } from '../state/agents.svelte'
   import { gainSeries } from '../state/liveplay.svelte'
   import { locale, t } from '../state/locale.svelte'
+  import { seriesName } from './charts/seriesStyle'
   import { formatCount } from './format'
   import Frac from './Frac.svelte'
   import Flt from './Flt.svelte'
@@ -37,7 +38,7 @@
     return out
   })
 
-  const nameOf = (id: RowId): string => (id === 'you' ? t('live.gain.you') : id === 'voi' ? t('agents.a.voi.short.h', { h: formatCount(agents.horizon, lang) }) : t(`agents.a.${id}.short`))
+  const nameOf = (id: RowId): string => seriesName(id, agents.horizon, lang)
 </script>
 
 <div class="block" data-testid="ag-table-block">

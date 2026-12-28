@@ -15,6 +15,7 @@
   import { cumulativeGains } from '../state/liveplay.svelte'
   import { locale, t } from '../state/locale.svelte'
   import AgentCard from './AgentCard.svelte'
+  import AgentCurve from './AgentCurve.svelte'
   import AgentTable from './AgentTable.svelte'
   import { formatCount } from './format'
   import HandCursor from './HandCursor.svelte'
@@ -123,7 +124,10 @@
       {#if agents.computed >= 1}
         <HandCursor testid="ag-scrub-gain" />
         <div class="gain-layout">
-          <div class="gain-left" data-testid="ag-gain-left"></div>
+          <div class="gain-left" data-testid="ag-gain-left">
+            <AgentCurve metric="gain" />
+            <AgentCurve metric="regret" />
+          </div>
           <div class="gain-right">
             <!-- Votre regret a la main du curseur : une valeur focale annoncee poliment, jamais coloree. -->
             <div class="focal" role="status" aria-live="polite" data-testid="ag-regret-you">
