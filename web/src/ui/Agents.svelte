@@ -21,6 +21,7 @@
   import HandCursor from './HandCursor.svelte'
   import OracleNumber from './OracleNumber.svelte'
   import RevealPanel from './RevealPanel.svelte'
+  import SeriesToggles from './SeriesToggles.svelte'
 
   const lang = $derived(locale.lang)
   /** Mains terminees a l'etape 2 (store en lecture seule). */
@@ -123,6 +124,7 @@
       <p class="lead" data-testid="ag-gain-lead">{t('agents.gain.lead')}</p>
       {#if agents.computed >= 1}
         <HandCursor testid="ag-scrub-gain" />
+        <SeriesToggles />
         <div class="gain-layout">
           <div class="gain-left" data-testid="ag-gain-left">
             <AgentCurve metric="gain" />
