@@ -6,20 +6,22 @@
    * autres. Modele : le curseur `lv-gain-scrub` de `LiveGainCurve.svelte`.
    *
    * La plage s'arrete aux mains calculees (`agents.computed`) : un agent en retard ne laisse pas choisir une main qu'il n'a pas
-   * jouee. Le zero n'est pas une main : la butee gauche choisit la main 1 (le store n'accepte que 1..n) et le curseur y est
+   * jouee. Le curseur de la moyenne (`ag-scrub-avg`) passe `max` : la moyenne a son propre nombre de mains (`result.hands`, plafonne a
+   * 200), independant de l'avance des agents (un rejeu du VOI remet `agents.computed` a 0 sans toucher la moyenne), et la plage
+   * est celle de la table qu'il commande. Le zero n'est pas une main : la butee gauche choisit la main 1 (le store n'accepte que 1..n) et le curseur y est
    * ramene. Le curseur n'est monte qu'apres « Reveler J1 » (par `Agents.svelte`) : il n'ecrit ni ne montre aucune donnee d'agent.
    */
   import { agents, setCursor, shownHand } from '../state/agents.svelte'
   import { locale, t } from '../state/locale.svelte'
   import { formatCount } from './format'
 
-  let { testid }: { testid: 'ag-scrub-why' | 'ag-scrub-gain' | 'ag-scrub-avg' } = $props()
+  let { testid, max = undefined }: { testid: 'ag-scrub-why' | 'ag-scrub-gain' | 'ag-scrub-avg'; max?: number } = $props()
 
   const lang = $derived(locale.lang)
-  /** Mains calculees par tous les agents encore actifs : la borne droite. */
-  const total = $derived(agents.computed)
-  /** Main montree, ramenee dans la plage (un agent peut avoir une main d'avance sur les autres). */
-  const at = $derived(Math.min(shownHand(), total))
+  /** La borne droite : les mains calculees par tous les agents encore actifs, ou le nombre de mains de la moyenne (`max`). */
+  const total = $derived(max ?? agents.computed)
+  /** Main montree, ramenee dans la plage (un agent peut avoir une main d'avance sur les autres) ; la main 1 au moins quand il y en a. */
+  const at = $derived(Math.min(Math.max(shownHand(), total > 0 ? 1 : 0), total))
   const atText = $derived(total === 0 ? t('agents.cursor.none') : t('agents.cursor.at', { k: formatCount(at, lang), n: formatCount(total, lang) }))
 
   function onScrub(event: Event & { currentTarget: HTMLInputElement }): void {

@@ -169,7 +169,7 @@
     <!-- La moyenne ne depend pas du J1 de l'apprenant (D-06 amende) : visible avant comme apres « Reveler J1 ». -->
     <AveragePanel />
     {#if agents.avg.result !== null && avgDomain !== null}
-      <HandCursor testid="ag-scrub-avg" />
+      <HandCursor testid="ag-scrub-avg" max={agents.avg.result.hands} />
       <AverageTable />
       <div class="avg-grid" data-testid="ag-avg-grid">
         {#each AGENT_IDS as agent, i (agent)}

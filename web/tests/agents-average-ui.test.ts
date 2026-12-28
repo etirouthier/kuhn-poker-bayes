@@ -203,6 +203,25 @@ describe('#agents-moyenne : la table « par tirages » a la main du curseur', ()
   })
 })
 
+describe('#agents-moyenne : le curseur de la moyenne suit les mains de la moyenne, pas l\'avance des agents (WR-B06)', () => {
+  it('pendant un rejeu des agents (agents.computed = 0), la plage reste celle du resultat de la moyenne', async () => {
+    playHands(3)
+    runAverage()
+    await averageReady()
+    await vi.waitFor(() => expect(agents.computed).toBe(3))
+    const hands = agents.avg.result!.hands
+    expect(hands).toBe(3)
+    // Un rejeu complet du VOI (changement d'horizon) remet le compte commun a zero sans toucher a la moyenne.
+    agents.computed = 0
+    const section = avgSection(html())
+    const slider = tagOf(section, 'ag-scrub-avg')!
+    expect(slider).toContain(`max="${hands}"`)
+    expect(textOf(section.slice(section.indexOf('data-testid="ag-scrub-avg-at"')))).not.toContain(fr['agents.cursor.none'])
+    // La table montre la meme main que le curseur (bornee au nombre de mains de la moyenne).
+    expect(tagOf(section, 'ag-avg-table')).toContain('data-hand=')
+  })
+})
+
 describe('#agents-moyenne : avant « Reveler J1 »', () => {
   it('la section est rendue avec ses nombres, et aucune donnee de la partie de l\'apprenant n\'y figure', async () => {
     playHands(3)
