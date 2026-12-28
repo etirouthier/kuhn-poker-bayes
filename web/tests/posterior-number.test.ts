@@ -218,7 +218,8 @@ describe('unmarkedFloats (T-04-05)', () => {
 // un composant de web/src/ui/ qui importe core/posterior ou un store state/live* ne rend pas `<Flt` ni `<FltInterval`
 // lui-meme, il passe par PosteriorNumber, PosteriorInterval ou TruthNumber.
 const UI_DIR = fileURLToPath(new URL('../src/ui', import.meta.url))
-const EXEMPT = new Set(['PosteriorNumber.svelte', 'PosteriorInterval.svelte', 'TruthNumber.svelte'])
+// `OracleNumber` (phase 5, plan 05-11) est le quatrieme composant marque : un nombre calcule sous la vraie CPD de J1, avec son badge.
+const EXEMPT = new Set(['PosteriorNumber.svelte', 'PosteriorInterval.svelte', 'TruthNumber.svelte', 'OracleNumber.svelte'])
 
 function svelteFiles(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) =>

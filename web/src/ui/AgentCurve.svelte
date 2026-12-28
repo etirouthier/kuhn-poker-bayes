@@ -54,12 +54,15 @@
 
   // ---- Geometrie (viewBox 360 x 264) ----
   const LEFT = 52
-  const RIGHT = 212
+  const RIGHT = 196
   const TOP = 28
-  const BOTTOM = 228
+  /** Le bas du cadre laisse la place des graduations (+16) et, sous le graphique du regret, du nom de la ligne de zero (+34). */
+  const BOTTOM = 220
   /** Colonnes du trace : au plus deux points par colonne (`envelope`). */
   const COLUMNS = 360
-  const LABEL_GAP = 24
+  /** Hauteur d'une ligne d'etiquette directe, et marge entre deux etiquettes. */
+  const LINE_HEIGHT = 16
+  const LABEL_MARGIN = 8
 
   const yBounds = $derived.by((): [number, number] => {
     // La ligne de zero est toujours dans le cadre ; le regret ne descend jamais sous elle.
@@ -112,9 +115,30 @@
       if (same === undefined) groups.push({ ids: [id], last })
       else same.ids.push(id)
     }
-    const ys = spreadLabels(groups.map((g) => sy(g.last)), LABEL_GAP, [TOP, BOTTOM])
-    return groups.map((g, i) => ({ ids: g.ids, y: ys[i]!, text: g.ids.map((id) => seriesName(id, agents.horizon, lang)).join(', ') }))
+    const named = groups.map((g) => ({ ids: g.ids, last: g.last, lines: labelLines(g.ids.map((id) => seriesName(id, agents.horizon, lang))) }))
+    const tallest = Math.max(1, ...named.map((g) => g.lines.length))
+    const ys = spreadLabels(named.map((g) => sy(g.last)), tallest * LINE_HEIGHT + LABEL_MARGIN, [TOP, BOTTOM])
+    return named.map((g, i) => ({ ids: g.ids, lines: g.lines, y: ys[i]!, top: ys[i]! + 5 - ((g.lines.length - 1) * LINE_HEIGHT) / 2 }))
   })
+
+  /**
+   * Les lignes d'une etiquette directe : un nom par ligne (« A, » puis « B »), et un nom long coupe avant sa parenthese (« Oracle » puis
+   * « (gain espere) »), pour que l'etiquette tienne a droite du trace sans etre coupee par le cadre du graphique. Les virgules et les
+   * espaces de fin gardent le texte lisible une fois les lignes mises bout a bout.
+   */
+  function labelLines(names: string[]): string[] {
+    const lines: string[] = []
+    names.forEach((name, n) => {
+      const at = name.length > 12 ? name.indexOf(' (') : -1
+      const pieces = at > 0 ? [name.slice(0, at), name.slice(at + 1)] : [name]
+      pieces.forEach((piece, p) => {
+        const endOfName = p === pieces.length - 1
+        const endOfLabel = endOfName && n === names.length - 1
+        lines.push(endOfLabel ? piece : endOfName ? `${piece}, ` : `${piece} `)
+      })
+    })
+    return lines
+  }
 
   const curX = $derived(sx(chosen))
   const curAnchor = $derived(curX > (LEFT + RIGHT) / 2 ? 'end' : 'start')
@@ -151,7 +175,7 @@
       <line x1={LEFT} x2={RIGHT} y1={sy(0)} y2={sy(0)} class="zero" data-testid="{base}-zero" />
       {#if metric === 'regret'}
         <!-- Le zero est l'oracle : la base de comparaison, nommee sous l'axe des mains. -->
-        <text x={LEFT} y={BOTTOM + 40} class="zero-label" text-anchor="start" data-testid="{base}-zero-label">{t('agents.oracle.label')}</text>
+        <text x={LEFT} y={BOTTOM + 36} class="zero-label" text-anchor="start" data-testid="{base}-zero-label">{t('agents.oracle.label')}</text>
       {/if}
 
       <!-- Ordre de trace : l'oracle et les agents d'abord, « Vous » (le trait le plus epais) au-dessus. -->
@@ -174,7 +198,7 @@
       {/each}
 
       {#each labels as label (label.ids[0])}
-        <text x={RIGHT + 12} y={label.y + 5} class="label" text-anchor="start" data-series={label.ids.join(' ')} data-testid="{base}-label-{label.ids[0]}">{label.text}</text>
+        <text x={RIGHT + 10} y={label.top} class="label" text-anchor="start" data-series={label.ids.join(' ')} data-testid="{base}-label-{label.ids[0]}">{#each label.lines as line, i (i)}<tspan x={RIGHT + 10} dy={i === 0 ? 0 : LINE_HEIGHT}>{line}</tspan>{/each}</text>
       {/each}
 
       <line x1={curX} x2={curX} y1={TOP} y2={BOTTOM} class="cursor" data-testid="{base}-cursor" />

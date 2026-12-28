@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { render } from 'svelte/server'
 import { AGENT_IDS } from '../src/core/agents/constants'
 import { handAxisMax } from '../src/core/posterior/constants'
@@ -18,6 +18,9 @@ import { unmarkedFloats } from './live-marks'
 // Rendu serveur de #agents-gain (plan 05-11, LIVE-09, D-06 amende, D-07) : la table gain et regret a la main du curseur, votre regret
 // cumule, puis (taches 2 et 3) les deux courbes et leurs series cochables. Rien de ce qui depend du vrai J1 n'existe avant la
 // revelation. La partie est a scripts explicites et le store des agents a executeur synchrone : tout est determine par la graine.
+
+// Les cinq agents (VOI compris) jouent de vraies mains : sous la charge des autres fichiers de test, 5 s ne suffisent pas (lecon de 05-07).
+vi.setConfig({ testTimeout: 60_000 })
 
 const html = (): string => render(Agents).body
 

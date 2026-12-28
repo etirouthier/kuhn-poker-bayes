@@ -18,7 +18,6 @@
   import { seriesName } from './charts/seriesStyle'
   import { formatCount } from './format'
   import Frac from './Frac.svelte'
-  import Flt from './Flt.svelte'
   import OracleNumber from './OracleNumber.svelte'
 
   type RowId = 'you' | AgentId
@@ -50,7 +49,7 @@
         <tr>
           <th scope="col">{t('agents.col.agent')}</th>
           <th scope="col" class="focal">{t('agents.col.gain')}</th>
-          <th scope="col">{t('agents.col.regret')}</th>
+          <th scope="col" class="regret">{t('agents.col.regret')}</th>
           <th scope="col">{t('agents.col.explore')}</th>
         </tr>
       </thead>
@@ -61,15 +60,15 @@
             <th scope="row">{nameOf(id)}</th>
             <td class="focal" data-testid="ag-cell-{id}-gain" data-source="game" data-kind="exact" data-value={cell.gain === undefined ? undefined : String(cell.gain)}>
               {#if cell.gain === undefined}
-                <Flt value={null} />
+                <span class="nodata" data-kind="none">{t('est.nodata')}</span>
               {:else}
                 <Frac value={Rational.of(cell.gain)} signed />
               {/if}
             </td>
-            <td>
+            <td class="regret">
               <!-- Le nombre porte lui-meme `data-source="oracle"`, `data-value` et le badge : le testid est sur lui. -->
               {#if cell.regret === undefined}
-                <Flt value={null} testid="ag-cell-{id}-regret" />
+                <span class="nodata" data-kind="none" data-testid="ag-cell-{id}-regret">{t('est.nodata')}</span>
               {:else}
                 <OracleNumber value={cell.regret} testid="ag-cell-{id}-regret" />
               {/if}
@@ -134,10 +133,19 @@
   tr.you td {
     border-bottom: 2px solid var(--border-strong);
   }
+  /* Le badge « calcule sous la vraie CPD » de chaque regret revient a la ligne sur trois lignes environ, pas sur sept : la region defile si la colonne est etroite. */
+  .regret {
+    min-width: 11rem;
+  }
   /* Colonne focale : le gain cumule, 16/600. */
   .focal {
     font-size: var(--size-body);
     font-weight: var(--weight-semibold);
+  }
+  /* Un agent qui n'a pas (encore) joue la main montree : « aucune donnee », jamais 0. */
+  .nodata {
+    color: var(--text-muted);
+    font-weight: var(--weight-regular);
   }
   .note {
     margin: var(--space-sm) 0 0;
