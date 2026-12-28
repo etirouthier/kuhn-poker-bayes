@@ -1,16 +1,31 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { render } from 'svelte/server'
+import { bayesTable } from '../src/core/kuhn/calculator'
+import { kuhnNetwork, NASH_P2 } from '../src/core/kuhn/network'
+import { nashCursors, toP1Cpd, type Cursors } from '../src/core/kuhn/presets'
+import { RationalField } from '../src/core/num/field'
+import { Rational } from '../src/core/num/rational'
+import { answerM1 } from '../src/core/tour/answers'
 import { TOUR_MODULES, TOUR_OPTIONS, TOUR_STEPS, tourStorageKey } from '../src/core/tour/steps'
+import { en } from '../src/i18n/en'
 import { fr } from '../src/i18n/fr'
 import { setLocale } from '../src/state/locale.svelte'
+import { scenario, setA1, setCursor } from '../src/state/scenario.svelte'
 import {
+  checkGuess,
+  chooseOption,
   closeTour,
+  dropStaleGuess,
   finishTour,
+  guessStale,
+  guessVerdict,
   markSeen,
   nextStep,
   prevStep,
   readSeen,
+  retryGuess,
   toggleTour,
+  tourLocked,
   tourStatus,
   tourView,
 } from '../src/state/tour.svelte'
@@ -57,8 +72,17 @@ function resetTours() {
   for (const m of TOUR_MODULES) {
     tourView[m].open = true
     tourView[m].step = 0
+    tourView[m].choice = null
+    tourView[m].checked = false
+    tourView[m].answer = null
     tourStatus[m] = ''
   }
+  scenario.alphaK = 2
+  scenario.display = 'fraction'
+  scenario.c2 = 'D'
+  scenario.a1 = 'mise'
+  scenario.profile = 'nash'
+  scenario.cursors = nashCursors(2)
   setLocale('fr')
 }
 
@@ -252,5 +276,229 @@ describe('page : la visite du module 1 ouvre le calculateur', () => {
     expect(out).not.toContain('data-tour-target')
     // Ni modale, ni calque : aucun role dialog ni aria-modal.
     expect(out).not.toMatch(/role="(alert)?dialog"|aria-modal/)
+  })
+})
+
+// ---- Devinette du module 1 (D-16, T-05-10) ----
+
+/** Table de Bayes exacte de la page : J2 tient c2, J1 a mise, J1 suit `cursors`, J2 est Nash (comme Calculator.svelte). */
+function pageTable(cursors: Cursors, c2: 'V' | 'D' | 'R' = 'D') {
+  const net = kuhnNetwork(RationalField, toP1Cpd(cursors), NASH_P2)
+  return bayesTable(net, c2, 'mise')
+}
+
+const FLAT: Cursors = { bet: { V: 6, D: 0, R: 6 }, call: { V: 0, D: 6, R: 12 } }
+const NEVER_BETS: Cursors = { bet: { V: 0, D: 0, R: 0 }, call: { V: 0, D: 6, R: 12 } }
+/** J1 mise avec le Valet deux fois plus souvent qu'avec le Roi : apres une mise, le Roi vaut 1/3 (J2 Dame). */
+const GREEDY: Cursors = { bet: { V: 6, D: 0, R: 3 }, call: { V: 0, D: 6, R: 12 } }
+
+describe('answerM1 : la reponse vient de la table de Bayes exacte (T-05-10)', () => {
+  it('sous Nash au alpha d\'ouverture (J2 Dame, mise) : « elle augmente », avant 1/2, apres 3/4', () => {
+    const a = answerM1(pageTable(nashCursors(2)), 'V', 'R')
+    expect(a).not.toBeNull()
+    expect(a!.id).toBe('up')
+    expect(a!.prior.eq(Rational.of(1, 2))).toBe(true)
+    expect(a!.post.eq(Rational.of(3, 4))).toBe(true)
+  })
+
+  it('un J1 qui mise aussi souvent avec le Roi qu\'avec le Valet : « elle ne change pas » (egalite exacte)', () => {
+    const a = answerM1(pageTable(FLAT), 'V', 'R')
+    expect(a!.id).toBe('same')
+    expect(a!.post.eq(a!.prior)).toBe(true)
+  })
+
+  it('un J1 qui mise moins avec le Roi qu\'avec le Valet : « elle diminue », apres 1/3', () => {
+    const a = answerM1(pageTable(GREEDY), 'V', 'R')
+    expect(a!.id).toBe('down')
+    expect(a!.post.eq(Rational.of(1, 3))).toBe(true)
+  })
+
+  it('une observation impossible (J1 ne mise jamais) : null, jamais une reponse de repli', () => {
+    expect(answerM1(pageTable(NEVER_BETS), 'V', 'R')).toBeNull()
+  })
+
+  it('la reponse suit la carte de J2 : J2 Roi, les cartes sont Valet et Dame', () => {
+    const a = answerM1(pageTable(nashCursors(2), 'R'), 'V', 'D')
+    // Sous Nash, J1 ne mise jamais avec la Dame : apres une mise, la Dame est exclue.
+    expect(a!.id).toBe('down')
+    expect(a!.post.eq(Rational.ZERO)).toBe(true)
+  })
+
+  it('une carte absente de la table (celle de J2) est une erreur d\'appel, pas une observation impossible', () => {
+    expect(() => answerM1(pageTable(nashCursors(2)), 'V', 'D')).toThrow(RangeError)
+  })
+})
+
+describe('devinette : ordre des gestes et verrouillage (store)', () => {
+  it('avant tout choix, « Voir le calcul » est sans effet : pas de reponse, rien de verrouille, le motif est annonce', () => {
+    expect(checkGuess('m1')).toBe(false)
+    expect(tourView.m1.checked).toBe(false)
+    expect(tourView.m1.answer).toBeNull()
+    expect(guessVerdict('m1')).toBeNull()
+    expect(tourStatus.m1).toBe(fr['tour.guess.pick'])
+  })
+
+  it('choisir une option la coche (une seule) ; une option inconnue est refusee', () => {
+    expect(chooseOption('m1', 'up')).toBe(true)
+    expect(tourView.m1.choice).toBe('up')
+    expect(chooseOption('m1', 'down')).toBe(true)
+    expect(tourView.m1.choice).toBe('down')
+    expect(chooseOption('m1', 'zigzag')).toBe(false)
+    expect(tourView.m1.choice).toBe('down')
+  })
+
+  it('apres « Voir le calcul » : reponse calculee, options verrouillees, verdict juste', () => {
+    chooseOption('m1', 'up')
+    expect(checkGuess('m1')).toBe(true)
+    expect(tourView.m1.checked).toBe(true)
+    expect(tourView.m1.answer!.correct).toBe('up')
+    expect(guessVerdict('m1')).toBe('match')
+    // Verrouille : un autre choix est refuse et ne change rien.
+    expect(chooseOption('m1', 'same')).toBe(false)
+    expect(tourView.m1.choice).toBe('up')
+  })
+
+  it('une mauvaise reponse est « ce n\'etait pas celle-la » ; la bonne option reste designee', () => {
+    chooseOption('m1', 'same')
+    checkGuess('m1')
+    expect(guessVerdict('m1')).toBe('miss')
+    expect(tourView.m1.answer!.correct).toBe('up')
+  })
+
+  it('« Changer de reponse » deverrouille, efface le retour et garde le choix pour le modifier', () => {
+    chooseOption('m1', 'same')
+    checkGuess('m1')
+    retryGuess('m1')
+    expect(tourView.m1.checked).toBe(false)
+    expect(tourView.m1.answer).toBeNull()
+    expect(guessVerdict('m1')).toBeNull()
+    expect(chooseOption('m1', 'up')).toBe(true)
+  })
+
+  it('un second « Voir le calcul » ne recalcule rien (une seule annonce de verdict)', () => {
+    chooseOption('m1', 'up')
+    checkGuess('m1')
+    const first = tourView.m1.answer
+    expect(checkGuess('m1')).toBe(false)
+    expect(tourView.m1.answer).toBe(first)
+  })
+
+  it('le calcul suit le reglage de la page : un autre profil de J1 change la bonne reponse', () => {
+    setCursor('bet', 'V', 6)
+    setCursor('bet', 'R', 3)
+    chooseOption('m1', 'up')
+    checkGuess('m1')
+    expect(tourView.m1.answer!.correct).toBe('down')
+    expect(guessVerdict('m1')).toBe('miss')
+  })
+
+  it('une reponse devenue perimee (la page a change apres le calcul) est detectee puis retiree', () => {
+    chooseOption('m1', 'up')
+    checkGuess('m1')
+    expect(guessStale('m1')).toBe(false)
+    scenario.c2 = 'R'
+    expect(guessStale('m1')).toBe(true)
+    dropStaleGuess('m1')
+    expect(tourView.m1.checked).toBe(false)
+    expect(tourView.m1.answer).toBeNull()
+    expect(tourView.m1.choice).toBe('up')
+  })
+
+  it('la visite du module 1 n\'est jamais verrouillee par une partie', () => {
+    expect(tourLocked('m1')).toBe(false)
+    expect(tourLocked('m2')).toBe(false)
+  })
+})
+
+describe('devinette : rendu de GuessQuestion dans l\'encart (rendu serveur)', () => {
+  const html = (): string => {
+    tourView.m1.step = 1
+    return render(GuidedTour, { props: { module: 'm1' } }).body
+  }
+
+  it('avant tout choix : quatre options dans l\'ordre fixe, aucune cochee, calcul non montre, bouton aria-disabled', () => {
+    const out = html()
+    expect(out).toMatch(/<fieldset[^>]*data-testid="tour-guess-m1"/)
+    const ids = [...out.matchAll(/data-testid="tour-option-m1-(\w+)"/g)].map((m) => m[1])
+    expect(ids).toEqual([...TOUR_OPTIONS.m1])
+    expect(ids).toEqual(['same', 'up', 'down', 'sure'])
+    expect(out).not.toMatch(/<input[^>]*type="radio"[^>]*\schecked/)
+    expect(out).toMatch(/<button[^>]*data-testid="tour-check-m1"[^>]*aria-disabled="true"/)
+    expect(out).toContain(fr['tour.guess.pick'])
+    expect(out).not.toContain('data-testid="tour-guess-answer-m1"')
+    expect(out).not.toContain(fr['tour.guess.right'])
+    expect(out).not.toContain('data-testid="tour-retry-m1"')
+    // Pas de score, de serie ni de classement.
+    expect(out).not.toMatch(/score|série|classement|streak/i)
+  })
+
+  it('la question nomme les cartes de la page : J2 Dame, Valet et Roi', () => {
+    const out = html()
+    expect(out).toContain('J2 a la carte Dame')
+    expect(out).toContain('Valet ou Roi')
+  })
+
+  it('apres le calcul sous Nash : justification avec 1/2 et 3/4 exacts, marques sur les bonnes options, une seule annonce', () => {
+    chooseOption('m1', 'same')
+    checkGuess('m1')
+    const out = html()
+    expect(out).toMatch(/<input[^>]*data-testid="tour-option-m1-same"[^>]*aria-disabled="true"/)
+    const answer = /data-testid="tour-guess-answer-m1"[\s\S]*?<\/p>/.exec(out)?.[0] ?? ''
+    expect(answer).toContain('data-value="1/2"')
+    expect(answer).toContain('data-value="3/4"')
+    expect(answer).toContain('est un indice en faveur de Roi')
+    // Marques en texte et icone, jamais la couleur seule : « Votre reponse » sur « same », « Bonne reponse » sur « up ».
+    expect(out).toContain(fr['tour.guess.yours'])
+    expect(out).toContain(fr['tour.guess.right'])
+    expect(out.split(fr['tour.guess.miss']).length - 1).toBe(1)
+    expect(out).not.toContain(fr['tour.guess.match'])
+    expect(out).toMatch(/<button[^>]*data-testid="tour-retry-m1"/)
+    expect(out).not.toContain('data-testid="tour-check-m1"')
+  })
+
+  it('une bonne reponse annonce « devine juste » une seule fois', () => {
+    chooseOption('m1', 'up')
+    checkGuess('m1')
+    const out = html()
+    expect(out.split(fr['tour.guess.match']).length - 1).toBe(1)
+    expect(out).not.toContain(fr['tour.guess.miss'])
+  })
+
+  it('les nombres de la justification ne sont pas ecrits d\'avance : un autre J1 donne 1/2 puis 1/3', () => {
+    setCursor('bet', 'V', 6)
+    setCursor('bet', 'R', 3)
+    chooseOption('m1', 'down')
+    checkGuess('m1')
+    const out = html()
+    const answer = /data-testid="tour-guess-answer-m1"[\s\S]*?<\/p>/.exec(out)?.[0] ?? ''
+    expect(answer).toContain('data-value="1/2"')
+    expect(answer).toContain('data-value="1/3"')
+    expect(answer).not.toContain('data-value="3/4"')
+    expect(answer).toContain('est un indice contre Roi')
+    expect(out).toContain(fr['tour.guess.match'])
+  })
+
+  it('observation impossible : le bloc « impossible » tient lieu de justification, ni verdict ni nombre de repli', () => {
+    setCursor('bet', 'V', 0)
+    setCursor('bet', 'R', 0)
+    chooseOption('m1', 'up')
+    checkGuess('m1')
+    expect(tourView.m1.answer!.correct).toBeNull()
+    const out = html()
+    expect(out).not.toContain(fr['tour.guess.match'])
+    expect(out).not.toContain(fr['tour.guess.miss'])
+    expect(out).not.toMatch(/NaN|Infinity/)
+    expect(out).toContain('data-testid="tour-guess-answer-m1"')
+    expect(out).toContain(fr['bayes.impossible'].split('{action}')[0]!)
+  })
+
+  it('la justification suit la langue sans perdre la reponse', () => {
+    chooseOption('m1', 'up')
+    checkGuess('m1')
+    setLocale('en')
+    const out = html()
+    const answer = /data-testid="tour-guess-answer-m1"[\s\S]*?<\/p>/.exec(out)?.[0] ?? ''
+    expect(answer).toContain('data-value="3/4"')
+    expect(answer).toContain(en['tour.m1.a.up'].split('{prior}')[0]!)
   })
 })

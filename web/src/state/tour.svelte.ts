@@ -9,8 +9,9 @@
  * du navigateur (garde statique de `live-static.test.ts`), et il n'y ecrit rien d'autre qu'un booleen par module (T-05-09).
  */
 import { TOUR_STEPS, tourStorageKey, type TourModule, type TourStep } from '../core/tour/steps'
-import { locale, t } from './locale.svelte'
+import type { Rational } from '../core/num/rational'
 import type { MessageKey } from '../i18n/fr'
+import { locale, t } from './locale.svelte'
 
 /** Valeur ecrite pour « visite vue » : la seule que `readSeen` reconnait. */
 const SEEN = '1'
@@ -35,12 +36,32 @@ export function markSeen(m: TourModule): void {
   }
 }
 
-/** Etat d'une visite : ouverte ou repliee et etape courante (0 = premiere). */
-export type TourViewState = { open: boolean; step: number }
+/**
+ * Reponse calculee d'une devinette (D-16) : l'option juste, les cles du texte de justification et les nombres exacts du moteur.
+ * `rationals` : les parametres rendus par `Frac` ; `refs` : les parametres qui sont un nom de carte ou d'action, traduits au
+ * rendu (la reponse survit a la bascule de langue) ; `params` : les autres parametres, en texte.
+ */
+export type TourAnswer = {
+  correct: string | null
+  also?: readonly string[]
+  key: MessageKey
+  params: Record<string, string>
+  refs: Record<string, MessageKey>
+  rationals: Record<string, Rational>
+}
+
+/** Etat d'une visite : ouverte ou repliee, etape courante (0 = premiere) et devinette de l'etape. */
+export type TourViewState = {
+  open: boolean
+  step: number
+  choice: string | null
+  checked: boolean
+  answer: TourAnswer | null
+}
 
 function initialView(m: TourModule): TourViewState {
   // Lue avant le premier rendu : aucun clignotement ouvert puis replie (D-17).
-  return { open: !readSeen(m), step: 0 }
+  return { open: !readSeen(m), step: 0, choice: null, checked: false, answer: null }
 }
 
 export const tourView = $state<Record<TourModule, TourViewState>>({
@@ -106,4 +127,40 @@ export function finishTour(m: TourModule): void {
   tourView[m].open = false
   tourView[m].step = 0
   tourStatus[m] = t('tour.done')
+}
+
+// ---- Devinette (D-16) : RED stubs (plan 05-04, task 2), replaced by the real functions in the GREEN commit ----
+
+export function chooseOption(m: TourModule, id: string): boolean {
+  void m
+  void id
+  return false
+}
+
+export function checkGuess(m: TourModule): boolean {
+  void m
+  return false
+}
+
+export function retryGuess(m: TourModule): void {
+  void m
+}
+
+export function guessVerdict(m: TourModule): 'match' | 'miss' | null {
+  void m
+  return null
+}
+
+export function guessStale(m: TourModule): boolean {
+  void m
+  return false
+}
+
+export function dropStaleGuess(m: TourModule): void {
+  void m
+}
+
+export function tourLocked(m: TourModule): boolean {
+  void m
+  return false
 }
