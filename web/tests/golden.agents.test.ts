@@ -27,6 +27,7 @@ type Dataset = { name: string; hands: EstHand[]; records: Record<PriorId, PriorR
 const fixture = JSON.parse(readFileSync(new URL('./fixtures/agents.json', import.meta.url), 'utf-8')) as {
   tolerance: number
   datasets: Dataset[]
+  regret: RegretRecord[]
 }
 
 const TOL = 1e-12
