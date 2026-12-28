@@ -234,9 +234,10 @@ test('observation impossible (alpha = 0, mise) : ni verdict ni tableau d\'espera
 })
 
 // D-14 : la section ne montre que la decision courante, aucune valeur de toute la partie. Liste exacte
-// des data-testid de #calculateur ; elle admet deja ceux du selecteur de profil du plan 01-08.
+// des data-testid de #calculateur ; elle admet deja ceux du selecteur de profil du plan 01-08 et ceux de la visite guidee
+// du module 1 (plan 05-04, elle ouvre la section : aucun nombre de la partie, seulement l'encart et sa devinette).
 const ALLOWED_TESTIDS =
-  /^(c2-[VDR]|a1-(mise|check)|j1-card|bayes-row-[VDR]|bayes-total|impossible|ev-(suit|couche|check|mise)|ev-row-(suit|couche|check|mise)-[VDR]|ev-value-(suit|couche|check|mise)|best|alpha|profile-(nash|bluffeur|passif|trop_prudent|collant|libre)|cursor-(bet|call)-[VDR]|hidden-probability)$/
+  /^(c2-[VDR]|a1-(mise|check)|j1-card|bayes-row-[VDR]|bayes-total|impossible|ev-(suit|couche|check|mise)|ev-row-(suit|couche|check|mise)-[VDR]|ev-value-(suit|couche|check|mise)|best|alpha|profile-(nash|bluffeur|passif|trop_prudent|collant|libre)|cursor-(bet|call)-[VDR]|hidden-probability|tour-m1|tour-(toggle|step|step-title|text|goto|prev|next|status|restore|prep-notice|guess|check|retry|guess-result|guess-answer|locked|locked-top)-m1|tour-(option|yours|right)-m1-(same|up|down|sure))$/
 
 for (const [c2, a1] of [
   ['D', 'mise'],
