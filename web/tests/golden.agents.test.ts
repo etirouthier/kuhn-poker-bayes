@@ -1,10 +1,11 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
+import { cumulativeRegret, oracleValue, regretOf } from '../src/core/agents/regret'
 import { chooseGreedy } from '../src/core/agents/step'
 import { agentPosterior } from '../src/core/agents/moments'
 import { pluginValues, predictiveValues, type ActionEntry } from '../src/core/agents/values'
 import type { A1 } from '../src/core/kuhn/calculator'
-import { CARDS, type Card } from '../src/core/kuhn/network'
+import { CARDS, legalA2, type Card, type P1Cpd } from '../src/core/kuhn/network'
 import type { A2 } from '../src/core/kuhn/payoff'
 import { countPatterns, type EstHand } from '../src/core/learn/patterns'
 import type { PriorId } from '../src/core/posterior/priors'
@@ -19,6 +20,8 @@ type ContextRecord = {
   kg: Record<string, number>
 }
 type PriorRecord = { contexts: ContextRecord[]; f: number; moments: Record<Card, [number, number, number]> }
+type RegretRow = { c2: Card; a1: A1; values: Record<string, number>; regret: Record<string, number> }
+type RegretRecord = { name: string; cpd: P1Cpd<number>; rows: RegretRow[] }
 type Dataset = { name: string; hands: EstHand[]; records: Record<PriorId, PriorRecord> }
 
 const fixture = JSON.parse(readFileSync(new URL('./fixtures/agents.json', import.meta.url), 'utf-8')) as {
@@ -84,5 +87,39 @@ describe('golden agents : moments, P et B contre Python a 1e-12', () => {
     for (const values of [predictiveValues(posterior.moments, 'D', 'check'), pluginValues(posterior.moments, 'D', 'check')]) {
       for (const u of [0, 0.5, 0.999]) expect(chooseGreedy(values, u)).toEqual({ action: 'mise' as A2, tie: false })
     }
+  })
+})
+
+describe('golden agents : regret et oracle au vrai J1 contre Python', () => {
+  it('chaque regret a 1e-12, l oracle a 1e-12 et le cumul d une suite de 12 x 6 lignes a 1e-9', () => {
+    expect(fixture.regret).toHaveLength(12)
+    let compared = 0
+    const ours: number[] = []
+    const theirs: number[] = []
+    for (const rec of fixture.regret) {
+      expect(rec.rows).toHaveLength(6)
+      for (const row of rec.rows) {
+        const where = `${rec.name} (${row.c2}, ${row.a1})`
+        const best = Math.max(...Object.values(row.values))
+        expect(Math.abs(oracleValue(rec.cpd, row.c2, row.a1) - best), `${where} oracle`).toBeLessThanOrEqual(TOL)
+        for (const action of legalA2(row.a1) as readonly A2[]) {
+          const r = regretOf(rec.cpd, row.c2, row.a1, action)
+          expect(Math.abs(r - row.regret[action]!), `${where} ${action} : ${r} contre ${row.regret[action]}`).toBeLessThanOrEqual(TOL)
+          compared += 1
+        }
+        // La suite jouee : la premiere action legale de chaque ligne.
+        const played = (legalA2(row.a1) as readonly A2[])[0]!
+        ours.push(regretOf(rec.cpd, row.c2, row.a1, played))
+        theirs.push(row.regret[played]!)
+      }
+    }
+    expect(compared).toBe(12 * 6 * 2)
+    const cumOurs = cumulativeRegret(ours)
+    let sum = 0
+    expect(cumOurs).toHaveLength(72)
+    theirs.forEach((r, i) => {
+      sum += r
+      expect(Math.abs(cumOurs[i]! - sum), `cumul a la ligne ${i}`).toBeLessThanOrEqual(1e-9)
+    })
   })
 })
