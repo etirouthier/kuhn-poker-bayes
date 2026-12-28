@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AGENT_IDS, type AgentId } from '../src/core/agents/constants'
 import { agentStep } from '../src/core/agents/step'
 import { PosteriorError } from '../src/core/posterior/error'
@@ -30,6 +30,9 @@ import { setLocale } from '../src/state/locale.svelte'
 
 // Store des agents : chaque main terminee par l'apprenant est rejouee par les cinq agents sur la meme donne, a partir du posterior
 // de l'etape 1 gele par la partie. Scripts explicites (prise `scripts` de `resetLivePlay`) : la partie est entierement determinee.
+
+// Des parties de dizaines de mains, cinq agents par main : delai explicite, la machine peut etre chargee par d'autres executions.
+vi.setConfig({ testTimeout: 30_000 })
 
 const SCRIPTS = 60
 /** Longueur des parties du bloc « donne commune ». */
@@ -142,7 +145,7 @@ describe('les cinq agents jouent la donne de l\'apprenant (D-02)', () => {
     }
     expect(folds).toBeGreaterThan(0)
     expect(shown).toBeGreaterThan(0)
-  })
+  }, 60_000)
 
   it('le plug-in et le predictif gardent les memes observations tant qu\'ils jouent la meme action', async () => {
     await playAndFlush(LONG)
@@ -156,7 +159,7 @@ describe('les cinq agents jouent la donne de l\'apprenant (D-02)', () => {
       same += 1
     }
     expect(same).toBeGreaterThan(0)
-  })
+  }, 60_000)
 
   it('chaque agent decide depuis ses propres comptes : le gain enregistre est celui de son action sur la donne commune', async () => {
     await playAndFlush(6)
@@ -394,7 +397,7 @@ describe('curseur, series cochees et acces gardes par la revelation (D-06 amende
     expect(learner[0]!).toBeGreaterThanOrEqual(0)
     for (let i = 1; i < learner.length; i++) expect(learner[i]!).toBeGreaterThanOrEqual(learner[i - 1]!)
     expect(oracleGainSeries()).toHaveLength(12)
-  })
+  }, 60_000)
 
   it('exploreCount : null pour les gloutons, un entier pour eps, ts et voi', async () => {
     await playAndFlush(12)
@@ -408,5 +411,5 @@ describe('curseur, series cochees et acces gardes par la revelation (D-06 amende
       expect(n).toBeLessThanOrEqual(12)
       expect(exploreCount(a, 6)!).toBeLessThanOrEqual(n)
     }
-  })
+  }, 60_000)
 })

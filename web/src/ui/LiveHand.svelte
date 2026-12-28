@@ -217,6 +217,7 @@
       {#if confirming}
         <div class="restart" role="group" aria-labelledby="lv-restart-warn" data-testid="lv-restart-box">
           <p class="warn" id="lv-restart-warn">{t('live.restart.warn')}</p>
+          <p class="warn also" data-testid="lv-restart-also">{t('agents.restart.also')}</p>
           <div class="row">
             <button type="button" class="btn destructive" data-testid="lv-restart-confirm" onclick={confirmRestart}>
               <svg class="cross" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
@@ -423,6 +424,9 @@
   }
   .warn {
     margin: 0;
+  }
+  .warn.also {
+    margin-top: var(--space-xs);
   }
   .btn.primary {
     border-color: var(--accent);

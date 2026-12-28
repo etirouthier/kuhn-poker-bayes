@@ -264,11 +264,13 @@ function dealOf(i: number, seed: number): StageTwoDeal {
 
 /** Les mains terminees de l'etape 2, reconstruites depuis les scripts de la partie, dans l'ordre : `[i].k === i`. */
 export function stageTwoDeals(): readonly StageTwoDeal[] {
+  void gains // reactif : les mains terminees changent avec les gains
   return learnerA2.map((_, i) => dealOf(i, dealtSeed))
 }
 
 /** Pour chaque main terminee : la donne vue par J2 et l'action que l'apprenant y a jouee (le regret de l'apprenant en est calcule). */
 export function learnerContexts(): readonly { k: number; c2: Card; a1: A1; a2: A2 }[] {
+  void gains
   return learnerA2.map((a2, i) => {
     const { c2, a1 } = dealOf(i, dealtSeed)
     return { k: i, c2, a1, a2 }
